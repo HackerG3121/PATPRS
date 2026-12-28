@@ -61,13 +61,26 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       },
     }, [UI.icon('refresh', 15), 'Sync from Laptop']);
 
+    const autoSyncEnabled = window.PATPRS.DB.getSetting('desktop_auto_sync', 'false') === 'true';
+    const autoSyncBtn = el('button', {
+      type: 'button',
+      className: 'btn ' + (autoSyncEnabled ? 'btn-primary' : ''),
+      onClick: () => {
+        const next = !autoSyncEnabled;
+        window.PATPRS.DB.setSetting('desktop_auto_sync', next ? 'true' : 'false', 'boolean', 'desktop', 'Auto-sync laptop sessions every 30s');
+        UI.toast(next ? 'Desktop Monitor auto-sync ON (pushes to your Google Drive when signed in).' : 'Desktop Monitor auto-sync OFF.', 'info');
+        app.rerender();
+      },
+    }, [UI.icon('activity', 15), autoSyncEnabled ? 'Auto-Sync: ON' : 'Auto-Sync: OFF']);
+
     const hero = el('div', { className: 'card', style: 'display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;' }, [
       el('div', {}, [
         el('h2', { style: 'margin:0 0 4px;font-size:18px;', text: 'Desktop Monitor' }),
-        el('p', { className: 'card-subtitle', text: 'Track real Windows app & window time privately — no keystrokes, no screenshots, zero background uploads.' }),
+        el('p', { className: 'card-subtitle', text: 'Track real Windows app time privately. When signed in with Google, laptop sessions sync automatically to your phone via your Drive.' }),
       ]),
       el('div', { className: 'toolbar-group' }, [
         fileIn,
+        autoSyncBtn,
         syncLaptopBtn,
         el('button', { type: 'button', className: 'btn', onClick: () => fileIn.click() }, [UI.icon('upload', 15), 'Import sessions.json']),
       ]),

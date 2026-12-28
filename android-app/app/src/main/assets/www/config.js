@@ -1,13 +1,12 @@
 /**
- * PATPRS v3 — Configuration
+ * PATPRS — Self-Hosted Web Configuration
  *
- * Sign in with Google automatically uses the deployed per-user HTTPS Web App
- * (`executeAs: USER_ACCESSING`) so every user's data is stored strictly inside
- * their own Google Drive (`My Drive / PATPRS Data / patprs_v3_database.json`).
- * No OAuth Client ID setup is ever required from users.
+ * Host `web-app/web/` on ANY server (Nginx, Caddy, Apache, Node, Cloudflare Pages, etc.).
+ * To enable direct Google Sign-In & per-user Google Drive sync on your domain,
+ * set your public Google OAuth 2.0 Web Client ID below (Authorized JS Origin = your server URL).
+ * Never put a Client Secret in frontend code.
  */
 window.PATPRS_CONFIG = {
-  CLOUD_APP_URL: 'https://script.google.com/macros/s/AKfycbziwEX3iLQERtseQUDXdwWjzjK7huLpEwC9BnI8LzhCjP-LNsaKwYEIHZdoJI2775cScQ/exec',
   GOOGLE_CLIENT_ID: '',
   DRIVE_SCOPES: 'openid email profile https://www.googleapis.com/auth/drive.file',
   DRIVE_FOLDER_NAME: 'PATPRS Data',

@@ -37,6 +37,7 @@ archive-v2/android/build/
 *.exe
 *.apk
 !android-app/PATPRS-v3-final.apk
+!releases/**/*.apk
 *.aab
 
 # Logs & temp files

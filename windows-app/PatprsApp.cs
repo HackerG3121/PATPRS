@@ -35,8 +35,7 @@ namespace PatprsDesktop
 
     public class MainForm : Form
     {
-        private const string CLOUD_URL =
-            "https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2FAKfycbziwEX3iLQERtseQUDXdwWjzjK7huLpEwC9BnI8LzhCjP-LNsaKwYEIHZdoJI2775cScQ%2Fexec";
+        private const string CLOUD_URL = "http://localhost:3100/";
         private const int LOCAL_PORT = 3100;
 
         private readonly string _baseDir;

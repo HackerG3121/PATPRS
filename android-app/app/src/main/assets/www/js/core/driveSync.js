@@ -1,11 +1,8 @@
 /**
- * PATPRS v3 — Per-User Google Drive v3 Sync Engine (`drive.file` scope ONLY)
+ * PATPRS — Direct Google Drive v3 Sync Engine (Self-Hosted, `drive.file` scope ONLY)
  *
- * Automatically uses:
- *   - Apps Script `google.script.run` (`USER_ACCESSING`) when running as the hosted Web App
- *   - Direct Drive REST v3 when running with a GIS OAuth token
- *
- * Stores each user's JSON snapshot strictly at:
+ * Zero Google Apps Script dependency. Uses the signed-in user's OAuth 2.0 token directly
+ * against https://www.googleapis.com/drive/v3 so every user's snapshot stays strictly inside:
  *   My Drive / PATPRS Data / patprs_v3_database.json
  */
 window.PATPRS = window.PATPRS || {};
@@ -233,31 +230,6 @@ window.PATPRS.DriveSync = (function () {
       setState({ status: 'offline', lastError: 'Device is offline. Changes saved locally.' });
       return { skipped: true, reason: 'offline' };
     }
-
-    const cleanLocal = sanitizeSnapshotForDrive(localSnapshot);
-
-    // Path A: Google Apps Script USER_ACCESSING bridge (zero tokens in browser JS!)
-    if (Auth.isGasEnv()) {
-      setState({ status: 'syncing', lastError: '' });
-      try {
-        const remoteRes = await Auth.gasCall('apiLoadSnapshot');
-        const remoteSnap = remoteRes && remoteRes.exists ? remoteRes.snapshot : null;
-        if (remoteSnap && remoteSnap.owner_sub && cleanLocal.owner_sub && remoteSnap.owner_sub !== cleanLocal.owner_sub) {
-          throw new Error('Account mismatch detected in Drive file. Sync aborted to protect your data.');
-        }
-        const { merged, remoteWins, localWins } = mergeSnapshots(cleanLocal, remoteSnap);
-        merged.owner_sub = cleanLocal.owner_sub;
-        const saveRes = await Auth.gasCall('apiSaveSnapshot', JSON.stringify(merged));
-        const ts = window.PATPRS.Security.nowIstIso();
-        setState({ status: 'synced', lastSyncedAt: ts, lastError: '', fileId: (saveRes && saveRes.fileId) || null });
-        return { skipped: false, merged, remoteWins, localWins, fileId: state.fileId, syncedAt: ts };
-      } catch (err) {
-        setState({ status: 'error', lastError: (err && err.message) || 'Drive sync failed.' });
-        throw err;
-      }
-    }
-
-    // Path B: Direct GIS OAuth token
     const token = Auth.getAccessToken();
     if (!token) {
       setState({ status: 'error', lastError: 'Google session expired. Tap Sync to reconnect.' });
@@ -268,6 +240,7 @@ window.PATPRS.DriveSync = (function () {
     try {
       const folderId = await findOrCreateFolder(token);
       const fileId = await findFile(folderId, token);
+      const cleanLocal = sanitizeSnapshotForDrive(localSnapshot);
       let remoteSnap = null;
       if (fileId) {
         remoteSnap = await downloadJson(fileId, token);

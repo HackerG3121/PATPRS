@@ -46,33 +46,6 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent.createChooser(share, "Export $filename"))
             }
         }
-
-        @JavascriptInterface
-        fun openGoogleSignIn(url: String) {
-            if (!url.startsWith("https://")) return
-            runOnUiThread {
-                try {
-                    val chromeIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        setPackage("com.android.chrome")
-                    }
-                    startActivity(chromeIntent)
-                } catch (_: Exception) {
-                    try {
-                        val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        startActivity(fallback)
-                    } catch (_: Exception) {
-                        android.widget.Toast.makeText(
-                            this@MainActivity,
-                            "Please install Chrome or a browser to sign in with Google.",
-                            android.widget.Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-            }
-        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")

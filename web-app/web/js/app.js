@@ -16,6 +16,24 @@
   let sidebarCollapsed = false;
   let mobileMenuOpen = false;
   let miniTimerIv = null;
+  let desktopAutoIv = null;
+
+  function startDesktopAutoSync() {
+    if (desktopAutoIv) { clearInterval(desktopAutoIv); desktopAutoIv = null; }
+    desktopAutoIv = setInterval(async () => {
+      if (!Auth.isSignedIn()) return;
+      if (DB.getSetting('desktop_auto_sync', 'false') !== 'true') return;
+      try {
+        const resp = await fetch('/api/desktop-sessions', { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && Array.isArray(data.sessions) && data.sessions.length) {
+          const res = window.PATPRS.Domain.importDesktopSessions(data);
+          if (res.imported > 0 && currentRoute === 'desktop') renderRoute();
+        }
+      } catch (_) {}
+    }, 30000);
+  }
 
   const ROUTE_TITLES = {};
   C.NAV_SECTIONS.forEach((sec) => {
@@ -116,15 +134,6 @@
         UI.clear(statusBox);
         try {
           const user = await Auth.signInWithGoogle({ prompt: 'select_account' });
-          if (user && user.redirected) {
-            statusBox.appendChild(el('div', { className: 'callout info' }, [
-              el('div', { className: 'stack', style: 'gap:6px;width:100%;' }, [
-                el('span', { text: 'Opening Google Account Picker in Chrome...' }),
-                UI.safeExternalAnchor(user.url || Auth.getCloudAppUrl(), 'Tap here if browser did not open ↗', 'btn btn-sm btn-primary'),
-              ]),
-            ]));
-            return;
-          }
           bootWorkspace(user, true);
         } catch (err) {
           statusBox.appendChild(el('div', { className: 'callout warn', text: err.message }));
@@ -139,10 +148,10 @@
       className: 'btn',
       style: 'width:100%;min-height:46px;font-weight:600;',
       onClick: () => {
-        const user = Auth.signInLocalPreview('Offline User', 'offline@device');
+        const user = Auth.signInLocalPreview('Local User', 'local@device');
         bootWorkspace(user, false);
       },
-    }, [UI.icon('monitor', 16), 'Try Offline']);
+    }, [UI.icon('database', 16), 'Local Database']);
 
     const themeWrap = el('div', { style: 'display:flex;justify-content:center;' }, makeThemeSegmented(() => renderAuthScreen(root)));
 
@@ -150,13 +159,13 @@
       el('div', { className: 'auth-brand-glyph', style: 'background:transparent;border:none;padding:0;width:68px;height:68px;' }, brandLogoSvg(68)),
       el('div', {}, [
         el('h1', { style: 'margin:0 0 6px;font-size:24px;font-family:var(--font-mono);', text: 'PATPRS' }),
-        el('p', { className: 'card-subtitle', text: 'Personal activity, tasks, goals, learning & knowledge base — stored strictly inside your own Google account.' }),
+        el('p', { className: 'card-subtitle', text: 'Choose Local Database (this device only) or Sign in with Google to sync across phone and laptop.' }),
       ]),
       googleBtn,
       offlineBtn,
       statusBox,
       themeWrap,
-      el('div', { className: 'form-hint', text: 'Your data stays private inside your own Google Drive (or on this device in offline mode).' }),
+      el('div', { className: 'form-hint', text: 'You stay signed in on this device until you explicitly sign out in Settings.' }),
     ]);
 
     root.appendChild(el('div', { className: 'auth-screen' }, card));
@@ -271,6 +280,7 @@
 
   function handleSignOut() {
     if (miniTimerIv) { clearInterval(miniTimerIv); miniTimerIv = null; }
+    if (desktopAutoIv) { clearInterval(desktopAutoIv); desktopAutoIv = null; }
     Charts.destroyAll();
     DB.unload();
     Auth.signOut();
@@ -420,10 +430,16 @@
     DB.loadForUser(user);
     DriveSync.resetPointers();
     renderAppShell(document.getElementById('app-root'));
-    if (tryDrivePull && Auth.isGoogleMode() && Auth.hasLiveToken()) {
-      DB.syncNow().then((res) => {
-        if (res && !res.skipped) renderRoute();
-      }).catch(() => {});
+    startDesktopAutoSync();
+    if (tryDrivePull && Auth.isGoogleMode()) {
+      if (Auth.hasLiveToken()) {
+        DB.syncNow().then((res) => {
+          if (res && !res.skipped) renderRoute();
+        }).catch(() => {});
+      } else if (syncPillNode) {
+        syncPillNode.className = 'sync-pill error';
+        syncPillNode.title = 'Tap to refresh Google Drive sync without losing any local data.';
+      }
     }
   }
 
@@ -443,12 +459,6 @@
     const root = document.getElementById('app-root');
     if (Auth.isSignedIn()) {
       bootWorkspace(Auth.getUser(), Auth.hasLiveToken());
-    } else if (Auth.isGasEnv()) {
-      // Inside Google Apps Script USER_ACCESSING, user is already authenticated by Google
-      renderAuthScreen(root);
-      Auth.signInWithGoogle().then((user) => {
-        if (user && !user.redirected) bootWorkspace(user, true);
-      }).catch(() => {});
     } else {
       renderAuthScreen(root);
     }
