@@ -57,15 +57,28 @@
       container.appendChild(row);
     }
 
+    function isLight() {
+      return document.documentElement.getAttribute('data-theme') === 'light';
+    }
+
     function baseTooltip() {
+      const light = isLight();
       return {
-        backgroundColor: '#161f2c',
-        borderColor: '#2c3f55',
+        backgroundColor: light ? '#ffffff' : '#161f2c',
+        borderColor: light ? '#cbd5e1' : '#2c3f55',
         borderWidth: 1,
-        titleColor: '#e2e8f0',
-        bodyColor: '#94a3b8',
+        titleColor: light ? '#0f172a' : '#e2e8f0',
+        bodyColor: light ? '#475569' : '#94a3b8',
         padding: 10,
       };
+    }
+
+    function gridColor() {
+      return isLight() ? 'rgba(148, 163, 184, 0.35)' : 'rgba(31, 45, 61, 0.55)';
+    }
+
+    function tickColor() {
+      return isLight() ? '#475569' : '#94a3b8';
     }
 
     function barChart(container, series, options) {
@@ -116,13 +129,13 @@
           },
           scales: {
             x: {
-              grid: { color: 'rgba(31,45,61,0.55)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+              grid: { color: gridColor() },
+              ticks: { color: tickColor(), font: { family: 'JetBrains Mono, monospace', size: 10 } },
             },
             y: {
               beginAtZero: true,
-              grid: { color: 'rgba(31,45,61,0.55)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+              grid: { color: gridColor() },
+              ticks: { color: tickColor(), font: { family: 'JetBrains Mono, monospace', size: 10 } },
             },
           },
         },
@@ -181,15 +194,15 @@
             x: {
               grid: { display: false },
               ticks: {
-                color: '#94a3b8',
+                color: tickColor(),
                 maxTicksLimit: 10,
                 font: { family: 'JetBrains Mono, monospace', size: 10 },
               },
             },
             y: {
               beginAtZero: true,
-              grid: { color: 'rgba(31,45,61,0.55)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+              grid: { color: gridColor() },
+              ticks: { color: tickColor(), font: { family: 'JetBrains Mono, monospace', size: 10 } },
             },
           },
         },
@@ -240,7 +253,7 @@
           datasets: [{
             data: nonZero.map(function (i) { return i.minutes; }),
             backgroundColor: nonZero.map(function (i, idx) { return i.color || PALETTE[idx % PALETTE.length]; }),
-            borderColor: '#10161f',
+            borderColor: isLight() ? '#ffffff' : '#10161f',
             borderWidth: 2,
           }],
         },
@@ -257,7 +270,7 @@
           plugins: {
             legend: {
               position: 'bottom',
-              labels: { color: '#94a3b8', font: { family: 'Inter, sans-serif', size: 11 }, boxWidth: 10 },
+              labels: { color: tickColor(), font: { family: 'Inter, sans-serif', size: 11 }, boxWidth: 10 },
             },
             tooltip: baseTooltip(),
           },

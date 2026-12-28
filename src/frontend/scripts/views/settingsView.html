@@ -101,13 +101,42 @@
               });
           });
 
+          // Clean 3-option Appearance / Theme Picker (System / Dark / Light)
+          const currentTheme = window.ThemeManager ? ThemeManager.getMode() : 'system';
+          const themeSeg = Utils.el('div', { className: 'segmented', role: 'group', 'aria-label': 'Theme selection' });
+          [
+            { id: 'system', label: 'System Default', icon: 'monitor' },
+            { id: 'dark', label: 'Dark', icon: 'moon' },
+            { id: 'light', label: 'Light', icon: 'sun' },
+          ].forEach(function (opt) {
+            themeSeg.appendChild(Utils.el('button', {
+              type: 'button',
+              className: 'seg-btn' + (currentTheme === opt.id ? ' active' : ''),
+              onClick: function () {
+                if (window.ThemeManager) ThemeManager.setMode(opt.id);
+                themeSeg.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
+                this.classList.add('active');
+                Toast.success('Theme set to ' + opt.label + '.');
+              },
+            }, [Utils.iconSvg(opt.icon, 14), opt.label]));
+          });
+
+          bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+            Utils.el('div', { className: 'card-header' }, [
+              Utils.el('div', {}, [
+                Utils.el('h2', { className: 'card-title', text: 'Appearance' }),
+                Utils.el('p', { className: 'card-subtitle', text: 'Choose Dark, Light, or automatically follow your device system theme.' }),
+              ]),
+            ]),
+            themeSeg,
+          ]));
+
           bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
             Utils.el('div', { className: 'card-header' }, [
               Utils.el('div', {}, [
                 Utils.el('h2', { className: 'card-title', text: 'Application Preferences' }),
                 Utils.el('p', { className: 'card-subtitle', text: 'No API tokens or secrets are ever stored in this table.' }),
               ]),
-              Utils.el('span', { className: 'badge badge-cyan', text: 'ENV: ' + (data.env || 'DEV') }),
             ]),
             Utils.el('div', { className: 'form-grid' }, [
               Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Display Name' }), displayName]),
@@ -116,9 +145,9 @@
               Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Daily Focus Target (minutes)' }), dailyTarget]),
               Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Pomodoro Duration (minutes)' }), pomodoro]),
               Utils.el('div', { className: 'form-group' }, [
-                Utils.el('label', { className: 'form-label', text: 'Weekly Report Gmail (Phase 6)' }),
+                Utils.el('label', { className: 'form-label', text: 'Weekly Report Gmail' }),
                 reportEmail,
-                Utils.el('span', { className: 'form-hint', text: 'Used only when the Monday 8:00 AM IST report is enabled in Phase 6.' }),
+                Utils.el('span', { className: 'form-hint', text: 'Recipient for the Monday 8:00 AM IST weekly report.' }),
               ]),
             ]),
             Utils.el('div', { style: 'margin-top:20px;display:flex;justify-content:flex-end;' }, [saveBtn]),
@@ -159,11 +188,7 @@
               });
           });
 
-          bodyEl.appendChild(Utils.el('div', { className: 'grid-3' }, [
-            Utils.el('div', { className: 'card' }, [
-              Utils.el('div', { className: 'stat-label', text: 'Environment' }),
-              Utils.el('div', { className: 'stat-value', text: status.env || 'DEV' }),
-            ]),
+          bodyEl.appendChild(Utils.el('div', { className: 'grid-2' }, [
             Utils.el('div', { className: 'card' }, [
               Utils.el('div', { className: 'stat-label', text: 'Schema Version' }),
               Utils.el('div', { className: 'stat-value', text: 'v' + status.schema_version }),
@@ -223,12 +248,12 @@
         Utils.iconSvg('shield', 18),
         Utils.el('div', {}, [
           Utils.el('strong', { text: 'Strict Single-Automation Policy Enforced: ' }),
-          Utils.el('span', { text: 'Only the Weekly Report (Every Monday, 8:00 AM Asia/Kolkata) is permitted. It will be wired up in Phase 6 after your approval.' }),
+          Utils.el('span', { text: 'Only the Weekly Report (Every Monday, 8:00 AM Asia/Kolkata) is permitted. Manage it from the Reports view.' }),
         ]),
       ]));
 
       const rows = [
-        { name: 'Weekly Report Email', schedule: 'Monday, 8:00 AM (Asia/Kolkata)', status: 'PHASE 6', badge: 'badge-cyan' },
+        { name: 'Weekly Report Email', schedule: 'Monday, 8:00 AM (Asia/Kolkata)', status: 'ALLOWED', badge: 'badge-green' },
         { name: 'Daily Reports', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },
         { name: 'Monthly Reports', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },
         { name: 'Reminders / Nudges', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },

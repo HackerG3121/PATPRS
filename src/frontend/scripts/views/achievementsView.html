@@ -102,7 +102,7 @@
 
     function openModal(existing) {
       const isEdit = Boolean(existing);
-      const titleInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., Completed PATPRS Phase 4', value: isEdit ? existing.title : '' });
+      const titleInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., Shipped personal web app', value: isEdit ? existing.title : '' });
       const typeSel = Utils.el('select', { className: 'select' }, TYPES.map(function (t) {
         return Utils.el('option', { value: t, text: t.replace('_', ' '), selected: (isEdit ? existing.achievement_type : 'milestone') === t });
       }));

@@ -1,0 +1,95 @@
+<script>
+  /**
+   * PATPRS 2.0 — Theme Manager (System Default / Dark / Light)
+   *
+   * Persists preference in localStorage and reacts live when the OS/phone
+   * switches between Light and Dark mode in System mode.
+   */
+  window.ThemeManager = (function () {
+    const STORAGE_KEY = 'patprs_theme_mode';
+    const MODES = ['system', 'dark', 'light'];
+    let mediaQuery = null;
+
+    function getMode() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (MODES.indexOf(saved) !== -1) return saved;
+      } catch (_err) { /* ignore */ }
+      return 'system';
+    }
+
+    function resolveEffective(mode) {
+      if (mode === 'dark' || mode === 'light') return mode;
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      return prefersDark ? 'dark' : 'light';
+    }
+
+    function updateButtonUi(mode) {
+      const btn = document.getElementById('themeToggleBtn');
+      if (!btn || !window.Utils) return;
+      Utils.clearNode(btn);
+      const iconName = mode === 'light' ? 'sun' : (mode === 'dark' ? 'moon' : 'monitor');
+      const label = mode === 'light' ? 'Light' : (mode === 'dark' ? 'Dark' : 'System');
+      btn.appendChild(Utils.iconSvg(iconName, 16));
+      btn.title = 'Theme: ' + label + ' (tap to switch)';
+      btn.setAttribute('aria-label', 'Theme: ' + label);
+    }
+
+    function apply(mode) {
+      const cleanMode = MODES.indexOf(mode) !== -1 ? mode : 'system';
+      const resolved = resolveEffective(cleanMode);
+      document.documentElement.setAttribute('data-theme', resolved);
+
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', resolved === 'light' ? '#f3f6fa' : '#0a0e14');
+      }
+      updateButtonUi(cleanMode);
+      return resolved;
+    }
+
+    function setMode(mode) {
+      const cleanMode = MODES.indexOf(mode) !== -1 ? mode : 'system';
+      try { localStorage.setItem(STORAGE_KEY, cleanMode); } catch (_err) { /* ignore */ }
+      const resolved = apply(cleanMode);
+      // Re-render chart-heavy views immediately so grid/tick colors match the new theme
+      const active = window.Store ? Store.get('activeRoute') : '';
+      if ((active === 'dashboard' || active === 'analytics' || active === 'reports') && window.AppRouter) {
+        AppRouter.navigate(active);
+      }
+      return resolved;
+    }
+
+    function cycle() {
+      const cur = getMode();
+      const next = MODES[(MODES.indexOf(cur) + 1) % MODES.length];
+      setMode(next);
+      if (window.Toast) {
+        const pretty = next === 'light' ? 'Light' : (next === 'dark' ? 'Dark' : 'System Default');
+        Toast.info('Theme: ' + pretty);
+      }
+    }
+
+    function init() {
+      apply(getMode());
+      if (window.matchMedia) {
+        mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = function () {
+          if (getMode() === 'system') apply('system');
+        };
+        if (typeof mediaQuery.addEventListener === 'function') {
+          mediaQuery.addEventListener('change', onChange);
+        }
+      }
+    }
+
+    return {
+      getMode: getMode,
+      setMode: setMode,
+      cycle: cycle,
+      apply: apply,
+      init: init,
+      MODES: MODES,
+    };
+  })();
+</script>

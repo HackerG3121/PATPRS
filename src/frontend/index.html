@@ -3,6 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <title><?= appName ?> — Personal Activity Tracker</title>
+  <script>
+    (function () {
+      try {
+        var m = localStorage.getItem('patprs_theme_mode') || 'system';
+        var r = (m === 'dark' || m === 'light') ? m : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', r);
+      } catch (_e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <?!= include('frontend/styles/tokens'); ?>
   <?!= include('frontend/styles/layout'); ?>
@@ -19,7 +30,7 @@
           <div class="brand-glyph" aria-hidden="true">&gt;_</div>
           <div class="brand-text">
             <span class="brand-title"><?= appName ?></span>
-            <span class="brand-sub">SYS::v2.2</span>
+            <span class="brand-sub">Personal Tracker</span>
           </div>
         </div>
         <button id="collapseSidebarBtn" type="button" class="btn btn-ghost btn-sm sidebar-toggle-desktop" title="Toggle sidebar" aria-label="Toggle sidebar">
@@ -30,8 +41,7 @@
       <nav id="sidebarNav" class="sidebar-nav" aria-label="Modules"></nav>
 
       <div class="sidebar-footer">
-        <span class="sidebar-footer-text"><?= appVersion ?></span>
-        <span class="badge badge-green" title="Single Monday 8 AM IST policy active">1-AUTO</span>
+        <span class="sidebar-footer-text">PATPRS 2.0</span>
       </div>
     </aside>
 
@@ -39,16 +49,16 @@
       <header class="topbar">
         <div class="topbar-left">
           <button id="mobileMenuBtn" type="button" class="btn btn-ghost btn-sm mobile-menu-btn" aria-label="Open menu"></button>
-          <h1 id="pageTitle" class="page-title">Custom Categories</h1>
+          <h1 id="pageTitle" class="page-title">Overview Dashboard</h1>
         </div>
         <div class="topbar-right">
           <button id="globalSearchBtn" type="button" class="btn btn-ghost btn-sm" title="Global Search (Ctrl+K)" aria-label="Global Search"></button>
+          <button id="themeToggleBtn" type="button" class="btn btn-ghost btn-sm" title="Switch Theme" aria-label="Switch Theme"></button>
           <button id="miniTimerPill" type="button" class="mini-timer-pill" style="display:none;" title="Open active timer">
             <span class="pulse-dot"></span>
             <span id="miniTimerText">00:00:00</span>
           </button>
           <span id="istClock" class="ist-clock" aria-label="Current India Standard Time"></span>
-          <span id="envBadge" class="badge badge-cyan">DEV</span>
         </div>
       </header>
 
@@ -63,6 +73,7 @@
   <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
   <?!= include('frontend/scripts/core/utils'); ?>
+  <?!= include('frontend/scripts/core/theme'); ?>
   <?!= include('frontend/scripts/core/store'); ?>
   <?!= include('frontend/scripts/core/api'); ?>
   <?!= include('frontend/scripts/core/router'); ?>
@@ -102,7 +113,12 @@
       const brandGlyph = document.querySelector('.brand-glyph');
       const mobileBtn = document.getElementById('mobileMenuBtn');
       const clockEl = document.getElementById('istClock');
-      const envBadge = document.getElementById('envBadge');
+      const themeBtn = document.getElementById('themeToggleBtn');
+
+      ThemeManager.init();
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () { ThemeManager.cycle(); });
+      }
 
       if (mobileBtn) {
         mobileBtn.appendChild(Utils.iconSvg('menu', 18));
@@ -206,10 +222,6 @@
       // Lightweight ping + active timer sync on boot
       Api.call('system.ping', {})
         .then(function (info) {
-          if (envBadge && info && info.env) {
-            envBadge.textContent = info.env;
-            envBadge.className = 'badge ' + (info.env === 'PROD' ? 'badge-green' : 'badge-cyan');
-          }
           if (info && !info.configured) {
             Toast.warn('Spreadsheet not configured yet. Open Settings → Database Status for setup.');
           }

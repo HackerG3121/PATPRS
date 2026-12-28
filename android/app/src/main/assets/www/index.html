@@ -5,9 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0a0e14">
   <title>PATPRS 2.0 — Personal Activity Tracker</title>
+  <script>
+    (function () {
+      try {
+        var m = localStorage.getItem('patprs_theme_mode') || 'system';
+        var r = (m === 'dark' || m === 'light') ? m : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', r);
+      } catch (_e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <style>
-  :root {
+  :root,
+  [data-theme="dark"] {
     color-scheme: dark;
 
     /* Surface Hierarchy */
@@ -16,6 +28,9 @@
     --bg-elevated: #161f2c;
     --bg-input: #0d131c;
     --bg-hover: rgba(34, 211, 238, 0.06);
+    --topbar-bg: rgba(16, 22, 31, 0.92);
+    --bottomnav-bg: rgba(16, 22, 31, 0.96);
+    --dot-color: rgba(34, 211, 238, 0.055);
 
     /* Borders */
     --border-subtle: #1f2d3d;
@@ -68,6 +83,56 @@
     --sidebar-collapsed: 72px;
     --topbar-height: 60px;
     --transition-fast: 150ms ease;
+
+    /* Heatmap empty cell */
+    --heat-0-bg: #0d131c;
+    --heat-0-border: rgba(31, 45, 61, 0.9);
+    --code-bg: #070b10;
+    --code-text: #e2e8f0;
+  }
+
+  /* Crisp Light Theme */
+  [data-theme="light"] {
+    color-scheme: light;
+
+    --bg-canvas: #f3f6fa;
+    --bg-surface: #ffffff;
+    --bg-elevated: #eaf0f6;
+    --bg-input: #f8fafc;
+    --bg-hover: rgba(8, 145, 178, 0.07);
+    --topbar-bg: rgba(255, 255, 255, 0.92);
+    --bottomnav-bg: rgba(255, 255, 255, 0.96);
+    --dot-color: rgba(15, 23, 42, 0.045);
+
+    --border-subtle: #d6e0eb;
+    --border-strong: #b8c7d8;
+    --border-focus: #0891b2;
+
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --accent-green: #059669;
+    --accent-green-bright: #10b981;
+    --accent-green-soft: rgba(5, 150, 105, 0.12);
+    --accent-cyan: #0891b2;
+    --accent-cyan-bright: #06b6d4;
+    --accent-cyan-soft: rgba(8, 145, 178, 0.12);
+    --accent-blue: #2563eb;
+    --accent-blue-soft: rgba(37, 99, 235, 0.11);
+
+    --status-warn: #d97706;
+    --status-warn-soft: rgba(217, 119, 6, 0.12);
+    --status-danger: #dc2626;
+    --status-danger-soft: rgba(220, 38, 38, 0.11);
+
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.06);
+    --shadow-dialog: 0 20px 60px rgba(15, 23, 42, 0.22);
+
+    --heat-0-bg: #e8eef5;
+    --heat-0-border: #d6e0eb;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
   }
 
   *, *::before, *::after {
@@ -79,30 +144,48 @@
     padding: 0;
     min-height: 100%;
     background-color: var(--bg-canvas);
-    background-image: radial-gradient(rgba(34, 211, 238, 0.055) 1px, transparent 1px);
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
     background-size: 24px 24px;
     color: var(--text-primary);
     font-family: var(--font-ui);
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Subtle dark scrollbars */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    background: var(--bg-canvas);
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--border-subtle);
-    border-radius: 4px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--border-strong);
-  }
+  /* Light-mode contrast refinements for soft badges & callouts */
+  [data-theme="light"] .badge-green { color: #047857; }
+  [data-theme="light"] .badge-cyan  { color: #0e7490; }
+  [data-theme="light"] .badge-blue  { color: #1d4ed8; }
+  [data-theme="light"] .badge-warn  { color: #b45309; }
+  [data-theme="light"] .badge-danger { color: #b91c1c; }
+  [data-theme="light"] .callout.ok   { color: #065f46; }
+  [data-theme="light"] .callout.info { color: #155e75; }
+  [data-theme="light"] .callout.warn { color: #92400e; }
+  [data-theme="light"] .md-callout   { color: #065f46; }
+  [data-theme="light"] .md-callout.tip  { color: #155e75; }
+  [data-theme="light"] .md-callout.warn { color: #92400e; }
+  [data-theme="light"] .drilldown-banner { color: #155e75; }
+  [data-theme="light"] .btn-primary { color: #ffffff; }
+  [data-theme="light"] .btn-danger  { color: #b91c1c; }
+  [data-theme="light"] .chip.active { color: #047857; }
+  [data-theme="light"] .chip.cyan.active { color: #0e7490; }
+  [data-theme="light"] .chip.blue.active { color: #1d4ed8; }
+  [data-theme="light"] .btn:hover:not(:disabled) { background: #dde6f0; }
+  [data-theme="light"] .btn-primary:hover:not(:disabled) { background: #047857; }
+  [data-theme="light"] .md-code-block { background: var(--code-bg); }
+  [data-theme="light"] .md-code-block code { background: transparent; border: none; color: var(--code-text); }
+  [data-theme="light"] .heatmap-cell { background: var(--heat-0-bg); border-color: var(--heat-0-border); }
+  [data-theme="light"] .heatmap-cell.lvl-1 { background: #bbf7d0; border-color: #86efac; }
+  [data-theme="light"] .heatmap-cell.lvl-2 { background: #4ade80; border-color: #22c55e; }
+  [data-theme="light"] .heatmap-cell.lvl-3 { background: #10b981; border-color: #059669; }
+  [data-theme="light"] .heatmap-cell.lvl-4 { background: #0891b2; border-color: #0e7490; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg-canvas); }
+  ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -112,9 +195,7 @@
     }
   }
 
-  .mono {
-    font-family: var(--font-mono);
-  }
+  .mono { font-family: var(--font-mono); }
 
   .sr-only {
     position: absolute;
@@ -343,7 +424,7 @@
     position: sticky;
     top: 0;
     height: var(--topbar-height);
-    background: rgba(16, 22, 31, 0.92);
+    background: var(--topbar-bg);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border-subtle);
     padding: 0 var(--sp-6);
@@ -552,7 +633,7 @@
       bottom: 0;
       height: calc(64px + env(safe-area-inset-bottom, 0px));
       padding-bottom: env(safe-area-inset-bottom, 0px);
-      background: rgba(16, 22, 31, 0.96);
+      background: var(--bottomnav-bg);
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--border-subtle);
       z-index: 32;
@@ -1686,8 +1767,8 @@
     height: 14px;
     padding: 0;
     border-radius: 3px;
-    border: 1px solid rgba(31, 45, 61, 0.9);
-    background: #0d131c;
+    border: 1px solid var(--heat-0-border);
+    background: var(--heat-0-bg);
     cursor: pointer;
     transition: transform 0.12s ease, border-color 0.12s ease;
   }
@@ -8027,7 +8108,7 @@ const Router = {
           <div class="brand-glyph" aria-hidden="true">&gt;_</div>
           <div class="brand-text">
             <span class="brand-title">PATPRS 2.0</span>
-            <span class="brand-sub">SYS::v2.2</span>
+            <span class="brand-sub">Personal Tracker</span>
           </div>
         </div>
         <button id="collapseSidebarBtn" type="button" class="btn btn-ghost btn-sm sidebar-toggle-desktop" title="Toggle sidebar" aria-label="Toggle sidebar">
@@ -8038,8 +8119,7 @@ const Router = {
       <nav id="sidebarNav" class="sidebar-nav" aria-label="Modules"></nav>
 
       <div class="sidebar-footer">
-        <span class="sidebar-footer-text">2.2.0-android</span>
-        <span class="badge badge-green" title="Single Monday 8 AM IST policy active">1-AUTO</span>
+        <span class="sidebar-footer-text">PATPRS 2.0</span>
       </div>
     </aside>
 
@@ -8047,16 +8127,16 @@ const Router = {
       <header class="topbar">
         <div class="topbar-left">
           <button id="mobileMenuBtn" type="button" class="btn btn-ghost btn-sm mobile-menu-btn" aria-label="Open menu"></button>
-          <h1 id="pageTitle" class="page-title">Custom Categories</h1>
+          <h1 id="pageTitle" class="page-title">Overview Dashboard</h1>
         </div>
         <div class="topbar-right">
           <button id="globalSearchBtn" type="button" class="btn btn-ghost btn-sm" title="Global Search (Ctrl+K)" aria-label="Global Search"></button>
+          <button id="themeToggleBtn" type="button" class="btn btn-ghost btn-sm" title="Switch Theme" aria-label="Switch Theme"></button>
           <button id="miniTimerPill" type="button" class="mini-timer-pill" style="display:none;" title="Open active timer">
             <span class="pulse-dot"></span>
             <span id="miniTimerText">00:00:00</span>
           </button>
           <span id="istClock" class="ist-clock" aria-label="Current India Standard Time"></span>
-          <span id="envBadge" class="badge badge-cyan">DEV</span>
         </div>
       </header>
 
@@ -8118,6 +8198,9 @@ const Router = {
       edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
       more: '<circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/>',
       star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+      moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+      monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
     };
 
     function escapeHtml(str) {
@@ -8257,6 +8340,102 @@ const Router = {
       nowDateTimeLocalValue: nowDateTimeLocalValue,
       isoToDateTimeLocal: isoToDateTimeLocal,
       todayYmd: todayYmd,
+    };
+  })();
+</script>
+
+  <script>
+  /**
+   * PATPRS 2.0 — Theme Manager (System Default / Dark / Light)
+   *
+   * Persists preference in localStorage and reacts live when the OS/phone
+   * switches between Light and Dark mode in System mode.
+   */
+  window.ThemeManager = (function () {
+    const STORAGE_KEY = 'patprs_theme_mode';
+    const MODES = ['system', 'dark', 'light'];
+    let mediaQuery = null;
+
+    function getMode() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (MODES.indexOf(saved) !== -1) return saved;
+      } catch (_err) { /* ignore */ }
+      return 'system';
+    }
+
+    function resolveEffective(mode) {
+      if (mode === 'dark' || mode === 'light') return mode;
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      return prefersDark ? 'dark' : 'light';
+    }
+
+    function updateButtonUi(mode) {
+      const btn = document.getElementById('themeToggleBtn');
+      if (!btn || !window.Utils) return;
+      Utils.clearNode(btn);
+      const iconName = mode === 'light' ? 'sun' : (mode === 'dark' ? 'moon' : 'monitor');
+      const label = mode === 'light' ? 'Light' : (mode === 'dark' ? 'Dark' : 'System');
+      btn.appendChild(Utils.iconSvg(iconName, 16));
+      btn.title = 'Theme: ' + label + ' (tap to switch)';
+      btn.setAttribute('aria-label', 'Theme: ' + label);
+    }
+
+    function apply(mode) {
+      const cleanMode = MODES.indexOf(mode) !== -1 ? mode : 'system';
+      const resolved = resolveEffective(cleanMode);
+      document.documentElement.setAttribute('data-theme', resolved);
+
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', resolved === 'light' ? '#f3f6fa' : '#0a0e14');
+      }
+      updateButtonUi(cleanMode);
+      return resolved;
+    }
+
+    function setMode(mode) {
+      const cleanMode = MODES.indexOf(mode) !== -1 ? mode : 'system';
+      try { localStorage.setItem(STORAGE_KEY, cleanMode); } catch (_err) { /* ignore */ }
+      const resolved = apply(cleanMode);
+      // Re-render chart-heavy views immediately so grid/tick colors match the new theme
+      const active = window.Store ? Store.get('activeRoute') : '';
+      if ((active === 'dashboard' || active === 'analytics' || active === 'reports') && window.AppRouter) {
+        AppRouter.navigate(active);
+      }
+      return resolved;
+    }
+
+    function cycle() {
+      const cur = getMode();
+      const next = MODES[(MODES.indexOf(cur) + 1) % MODES.length];
+      setMode(next);
+      if (window.Toast) {
+        const pretty = next === 'light' ? 'Light' : (next === 'dark' ? 'Dark' : 'System Default');
+        Toast.info('Theme: ' + pretty);
+      }
+    }
+
+    function init() {
+      apply(getMode());
+      if (window.matchMedia) {
+        mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = function () {
+          if (getMode() === 'system') apply('system');
+        };
+        if (typeof mediaQuery.addEventListener === 'function') {
+          mediaQuery.addEventListener('change', onChange);
+        }
+      }
+    }
+
+    return {
+      getMode: getMode,
+      setMode: setMode,
+      cycle: cycle,
+      apply: apply,
+      init: init,
+      MODES: MODES,
     };
   })();
 </script>
@@ -8522,15 +8701,28 @@ const Router = {
       container.appendChild(row);
     }
 
+    function isLight() {
+      return document.documentElement.getAttribute('data-theme') === 'light';
+    }
+
     function baseTooltip() {
+      const light = isLight();
       return {
-        backgroundColor: '#161f2c',
-        borderColor: '#2c3f55',
+        backgroundColor: light ? '#ffffff' : '#161f2c',
+        borderColor: light ? '#cbd5e1' : '#2c3f55',
         borderWidth: 1,
-        titleColor: '#e2e8f0',
-        bodyColor: '#94a3b8',
+        titleColor: light ? '#0f172a' : '#e2e8f0',
+        bodyColor: light ? '#475569' : '#94a3b8',
         padding: 10,
       };
+    }
+
+    function gridColor() {
+      return isLight() ? 'rgba(148, 163, 184, 0.35)' : 'rgba(31, 45, 61, 0.55)';
+    }
+
+    function tickColor() {
+      return isLight() ? '#475569' : '#94a3b8';
     }
 
     function barChart(container, series, options) {
@@ -8581,13 +8773,13 @@ const Router = {
           },
           scales: {
             x: {
-              grid: { color: 'rgba(31,45,61,0.55)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+              grid: { color: gridColor() },
+              ticks: { color: tickColor(), font: { family: 'JetBrains Mono, monospace', size: 10 } },
             },
             y: {
               beginAtZero: true,
-              grid: { color: 'rgba(31,45,61,0.55)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+              grid: { color: gridColor() },
+              ticks: { color: tickColor(), font: { family: 'JetBrains Mono, monospace', size: 10 } },
             },
           },
         },
@@ -8646,15 +8838,15 @@ const Router = {
             x: {
               grid: { display: false },
               ticks: {
-                color: '#94a3b8',
+                color: tickColor(),
                 maxTicksLimit: 10,
                 font: { family: 'JetBrains Mono, monospace', size: 10 },
               },
             },
             y: {
               beginAtZero: true,
-              grid: { color: 'rgba(31,45,61,0.55)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+              grid: { color: gridColor() },
+              ticks: { color: tickColor(), font: { family: 'JetBrains Mono, monospace', size: 10 } },
             },
           },
         },
@@ -8705,7 +8897,7 @@ const Router = {
           datasets: [{
             data: nonZero.map(function (i) { return i.minutes; }),
             backgroundColor: nonZero.map(function (i, idx) { return i.color || PALETTE[idx % PALETTE.length]; }),
-            borderColor: '#10161f',
+            borderColor: isLight() ? '#ffffff' : '#10161f',
             borderWidth: 2,
           }],
         },
@@ -8722,7 +8914,7 @@ const Router = {
           plugins: {
             legend: {
               position: 'bottom',
-              labels: { color: '#94a3b8', font: { family: 'Inter, sans-serif', size: 11 }, boxWidth: 10 },
+              labels: { color: tickColor(), font: { family: 'Inter, sans-serif', size: 11 }, boxWidth: 10 },
             },
             tooltip: baseTooltip(),
           },
@@ -13346,7 +13538,7 @@ const Router = {
 
     function openModal(existing) {
       const isEdit = Boolean(existing);
-      const titleInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., Completed PATPRS Phase 4', value: isEdit ? existing.title : '' });
+      const titleInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., Shipped personal web app', value: isEdit ? existing.title : '' });
       const typeSel = Utils.el('select', { className: 'select' }, TYPES.map(function (t) {
         return Utils.el('option', { value: t, text: t.replace('_', ' '), selected: (isEdit ? existing.achievement_type : 'milestone') === t });
       }));
@@ -13946,13 +14138,42 @@ const Router = {
               });
           });
 
+          // Clean 3-option Appearance / Theme Picker (System / Dark / Light)
+          const currentTheme = window.ThemeManager ? ThemeManager.getMode() : 'system';
+          const themeSeg = Utils.el('div', { className: 'segmented', role: 'group', 'aria-label': 'Theme selection' });
+          [
+            { id: 'system', label: 'System Default', icon: 'monitor' },
+            { id: 'dark', label: 'Dark', icon: 'moon' },
+            { id: 'light', label: 'Light', icon: 'sun' },
+          ].forEach(function (opt) {
+            themeSeg.appendChild(Utils.el('button', {
+              type: 'button',
+              className: 'seg-btn' + (currentTheme === opt.id ? ' active' : ''),
+              onClick: function () {
+                if (window.ThemeManager) ThemeManager.setMode(opt.id);
+                themeSeg.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
+                this.classList.add('active');
+                Toast.success('Theme set to ' + opt.label + '.');
+              },
+            }, [Utils.iconSvg(opt.icon, 14), opt.label]));
+          });
+
+          bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+            Utils.el('div', { className: 'card-header' }, [
+              Utils.el('div', {}, [
+                Utils.el('h2', { className: 'card-title', text: 'Appearance' }),
+                Utils.el('p', { className: 'card-subtitle', text: 'Choose Dark, Light, or automatically follow your device system theme.' }),
+              ]),
+            ]),
+            themeSeg,
+          ]));
+
           bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
             Utils.el('div', { className: 'card-header' }, [
               Utils.el('div', {}, [
                 Utils.el('h2', { className: 'card-title', text: 'Application Preferences' }),
                 Utils.el('p', { className: 'card-subtitle', text: 'No API tokens or secrets are ever stored in this table.' }),
               ]),
-              Utils.el('span', { className: 'badge badge-cyan', text: 'ENV: ' + (data.env || 'DEV') }),
             ]),
             Utils.el('div', { className: 'form-grid' }, [
               Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Display Name' }), displayName]),
@@ -13961,9 +14182,9 @@ const Router = {
               Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Daily Focus Target (minutes)' }), dailyTarget]),
               Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Pomodoro Duration (minutes)' }), pomodoro]),
               Utils.el('div', { className: 'form-group' }, [
-                Utils.el('label', { className: 'form-label', text: 'Weekly Report Gmail (Phase 6)' }),
+                Utils.el('label', { className: 'form-label', text: 'Weekly Report Gmail' }),
                 reportEmail,
-                Utils.el('span', { className: 'form-hint', text: 'Used only when the Monday 8:00 AM IST report is enabled in Phase 6.' }),
+                Utils.el('span', { className: 'form-hint', text: 'Recipient for the Monday 8:00 AM IST weekly report.' }),
               ]),
             ]),
             Utils.el('div', { style: 'margin-top:20px;display:flex;justify-content:flex-end;' }, [saveBtn]),
@@ -14004,11 +14225,7 @@ const Router = {
               });
           });
 
-          bodyEl.appendChild(Utils.el('div', { className: 'grid-3' }, [
-            Utils.el('div', { className: 'card' }, [
-              Utils.el('div', { className: 'stat-label', text: 'Environment' }),
-              Utils.el('div', { className: 'stat-value', text: status.env || 'DEV' }),
-            ]),
+          bodyEl.appendChild(Utils.el('div', { className: 'grid-2' }, [
             Utils.el('div', { className: 'card' }, [
               Utils.el('div', { className: 'stat-label', text: 'Schema Version' }),
               Utils.el('div', { className: 'stat-value', text: 'v' + status.schema_version }),
@@ -14068,12 +14285,12 @@ const Router = {
         Utils.iconSvg('shield', 18),
         Utils.el('div', {}, [
           Utils.el('strong', { text: 'Strict Single-Automation Policy Enforced: ' }),
-          Utils.el('span', { text: 'Only the Weekly Report (Every Monday, 8:00 AM Asia/Kolkata) is permitted. It will be wired up in Phase 6 after your approval.' }),
+          Utils.el('span', { text: 'Only the Weekly Report (Every Monday, 8:00 AM Asia/Kolkata) is permitted. Manage it from the Reports view.' }),
         ]),
       ]));
 
       const rows = [
-        { name: 'Weekly Report Email', schedule: 'Monday, 8:00 AM (Asia/Kolkata)', status: 'PHASE 6', badge: 'badge-cyan' },
+        { name: 'Weekly Report Email', schedule: 'Monday, 8:00 AM (Asia/Kolkata)', status: 'ALLOWED', badge: 'badge-green' },
         { name: 'Daily Reports', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },
         { name: 'Monthly Reports', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },
         { name: 'Reminders / Nudges', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },
@@ -14143,7 +14360,12 @@ const Router = {
       const brandGlyph = document.querySelector('.brand-glyph');
       const mobileBtn = document.getElementById('mobileMenuBtn');
       const clockEl = document.getElementById('istClock');
-      const envBadge = document.getElementById('envBadge');
+      const themeBtn = document.getElementById('themeToggleBtn');
+
+      ThemeManager.init();
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () { ThemeManager.cycle(); });
+      }
 
       if (mobileBtn) {
         mobileBtn.appendChild(Utils.iconSvg('menu', 18));
@@ -14247,10 +14469,6 @@ const Router = {
       // Lightweight ping + active timer sync on boot
       Api.call('system.ping', {})
         .then(function (info) {
-          if (envBadge && info && info.env) {
-            envBadge.textContent = info.env;
-            envBadge.className = 'badge ' + (info.env === 'PROD' ? 'badge-green' : 'badge-cyan');
-          }
           if (info && !info.configured) {
             Toast.warn('Spreadsheet not configured yet. Open Settings → Database Status for setup.');
           }
