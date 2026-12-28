@@ -1,60 +1,64 @@
-# PATPRS v3 — Personal Activity Tracking & Progress Reporting System
+# PATPRS
 
-Final restructured workspace organized into **three clean app folders**: `web-app/`, `windows-app/`, and `android-app/`.
+**Personal Activity Tracking & Progress Reporting System**
 
-## Folder Structure
+[![Release](https://img.shields.io/badge/release-v3.0.4-10b981?style=flat-square)](https://github.com/HackerG3121/PATPRS/releases)
+[![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20Android-06b6d4?style=flat-square)](#download)
+[![License](https://img.shields.io/badge/privacy-per--user%20Google%20Drive-3b82f6?style=flat-square)](#why-patprs)
+
+---
+
+## Download
+
+| Platform | Package | Download |
+| --- | --- | --- |
+| **Android** | `PATPRS-v3-final.apk` (`3.5 MB`, Android 7.0+, no Developer Mode needed) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/android-app/PATPRS-v3-final.apk) |
+| **Windows** | `PATPRS-v3.0.4-windows.zip` (Launcher, System Tray & Desktop Monitor) | [**Download Windows App**](https://github.com/HackerG3121/PATPRS/raw/main/releases/PATPRS-v3.0.4-windows.zip) |
+| **Web App** | Always up to date (Sign in with Google or Try Offline) | [**Open Web App**](https://script.google.com/macros/s/AKfycbziwEX3iLQERtseQUDXdwWjzjK7huLpEwC9BnI8LzhCjP-LNsaKwYEIHZdoJI2775cScQ/exec) |
+
+All versions & release files: [**GitHub Releases →**](https://github.com/HackerG3121/PATPRS/releases)
+
+---
+
+## What Is PATPRS?
+
+PATPRS is a personal productivity and digital activity management workspace built to bring your daily focus, tasks, projects, goals, learning, skills, knowledge base, achievements, analytics, and reports into one unified app — available across **Web**, **Windows**, and **Android**.
+
+- **Web App (`web-app/`)** — Full 19-module workspace with **Sign in with Google** and **Try Offline**, dark/light themes, interactive charts, and per-user Google Drive storage.
+- **Windows App (`windows-app/`)** — Lightweight desktop launcher with system tray access and an opt-in, privacy-first **Desktop Monitor** that tracks active foreground app time without capturing keystrokes or screenshots.
+- **Android App (`android-app/`)** — Ready-to-install mobile app built for everyday phone use, with **Sign in with Google**, **Try Offline**, and full mobile navigation.
+
+---
+
+## Why PATPRS?
+
+- **All-in-one instead of scattered apps:** Completed tasks roll into project progress, timer sessions log straight into activities, and analytics reflect your real work automatically.
+- **Your data belongs strictly to you:** When you sign in with Google, your data is stored privately inside **your own Google Drive** (`PATPRS Data/patprs_v3_database.json`) — never inside a shared database.
+- **No subscriptions or heavy frameworks:** Built cleanly with standard HTML5, CSS3, vanilla JavaScript, Chart.js, Google Drive APIs, and lightweight native wrappers.
+- **Privacy first:** Manual dashboard entry, read-only on-demand integrations, zero fake metrics, redacted logs, formula-safe exports, and an opt-in Desktop Monitor that skips sensitive keywords and never sends background telemetry.
+- **Clean, focused design:** Dark and Light themes, a custom shield-pulse identity, responsive desktop and mobile layouts, and Notion-style structured notes.
+
+---
+
+## Core Modules
+
+| Area | Modules |
+| --- | --- |
+| **Workspace** | Overview Dashboard (12-week heatmap & streaks), Activity Manager, Time Tracker (Pomodoro & Stopwatch), Desktop Monitor, Task Manager (List & Kanban) |
+| **Growth** | Project Manager, Goal Manager (check-in history), Learning Tracker, Skill Development Tracker |
+| **Insights** | Notion-style Knowledge Base (slash menu, templates, interactive checklists, toggles, callouts, tables, `[[wiki links]]`, backlinks), Achievement Timeline, Interactive Analytics, Weekly Reports |
+| **System** | Google & GitHub Integrations, Backup & Restore, CSV/JSON Import & Export, Custom Categories, Global Search (`Ctrl+K`), Settings |
+
+---
+
+## Project Layout
+
 ```text
 PATPRS/
-├── web-app/
-│   ├── web/                # Core HTML/CSS/JS frontend (19 modules, Dark/Light theme, Notion-style KB)
-│   └── gas/                # Google Apps Script backend (executeAs: USER_ACCESSING, drive.file)
-├── windows-app/
-│   ├── launch-patprs.ps1   # Native Windows desktop launcher + System Tray
-│   ├── create-shortcut.ps1 # Creates Desktop & Start Menu shortcuts
-│   ├── generate-icon.ps1   # Generates multi-size shield-pulse patprs.ico
-│   ├── patprs.ico
-│   └── desktop-monitor/    # Privacy-first Windows active-window tracker (monitor.ps1, start-monitor.bat)
-├── android-app/
-│   ├── PATPRS-v3-final.apk # Ready-to-install final Android APK (com.hackerg.patprs.v3)
-│   └── app/                # Kotlin/Gradle Android project synced from web-app/web/
-├── dev/
-│   ├── localServer.js      # Local server (http://localhost:3100 + /api/desktop-sessions)
-│   ├── buildGas.js         # Bundles web-app/web/ -> web-app/gas/Index.html
-│   ├── syncWebToAndroid.js # Syncs web-app/web/ -> android-app/app/src/main/assets/www/
-│   └── verifyV3.js         # Automated QA suite (11 checks)
-├── archive-v2/             # Safely archived previous v2 files (src/, android/, dev/, old READMEs)
-├── ARCHITECTURE.md
-└── PROJECT_PLAN.md
-```
-
-## Versions & Live Links
-See **[VERSIONS.md](VERSIONS.md)** for the complete release history (`v2.0` → `v3.0.4`), live deployment URLs, Apps Script links, APK download reference, and security notes.
-
-## Quick Start
-
-### 1. Web App
-- **Live (Per-User Google Account & Drive Sync):**
-  `https://script.google.com/macros/s/AKfycbziwEX3iLQERtseQUDXdwWjzjK7huLpEwC9BnI8LzhCjP-LNsaKwYEIHZdoJI2775cScQ/exec`
-- **Local Dev Server:**
-  ```powershell
-  node dev/localServer.js
-  ```
-  Open `http://localhost:3100`.
-
-### 2. Windows App
-- Double-click the **PATPRS** shortcut on your **Desktop** or **Start Menu**, or recreate shortcuts with:
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File windows-app/create-shortcut.ps1
-  ```
-- Includes **Sign in with Google** (Chrome/Edge app window), **Open Offline Workspace**, and **Desktop Monitor** Start/Stop controls in the system tray.
-
-### 3. Android App
-- Install [android-app/PATPRS-v3-final.apk](android-app/PATPRS-v3-final.apk) on any Android phone (works normally **without** Developer Mode).
-- Includes **Sign in with Google**, **Try Offline**, **Dark / Light** theme switcher, new shield-pulse logo, all 19 modules, and **Desktop Monitor** import.
-
-## Build & Verify Commands
-```powershell
-node dev/buildGas.js
-node dev/syncWebToAndroid.js
-node dev/verifyV3.js
+├── web-app/        # Web frontend and Google Apps Script backend
+├── windows-app/    # Windows desktop launcher, icon, and Desktop Monitor
+├── android-app/    # Android project and PATPRS-v3-final.apk
+├── releases/       # Packaged downloadable app bundles
+├── ARCHITECTURE.md # System architecture overview
+└── PROJECT_PLAN.md # Design roadmap and planning notes
 ```
