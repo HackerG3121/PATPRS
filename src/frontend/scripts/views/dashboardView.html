@@ -35,7 +35,7 @@
         Utils.el('div', { className: 'toolbar', style: 'margin-bottom:12px;' }, [
           Utils.el('div', {}, [
             Utils.el('h2', { style: 'margin:0;font-size:19px;font-weight:700;', text: 'Welcome back, ' + d.display_name }),
-            Utils.el('p', { className: 'mono', style: 'margin:2px 0 0;font-size:11px;color:var(--accent-cyan);', text: d.today_date + ' · ASIA/KOLKATA · ZERO FAKE DATA' }),
+            Utils.el('p', { className: 'mono', style: 'margin:2px 0 0;font-size:11px;color:var(--accent-cyan);', text: d.today_date + ' · ASIA/KOLKATA' }),
           ]),
           Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { render(root); } }, [Utils.iconSvg('refresh', 14), 'Refresh']),
         ]),

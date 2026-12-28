@@ -34,10 +34,6 @@
           }, [
             Utils.el('span', { className: 'nav-icon' }, [Utils.iconSvg(route.icon, 16)]),
             Utils.el('span', { className: 'nav-label', text: route.title }),
-            Utils.el('span', {
-              className: 'nav-phase-dot' + (route.live ? ' live' : ''),
-              text: route.live ? 'LIVE' : 'P' + route.phase,
-            }),
           ]);
           buttonMap[route.id] = btn;
           containerEl.appendChild(btn);
