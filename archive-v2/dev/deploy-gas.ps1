@@ -1,4 +1,4 @@
-﻿# PATPRS 2.0 — One-Command Google Apps Script Deployment Helper
+# PATPRS 2.0 — One-Command Google Apps Script Deployment Helper
 # Run this yourself in PowerShell inside d:\Projects\PATPRS:
 #   powershell -ExecutionPolicy Bypass -File dev\deploy-gas.ps1
 #

@@ -1,0 +1,16 @@
+{
+  "name": "PATPRS — Personal Activity Tracker",
+  "short_name": "PATPRS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090d14",
+  "theme_color": "#090d14",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

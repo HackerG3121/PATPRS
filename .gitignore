@@ -10,11 +10,13 @@
 secrets/
 credentials.json
 
-# Local PATPRS backups & data exports (never commit personal data)
+# Local PATPRS backups, exports & private Desktop Monitor logs
 backups/
 exports/
 *.backup.json
 *.bak
+windows-app/desktop-monitor/sessions.json
+sessions.json
 
 # Dependencies & build output
 node_modules/
@@ -24,7 +26,17 @@ android/local.properties
 android/.gradle/
 android/app/build/
 android/build/
+android-app/local.properties
+android-app/.gradle/
+android-app/app/build/
+android-app/build/
+archive-v2/android/local.properties
+archive-v2/android/.gradle/
+archive-v2/android/app/build/
+archive-v2/android/build/
+*.exe
 *.apk
+!android-app/PATPRS-v3-final.apk
 *.aab
 
 # Logs & temp files
