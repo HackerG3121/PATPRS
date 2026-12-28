@@ -288,7 +288,7 @@ const Constants = {
     },
     {
       key: 'weekly_report_email',
-      value: '',
+      value: 'giriarumugam3121@gmail.com',
       value_type: 'string',
       description: 'Recipient Gmail address for the Monday 8:00 AM weekly report.',
     },

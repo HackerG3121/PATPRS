@@ -2496,7 +2496,7 @@ const Constants = {
     },
     {
       key: 'weekly_report_email',
-      value: '',
+      value: 'giriarumugam3121@gmail.com',
       value_type: 'string',
       description: 'Recipient Gmail address for the Monday 8:00 AM weekly report.',
     },
@@ -6301,7 +6301,7 @@ const ReportService = {
 
     const emailRow = Repository.findById(Constants.TABLES.SETTINGS, 'weekly_report_email');
     const recipient = Validator.optionalEmail(
-      opts.recipient || (emailRow ? emailRow.value : ''),
+      opts.recipient || (emailRow && emailRow.value ? emailRow.value : 'giriarumugam3121@gmail.com'),
       'Weekly report recipient email'
     );
     if (!recipient) {
@@ -6447,8 +6447,11 @@ const WeeklyReportTrigger = {
     }
 
     const emailRow = Repository.findById(Constants.TABLES.SETTINGS, 'weekly_report_email');
-    if (!emailRow || !String(emailRow.value || '').trim()) {
-      throw AppErrors.validation('Save your Gmail address in Settings before enabling the weekly report.');
+    if (emailRow && !String(emailRow.value || '').trim()) {
+      Repository.updateById(Constants.TABLES.SETTINGS, 'weekly_report_email', {
+        value: 'giriarumugam3121@gmail.com',
+        updated_at: Validator.nowIsoIst(),
+      });
     }
 
     // Clear existing copies of our weekly handler first (prevents duplicates!)
@@ -14110,7 +14113,7 @@ const Router = {
           ]);
           const dailyTarget = Utils.el('input', { type: 'number', min: '15', max: '960', className: 'input mono', value: getVal('daily_focus_target_mins', '240') });
           const pomodoro = Utils.el('input', { type: 'number', min: '5', max: '120', className: 'input mono', value: getVal('pomodoro_minutes', '25') });
-          const reportEmail = Utils.el('input', { type: 'email', className: 'input', placeholder: 'you@gmail.com', value: getVal('weekly_report_email', '') });
+          const reportEmail = Utils.el('input', { type: 'email', className: 'input', placeholder: 'giriarumugam3121@gmail.com', value: getVal('weekly_report_email', 'giriarumugam3121@gmail.com') });
 
           const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: 'Save Preferences' });
           saveBtn.addEventListener('click', function () {

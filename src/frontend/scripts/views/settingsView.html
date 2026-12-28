@@ -73,7 +73,7 @@
           ]);
           const dailyTarget = Utils.el('input', { type: 'number', min: '15', max: '960', className: 'input mono', value: getVal('daily_focus_target_mins', '240') });
           const pomodoro = Utils.el('input', { type: 'number', min: '5', max: '120', className: 'input mono', value: getVal('pomodoro_minutes', '25') });
-          const reportEmail = Utils.el('input', { type: 'email', className: 'input', placeholder: 'you@gmail.com', value: getVal('weekly_report_email', '') });
+          const reportEmail = Utils.el('input', { type: 'email', className: 'input', placeholder: 'giriarumugam3121@gmail.com', value: getVal('weekly_report_email', 'giriarumugam3121@gmail.com') });
 
           const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: 'Save Preferences' });
           saveBtn.addEventListener('click', function () {

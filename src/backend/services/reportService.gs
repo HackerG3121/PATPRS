@@ -342,7 +342,7 @@ const ReportService = {
 
     const emailRow = Repository.findById(Constants.TABLES.SETTINGS, 'weekly_report_email');
     const recipient = Validator.optionalEmail(
-      opts.recipient || (emailRow ? emailRow.value : ''),
+      opts.recipient || (emailRow && emailRow.value ? emailRow.value : 'giriarumugam3121@gmail.com'),
       'Weekly report recipient email'
     );
     if (!recipient) {

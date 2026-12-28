@@ -77,8 +77,11 @@ const WeeklyReportTrigger = {
     }
 
     const emailRow = Repository.findById(Constants.TABLES.SETTINGS, 'weekly_report_email');
-    if (!emailRow || !String(emailRow.value || '').trim()) {
-      throw AppErrors.validation('Save your Gmail address in Settings before enabling the weekly report.');
+    if (emailRow && !String(emailRow.value || '').trim()) {
+      Repository.updateById(Constants.TABLES.SETTINGS, 'weekly_report_email', {
+        value: 'giriarumugam3121@gmail.com',
+        updated_at: Validator.nowIsoIst(),
+      });
     }
 
     // Clear existing copies of our weekly handler first (prevents duplicates!)
