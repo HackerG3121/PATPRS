@@ -36,8 +36,8 @@ const Bootstrap = {
         const added = this.ensureColumnsNonDestructive(sheet, expectedCols);
         if (added.length > 0) {
           updatedHeaders.push({ table: tableName, added: added });
+          this.applyColumnFormats(sheet, expectedCols);
         }
-        this.applyColumnFormats(sheet, expectedCols);
       }
       CacheStore.remove('tbl_' + tableName);
     }
@@ -126,11 +126,35 @@ const Bootstrap = {
    */
   applyColumnFormats: function (sheet, cols) {
     const maxRows = Math.max(2, sheet.getMaxRows());
+    const a1List = [];
     for (let i = 0; i < cols.length; i++) {
       if (Constants.TEXT_COLUMNS.indexOf(cols[i]) !== -1) {
-        sheet.getRange(2, i + 1, maxRows - 1, 1).setNumberFormat('@');
+        const colLetter = this.columnToLetter(i + 1);
+        a1List.push(colLetter + '2:' + colLetter + maxRows);
       }
     }
+    if (a1List.length > 0) {
+      if (typeof sheet.getRangeList === 'function') {
+        sheet.getRangeList(a1List).setNumberFormat('@');
+      } else {
+        for (let j = 0; j < cols.length; j++) {
+          if (Constants.TEXT_COLUMNS.indexOf(cols[j]) !== -1) {
+            sheet.getRange(2, j + 1, maxRows - 1, 1).setNumberFormat('@');
+          }
+        }
+      }
+    }
+  },
+
+  columnToLetter: function (col) {
+    let temp = col;
+    let letter = '';
+    while (temp > 0) {
+      const rem = (temp - 1) % 26;
+      letter = String.fromCharCode(rem + 65) + letter;
+      temp = Math.floor((temp - rem - 1) / 26);
+    }
+    return letter;
   },
 
   seedDefaultCategories: function () {

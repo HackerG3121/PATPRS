@@ -202,7 +202,7 @@ const BackupService = {
         const schema = Repository.getSchema(tableName);
         const lastRow = sheet.getLastRow();
         if (lastRow > 1) {
-          sheet.deleteRows(2, lastRow - 1);
+          sheet.getRange(2, 1, lastRow - 1, Math.max(schema.length, sheet.getLastColumn())).clearContent();
         }
         if (rows.length > 0) {
           const matrix = rows.map(function (obj) {
