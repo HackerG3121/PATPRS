@@ -19,7 +19,7 @@
           <div class="brand-glyph" aria-hidden="true">&gt;_</div>
           <div class="brand-text">
             <span class="brand-title"><?= appName ?></span>
-            <span class="brand-sub">SYS::v2.0</span>
+            <span class="brand-sub">SYS::v2.2</span>
           </div>
         </div>
         <button id="collapseSidebarBtn" type="button" class="btn btn-ghost btn-sm sidebar-toggle-desktop" title="Toggle sidebar" aria-label="Toggle sidebar">
@@ -59,6 +59,7 @@
   <button id="desktopFab" type="button" class="desktop-fab" aria-label="Quick log activity"></button>
   <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Quick navigation"></nav>
 
+  <div id="ptrIndicator" class="ptr-indicator" aria-hidden="true">↓ Release to refresh</div>
   <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
   <?!= include('frontend/scripts/core/utils'); ?>
@@ -72,6 +73,7 @@
   <?!= include('frontend/scripts/components/sidebar'); ?>
   <?!= include('frontend/scripts/components/bottomNav'); ?>
   <?!= include('frontend/scripts/components/commandPalette'); ?>
+  <?!= include('frontend/scripts/components/heatmap'); ?>
   <?!= include('frontend/scripts/views/placeholderView'); ?>
   <?!= include('frontend/scripts/views/dashboardView'); ?>
   <?!= include('frontend/scripts/views/analyticsView'); ?>
@@ -169,6 +171,34 @@
           AppRouter.navigate('time-tracker');
         });
       }
+
+      // Mobile pull-to-refresh gesture when scrolled to top
+      (function bindPullToRefresh() {
+        const ptr = document.getElementById('ptrIndicator');
+        let startY = 0;
+        let pulling = false;
+        window.addEventListener('touchstart', function (ev) {
+          if (window.scrollY <= 0 && ev.touches && ev.touches.length === 1) {
+            startY = ev.touches[0].clientY;
+            pulling = true;
+          }
+        }, { passive: true });
+        window.addEventListener('touchmove', function (ev) {
+          if (!pulling || !ev.touches || ev.touches.length !== 1) return;
+          const dy = ev.touches[0].clientY - startY;
+          if (dy > 65 && window.scrollY <= 0 && ptr) ptr.classList.add('visible');
+        }, { passive: true });
+        window.addEventListener('touchend', function (ev) {
+          if (!pulling) return;
+          pulling = false;
+          const triggered = ptr && ptr.classList.contains('visible');
+          if (ptr) ptr.classList.remove('visible');
+          if (triggered) {
+            AppRouter.navigate(Store.get('activeRoute'));
+            Toast.info('Refreshed view.');
+          }
+        }, { passive: true });
+      })();
 
       // Land directly on Overview Dashboard (now LIVE in Phase 5!)
       AppRouter.navigate('dashboard');

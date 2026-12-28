@@ -131,6 +131,14 @@
       ]));
       wrap.appendChild(midGrid);
 
+      // 12-Week Interactive Focus Streak Heatmap
+      if (window.HeatmapComponent) {
+        wrap.appendChild(HeatmapComponent.render(d.heatmap_series || [], d.streaks, function (dateStr) {
+          Store.set('activityPrefilter', { exact_date: dateStr, label: 'Date: ' + dateStr });
+          AppRouter.navigate('activities');
+        }));
+      }
+
       // Open Tasks + Recent Activity
       const botGrid = Utils.el('div', { className: 'grid-2' });
       const taskBody = Utils.el('div', { className: 'stack', style: 'gap:8px;' });
@@ -191,6 +199,12 @@
       root.appendChild(wrap);
       ChartsHelper.barChart(chartContainer, d.weekly_series || [], {
         emptyText: 'Log an activity to see your 7-day trend chart.',
+        onSelect: function (item) {
+          if (item && item.date) {
+            Store.set('activityPrefilter', { exact_date: item.date, label: 'Date: ' + item.date });
+            AppRouter.navigate('activities');
+          }
+        },
       });
     }
 

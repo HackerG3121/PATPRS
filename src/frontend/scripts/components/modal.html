@@ -20,7 +20,7 @@
       close();
       const opts = options || {};
       const dialog = Utils.el('dialog', {
-        className: 'app-modal',
+        className: 'app-modal' + (opts.wide ? ' wide-doc' : ''),
         'aria-label': opts.title || 'Dialog',
       });
 

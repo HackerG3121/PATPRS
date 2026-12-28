@@ -47,10 +47,13 @@ const AnalyticsService = {
       totalMinutes += mins;
       if (dailyMinutes[day] !== undefined) dailyMinutes[day] += mins;
 
-      // Category breakdown
+      // Category breakdown (keep category_id for interactive click-through!)
       const cInfo = catMap[act.category_id] || { name: 'Uncategorized', color: '#64748b' };
-      if (!byCategory[cInfo.name]) byCategory[cInfo.name] = { label: cInfo.name, minutes: 0, color: cInfo.color };
-      byCategory[cInfo.name].minutes += mins;
+      const cKey = act.category_id || '__none__';
+      if (!byCategory[cKey]) {
+        byCategory[cKey] = { id: act.category_id || '', label: cInfo.name, minutes: 0, color: cInfo.color };
+      }
+      byCategory[cKey].minutes += mins;
 
       // Type breakdown
       const tKey = act.activity_type || 'other';
@@ -107,6 +110,7 @@ const AnalyticsService = {
       daily_series: dateKeys.map(function (d) {
         return { date: d, label: d.slice(5), minutes: dailyMinutes[d] || 0 };
       }),
+      heatmap_series: DashboardService.buildHeatmapSeries(activities, 84),
       by_category: catList,
       by_type: typeList,
       by_focus: [

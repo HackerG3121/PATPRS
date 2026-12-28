@@ -121,10 +121,48 @@
       ]);
       bodyEl.appendChild(row2);
 
-      ChartsHelper.lineChart(trendWrap, d.daily_series, { emptyText: 'No activity minutes logged in this window.' });
-      ChartsHelper.doughnutChart(catWrap, d.by_category, { emptyText: 'Assign categories to logged activities to see distribution.' });
-      ChartsHelper.barChart(typeWrap, d.by_type, { horizontal: true, color: 'rgba(6, 182, 212, 0.78)', borderColor: '#22d3ee', emptyText: 'No activity types logged yet.' });
-      ChartsHelper.doughnutChart(focusWrap, d.by_focus, { emptyText: 'Tag activities with deep / moderate / shallow focus.' });
+      ChartsHelper.lineChart(trendWrap, d.daily_series, {
+        emptyText: 'No activity minutes logged in this window.',
+        onSelect: function (item) {
+          if (item && item.date) {
+            Store.set('activityPrefilter', { exact_date: item.date, label: 'Date: ' + item.date });
+            AppRouter.navigate('activities');
+          }
+        },
+      });
+      ChartsHelper.doughnutChart(catWrap, d.by_category, {
+        emptyText: 'Assign categories to logged activities to see distribution.',
+        onSelect: function (item) {
+          if (item && item.id) {
+            Store.set('activityPrefilter', { category_id: item.id, label: 'Category: ' + item.label });
+            AppRouter.navigate('activities');
+          } else {
+            AppRouter.navigate('activities');
+          }
+        },
+      });
+      ChartsHelper.barChart(typeWrap, d.by_type, {
+        horizontal: true,
+        color: 'rgba(6, 182, 212, 0.78)',
+        borderColor: '#22d3ee',
+        emptyText: 'No activity types logged yet.',
+        onSelect: function (item) {
+          if (item && item.label) {
+            Store.set('activityPrefilter', { activity_type: item.label, label: 'Type: ' + item.label });
+            AppRouter.navigate('activities');
+          }
+        },
+      });
+      ChartsHelper.doughnutChart(focusWrap, d.by_focus, {
+        emptyText: 'Tag activities with deep / moderate / shallow focus.',
+      });
+
+      if (window.HeatmapComponent) {
+        bodyEl.appendChild(HeatmapComponent.render(d.heatmap_series || [], d.streaks, function (dateStr) {
+          Store.set('activityPrefilter', { exact_date: dateStr, label: 'Date: ' + dateStr });
+          AppRouter.navigate('activities');
+        }));
+      }
     }
 
     return { render: render };

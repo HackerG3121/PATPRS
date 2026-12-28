@@ -28,7 +28,7 @@
       }));
     }
 
-    function renderSvgBarFallback(container, labels, values, color) {
+    function renderSvgBarFallback(container, labels, values, color, series, onSelect) {
       Utils.clearNode(container);
       const maxVal = Math.max.apply(null, values.concat([1]));
       const row = Utils.el('div', {
@@ -36,19 +36,23 @@
       });
       labels.forEach(function (lbl, idx) {
         const pct = Math.round((values[idx] / maxVal) * 100);
-        row.appendChild(Utils.el('div', {
-          style: 'flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;',
-          title: lbl + ': ' + values[idx] + 'm',
+        const col = Utils.el('div', {
+          style: 'flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;' + (typeof onSelect === 'function' ? 'cursor:pointer;' : ''),
+          title: lbl + ': ' + values[idx] + 'm' + (typeof onSelect === 'function' ? ' (click to filter)' : ''),
         }, [
           Utils.el('div', {
-            style: 'width:100%;max-width:34px;border-radius:4px 4px 0 0;background:' + (color || '#10b981') + ';height:' + Math.max(values[idx] > 0 ? 4 : 1, pct) + '%;opacity:' + (values[idx] > 0 ? '0.95' : '0.2') + ';',
+            style: 'width:100%;max-width:34px;border-radius:4px 4px 0 0;background:' + (color || '#10b981') + ';height:' + Math.max(values[idx] > 0 ? 4 : 1, pct) + '%;opacity:' + (values[idx] > 0 ? '0.95' : '0.2') + ';transition:opacity 0.15s ease;',
           }),
           Utils.el('span', {
             className: 'mono',
             style: 'font-size:9px;color:var(--text-muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;',
             text: lbl,
           }),
-        ]));
+        ]);
+        if (typeof onSelect === 'function') {
+          col.addEventListener('click', function () { onSelect(series[idx], idx); });
+        }
+        row.appendChild(col);
       });
       container.appendChild(row);
     }
@@ -75,12 +79,12 @@
       }
 
       if (!hasChartJs()) {
-        renderSvgBarFallback(container, labels, values, opts.color || '#10b981');
+        renderSvgBarFallback(container, labels, values, opts.color || '#10b981', series, opts.onSelect);
         return;
       }
 
       Utils.clearNode(container);
-      const canvas = Utils.el('canvas');
+      const canvas = Utils.el('canvas', { style: typeof opts.onSelect === 'function' ? 'cursor:pointer;' : '' });
       container.appendChild(canvas);
       const ch = new window.Chart(canvas.getContext('2d'), {
         type: 'bar',
@@ -100,6 +104,12 @@
           responsive: true,
           maintainAspectRatio: false,
           indexAxis: opts.horizontal ? 'y' : 'x',
+          onClick: function (_ev, els) {
+            if (typeof opts.onSelect === 'function' && els && els.length > 0) {
+              const idx = els[0].index;
+              opts.onSelect(series[idx], idx);
+            }
+          },
           plugins: {
             legend: { display: false },
             tooltip: baseTooltip(),
@@ -131,12 +141,12 @@
       }
 
       if (!hasChartJs()) {
-        renderSvgBarFallback(container, labels, values, '#06b6d4');
+        renderSvgBarFallback(container, labels, values, '#06b6d4', series, opts.onSelect);
         return;
       }
 
       Utils.clearNode(container);
-      const canvas = Utils.el('canvas');
+      const canvas = Utils.el('canvas', { style: typeof opts.onSelect === 'function' ? 'cursor:pointer;' : '' });
       container.appendChild(canvas);
       const ch = new window.Chart(canvas.getContext('2d'), {
         type: 'line',
@@ -157,6 +167,12 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          onClick: function (_ev, els) {
+            if (typeof opts.onSelect === 'function' && els && els.length > 0) {
+              const idx = els[0].index;
+              opts.onSelect(series[idx], idx);
+            }
+          },
           plugins: {
             legend: { display: false },
             tooltip: baseTooltip(),
@@ -196,7 +212,7 @@
         const stack = Utils.el('div', { className: 'stack', style: 'gap:8px;padding:8px 0;' });
         nonZero.forEach(function (it, idx) {
           const pct = Math.round((it.minutes / total) * 100);
-          stack.appendChild(Utils.el('div', {}, [
+          const row = Utils.el('div', { style: typeof opts.onSelect === 'function' ? 'cursor:pointer;' : '' }, [
             Utils.el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;' }, [
               Utils.el('span', { text: it.label }),
               Utils.el('span', { className: 'mono', text: Utils.formatMinutes(it.minutes) + ' (' + pct + '%)' }),
@@ -204,14 +220,18 @@
             Utils.el('div', { className: 'progress-track' }, [
               Utils.el('div', { style: 'height:100%;border-radius:999px;width:' + pct + '%;background:' + (it.color || PALETTE[idx % PALETTE.length]) + ';' }),
             ]),
-          ]));
+          ]);
+          if (typeof opts.onSelect === 'function') {
+            row.addEventListener('click', function () { opts.onSelect(it, idx); });
+          }
+          stack.appendChild(row);
         });
         container.appendChild(stack);
         return;
       }
 
       Utils.clearNode(container);
-      const canvas = Utils.el('canvas');
+      const canvas = Utils.el('canvas', { style: typeof opts.onSelect === 'function' ? 'cursor:pointer;' : '' });
       container.appendChild(canvas);
       const ch = new window.Chart(canvas.getContext('2d'), {
         type: 'doughnut',
@@ -228,6 +248,12 @@
           responsive: true,
           maintainAspectRatio: false,
           cutout: '64%',
+          onClick: function (_ev, els) {
+            if (typeof opts.onSelect === 'function' && els && els.length > 0) {
+              const idx = els[0].index;
+              opts.onSelect(nonZero[idx], idx);
+            }
+          },
           plugins: {
             legend: {
               position: 'bottom',

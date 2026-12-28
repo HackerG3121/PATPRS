@@ -9,6 +9,9 @@
 
     let activeRange = 'all';
     let activeType = 'all';
+    let activeCategory = 'all';
+    let exactDate = '';
+    let prefilterLabel = '';
     let searchTerm = '';
     let showArchived = false;
     let summaryEl = null;
@@ -29,7 +32,36 @@
     }
 
     function render(root) {
+      const pre = Store.get('activityPrefilter');
+      if (pre) {
+        activeRange = 'all';
+        activeType = pre.activity_type || 'all';
+        activeCategory = pre.category_id || 'all';
+        exactDate = pre.exact_date || '';
+        prefilterLabel = pre.label || '';
+        Store.set('activityPrefilter', null);
+      }
+
       const wrap = Utils.el('div', { className: 'stack' });
+
+      if (prefilterLabel) {
+        wrap.appendChild(Utils.el('div', { className: 'drilldown-banner' }, [
+          Utils.el('span', { text: 'Filtered from chart → ' + prefilterLabel }),
+          Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-sm',
+            text: 'Clear ×',
+            onClick: function () {
+              activeType = 'all';
+              activeCategory = 'all';
+              exactDate = '';
+              prefilterLabel = '';
+              Utils.clearNode(root);
+              render(root);
+            },
+          }),
+        ]));
+      }
 
       summaryEl = Utils.el('div', { className: 'kpi-strip' });
       wrap.appendChild(summaryEl);
@@ -158,6 +190,8 @@
       Api.call('activities.list', {
         range: activeRange,
         activity_type: activeType,
+        category_id: activeCategory,
+        exact_date: exactDate,
         include_archived: showArchived,
       })
         .then(function (data) {

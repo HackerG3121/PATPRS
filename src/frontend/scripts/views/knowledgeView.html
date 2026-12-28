@@ -1,19 +1,103 @@
 <script>
   /**
-   * PATPRS 2.0 — Module 9: Personal Knowledge Base (Strictly XSS-Safe Markdown)
+   * PATPRS 2.0 — Module 9: Notion-Style Personal Knowledge Base (v2.2)
    *
-   * Security: Builds DOM elements via textContent only. Never injects raw HTML,
-   * so untrusted script/HTML tags render harmlessly as literal plain text.
+   * Features:
+   * - Slash Command Menu (`/`) + mobile Markdown toolbar
+   * - 5 one-tap Page Templates (Meeting, Bug Report, Project Spec, Weekly Review)
+   * - Interactive [ ] / [x] checkboxes in Reader mode (persists to Sheets!)
+   * - Collapsible Toggle Blocks (`>> Title` ... `<<`), Callouts (`> [!NOTE]`),
+   *   Blockquotes, Dividers (`---`), Markdown Tables, Code Copy buttons
+   * - Clickable [[Wiki Backlinks]] between notes
+   * - Favorites/Pinned strip, Cards | Table database view toggle, Word count,
+   *   Duplicate page button
+   *
+   * Security: Zero raw HTML injection — built exclusively with safe DOM text nodes.
    */
   window.KnowledgeView = (function () {
     const TYPES = ['note', 'snippet', 'cheatsheet', 'troubleshooting', 'reference', 'decision'];
     let typeFilter = 'all';
+    let viewMode = 'cards'; // 'cards' | 'table'
     let searchTerm = '';
+    let favStripEl = null;
     let listEl = null;
 
+    const SLASH_COMMANDS = [
+      { key: '/h1', label: 'Heading 1', hint: '# Title', insert: '# ' },
+      { key: '/h2', label: 'Heading 2', hint: '## Section', insert: '## ' },
+      { key: '/h3', label: 'Heading 3', hint: '### Sub', insert: '### ' },
+      { key: '/todo', label: 'To-Do Checkbox', hint: '- [ ] Task', insert: '- [ ] ' },
+      { key: '/bullet', label: 'Bullet List', hint: '- Item', insert: '- ' },
+      { key: '/quote', label: 'Quote', hint: '> Quote', insert: '> ' },
+      { key: '/callout', label: 'Callout Box', hint: '> [!NOTE]', insert: '> [!NOTE] ' },
+      { key: '/tip', label: 'Tip Callout', hint: '> [!TIP]', insert: '> [!TIP] ' },
+      { key: '/warn', label: 'Warning Box', hint: '> [!WARN]', insert: '> [!WARN] ' },
+      { key: '/code', label: 'Code Block', hint: '```snippet', insert: '```\n// code here\n```\n' },
+      { key: '/toggle', label: 'Toggle Section', hint: '>> Summary', insert: '>> Click to expand\nHidden details here\n<<\n' },
+      { key: '/table', label: 'Table', hint: '| Col | Val |', insert: '| Column | Value |\n| --- | --- |\n| Item | Detail |\n' },
+      { key: '/divider', label: 'Divider', hint: '---', insert: '---\n' },
+      { key: '/date', label: 'Today Date', hint: 'IST date', insert: function () { return Utils.todayYmd(); } },
+      { key: '/link', label: 'Wiki Backlink', hint: '[[Note]]', insert: '[[Note Title]]' },
+    ];
+
+    function getTemplates() {
+      const today = Utils.todayYmd();
+      return [
+        {
+          id: 'blank',
+          label: 'Blank Page',
+          type: 'note',
+          title: '',
+          body: '',
+        },
+        {
+          id: 'meeting',
+          label: 'Meeting Notes',
+          type: 'note',
+          title: 'Meeting Notes — ' + today,
+          body: '> [!NOTE] Date: ' + today + '\n\n## Agenda\n- \n\n## Key Decisions\n- \n\n## Action Items\n- [ ] Follow up with next steps\n- [ ] Update linked project\n',
+        },
+        {
+          id: 'bug',
+          label: 'Bug / Debug',
+          type: 'troubleshooting',
+          title: 'Debug: ',
+          body: '> [!WARN] Symptom / Error\nDescribe what broke.\n\n## Root Cause\n- \n\n## Fix\n```\n// paste solution here\n```\n\n## Prevention Checklist\n- [ ] Add validation or test\n',
+        },
+        {
+          id: 'spec',
+          label: 'Project Spec',
+          type: 'reference',
+          title: 'Spec: ',
+          body: '## Objective\nWhat are we building and why?\n\n## Scope\n- [ ] Core requirement 1\n- [ ] Core requirement 2\n\n>> Architecture & Edge Cases\nAdd notes, links like [[Related Note]], and trade-offs here.\n<<\n\n## Decisions\n| Decision | Reason |\n| --- | --- |\n| Option A | Simple & maintainable |\n',
+        },
+        {
+          id: 'review',
+          label: 'Weekly Review',
+          type: 'note',
+          title: 'Weekly Review — ' + today,
+          body: '> [!TIP] Honest reflection — celebrate real progress.\n\n## Wins\n- \n\n## Lessons Learned\n- \n\n## Next Week Top 3\n- [ ] Priority 1\n- [ ] Priority 2\n- [ ] Priority 3\n',
+        },
+      ];
+    }
+
+    function readingStats(text) {
+      const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+      const mins = Math.max(1, Math.ceil(words / 200));
+      return { words: words, readMins: words === 0 ? 0 : mins };
+    }
+
+    function findNoteByTitle(title) {
+      const target = String(title || '').trim().toLowerCase();
+      const notes = Store.get('knowledgeNotes') || [];
+      for (let i = 0; i < notes.length; i++) {
+        if (String(notes[i].title || '').trim().toLowerCase() === target) return notes[i];
+      }
+      return null;
+    }
+
     function appendInlineFormatting(parent, text) {
-      // Safe tokenizer for **bold** and `code` only
-      const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+      const re = /(\*\*[^*]+\*\*|`[^`]+`|\[\[[^\]]+\]\])/g;
       const parts = String(text || '').split(re);
       parts.forEach(function (part) {
         if (!part) return;
@@ -21,22 +105,42 @@
           parent.appendChild(Utils.el('strong', { text: part.slice(2, -2) }));
         } else if (part.indexOf('`') === 0 && part.slice(-1) === '`' && part.length > 2) {
           parent.appendChild(Utils.el('code', { text: part.slice(1, -1) }));
+        } else if (part.indexOf('[[') === 0 && part.slice(-2) === ']]' && part.length > 4) {
+          const linkTitle = part.slice(2, -2).trim();
+          const chip = Utils.el('button', {
+            type: 'button',
+            className: 'wikilink-chip',
+            text: linkTitle,
+            onClick: function () {
+              const target = findNoteByTitle(linkTitle);
+              if (target) {
+                Modal.close();
+                openReader(target);
+              } else {
+                Toast.info('No note titled "' + linkTitle + '" yet — creating one!');
+                Modal.close();
+                openEditor(null, { title: linkTitle, type: 'note', body: '' });
+              }
+            },
+          });
+          parent.appendChild(chip);
         } else {
           parent.appendChild(document.createTextNode(part));
         }
       });
     }
 
-    function renderSafeMarkdown(mdText) {
+    /**
+     * Renders Notion-style Markdown using safe DOM nodes only.
+     * Supports interactive checkbox toggling via `onToggleTodo(lineIndex, nextChecked)`.
+     */
+    function renderSafeMarkdown(mdText, onToggleTodo) {
       const container = Utils.el('div', { className: 'md-preview' });
       const lines = String(mdText || '').split(/\r?\n/);
-      let inCode = false;
-      let codeBuf = [];
-      let ulEl = null;
+      let i = 0;
 
-      function flushList() { ulEl = null; }
-      function flushCode() {
-        const snippet = codeBuf.join('\n');
+      function buildCodeBlock(codeLines) {
+        const snippet = codeLines.join('\n');
         const copyBtn = Utils.el('button', {
           type: 'button',
           className: 'btn btn-sm md-copy-btn',
@@ -49,69 +153,187 @@
             }
           },
         });
-        container.appendChild(Utils.el('div', { className: 'md-code-block' }, [
+        return Utils.el('div', { className: 'md-code-block' }, [
           copyBtn,
           Utils.el('pre', {}, [Utils.el('code', { text: snippet })]),
-        ]));
-        codeBuf = [];
+        ]);
       }
 
-      lines.forEach(function (line) {
+      while (i < lines.length) {
+        const line = lines[i];
+
+        // Fenced code block
         if (line.trim().indexOf('```') === 0) {
-          flushList();
-          if (inCode) { flushCode(); inCode = false; }
-          else { inCode = true; }
-          return;
+          const buf = [];
+          i++;
+          while (i < lines.length && lines[i].trim().indexOf('```') !== 0) {
+            buf.push(lines[i]);
+            i++;
+          }
+          i++;
+          container.appendChild(buildCodeBlock(buf));
+          continue;
         }
-        if (inCode) {
-          codeBuf.push(line);
-          return;
+
+        // Collapsible Toggle Block: >> Summary ... <<
+        if (line.trim().indexOf('>> ') === 0) {
+          const summaryTitle = line.trim().slice(3);
+          const inner = [];
+          i++;
+          while (i < lines.length && lines[i].trim() !== '<<') {
+            inner.push(lines[i]);
+            i++;
+          }
+          i++;
+          const det = Utils.el('details', { className: 'md-toggle' }, [
+            Utils.el('summary', { text: summaryTitle }),
+            renderSafeMarkdown(inner.join('\n'), null),
+          ]);
+          container.appendChild(det);
+          continue;
         }
+
+        // Markdown table
+        if (line.trim().indexOf('|') === 0 && i + 1 < lines.length && /^\s*\|[\s\-:|]+\|\s*$/.test(lines[i + 1])) {
+          const splitCells = function (r) {
+            return r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
+          };
+          const headers = splitCells(line);
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && lines[i].trim().indexOf('|') === 0) {
+            bodyRows.push(splitCells(lines[i]));
+            i++;
+          }
+          const table = Utils.el('table', { className: 'data-table' }, [
+            Utils.el('thead', {}, [Utils.el('tr', {}, headers.map(function (h) { return Utils.el('th', { text: h }); }))]),
+            Utils.el('tbody', {}, bodyRows.map(function (br) {
+              return Utils.el('tr', {}, headers.map(function (_h, idx) {
+                const td = Utils.el('td');
+                appendInlineFormatting(td, br[idx] || '');
+                return td;
+              }));
+            })),
+          ]);
+          container.appendChild(Utils.el('div', { className: 'table-wrap', style: 'margin:10px 0;' }, [table]));
+          continue;
+        }
+
+        // Interactive Checkbox: - [ ] / - [x]
+        const todoMatch = line.match(/^\s*[-*]\s+\[([ xX])\]\s+(.*)$/);
+        if (todoMatch) {
+          const lineIdx = i;
+          const checked = todoMatch[1].toLowerCase() === 'x';
+          const cb = Utils.el('input', { type: 'checkbox', checked: checked });
+          const textSpan = Utils.el('span');
+          appendInlineFormatting(textSpan, todoMatch[2]);
+          const row = Utils.el('label', { className: 'md-todo' + (checked ? ' checked' : '') }, [cb, textSpan]);
+          if (typeof onToggleTodo === 'function') {
+            cb.addEventListener('change', function () {
+              row.classList.toggle('checked', cb.checked);
+              onToggleTodo(lineIdx, cb.checked);
+            });
+          } else {
+            cb.disabled = true;
+          }
+          container.appendChild(row);
+          i++;
+          continue;
+        }
+
+        // Callout blocks: > [!NOTE|TIP|WARN] ...
+        const callMatch = line.match(/^>\s+\[!(NOTE|TIP|WARN)\]\s*(.*)$/i);
+        if (callMatch) {
+          const kind = callMatch[1].toLowerCase();
+          const box = Utils.el('div', { className: 'md-callout ' + (kind === 'warn' ? 'warn' : (kind === 'tip' ? 'tip' : '')) });
+          box.appendChild(Utils.el('strong', { className: 'mono', text: '[' + callMatch[1].toUpperCase() + '] ' }));
+          appendInlineFormatting(box, callMatch[2]);
+          container.appendChild(box);
+          i++;
+          continue;
+        }
+
+        // Blockquote
+        if (/^>\s+/.test(line)) {
+          const q = Utils.el('div', { className: 'md-quote' });
+          appendInlineFormatting(q, line.replace(/^>\s+/, ''));
+          container.appendChild(q);
+          i++;
+          continue;
+        }
+
+        // Divider
+        if (/^---+$/.test(line.trim())) {
+          container.appendChild(Utils.el('hr', { className: 'md-hr' }));
+          i++;
+          continue;
+        }
+
+        // Headings
         if (/^###\s+/.test(line)) {
-          flushList();
           container.appendChild(Utils.el('h3', { text: line.replace(/^###\s+/, '') }));
         } else if (/^##\s+/.test(line)) {
-          flushList();
           container.appendChild(Utils.el('h2', { text: line.replace(/^##\s+/, '') }));
         } else if (/^#\s+/.test(line)) {
-          flushList();
           container.appendChild(Utils.el('h1', { text: line.replace(/^#\s+/, '') }));
         } else if (/^[-*]\s+/.test(line)) {
-          if (!ulEl) {
-            ulEl = Utils.el('ul');
-            container.appendChild(ulEl);
+          const ul = Utils.el('ul');
+          while (i < lines.length && /^[-*]\s+/.test(lines[i]) && !/^\s*[-*]\s+\[[ xX]\]/.test(lines[i])) {
+            const li = Utils.el('li');
+            appendInlineFormatting(li, lines[i].replace(/^[-*]\s+/, ''));
+            ul.appendChild(li);
+            i++;
           }
-          const li = Utils.el('li');
-          appendInlineFormatting(li, line.replace(/^[-*]\s+/, ''));
-          ulEl.appendChild(li);
-        } else if (line.trim() === '') {
-          flushList();
-        } else {
-          flushList();
+          container.appendChild(ul);
+          continue;
+        } else if (line.trim() !== '') {
           const p = Utils.el('p');
           appendInlineFormatting(p, line);
           container.appendChild(p);
         }
-      });
-      if (inCode) flushCode();
+        i++;
+      }
+
       return container;
     }
 
     function render(root) {
       const wrap = Utils.el('div', { className: 'stack' });
+
+      favStripEl = Utils.el('div');
+      wrap.appendChild(favStripEl);
+
       const ctrl = Utils.el('div', { className: 'card', style: 'padding:14px 16px;' });
+      const modeSeg = Utils.el('div', { className: 'segmented' });
+      [
+        { id: 'cards', label: 'Cards', icon: 'dashboard' },
+        { id: 'table', label: 'Table', icon: 'list' },
+      ].forEach(function (m) {
+        modeSeg.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'seg-btn' + (viewMode === m.id ? ' active' : ''),
+          onClick: function () {
+            viewMode = m.id;
+            modeSeg.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
+            this.classList.add('active');
+            renderList();
+          },
+        }, [Utils.iconSvg(m.icon, 13), m.label]));
+      });
+
       ctrl.appendChild(Utils.el('div', { className: 'toolbar', style: 'margin-bottom:10px;' }, [
         Utils.el('input', {
           type: 'search',
           className: 'input',
-          placeholder: 'Search notes, snippets, #tags...',
+          placeholder: 'Search pages, snippets, [[links]], #tags...',
           value: searchTerm,
           style: 'flex:1;min-width:180px;',
           onInput: function (ev) { searchTerm = ev.target.value; renderList(); },
         }),
         Utils.el('div', { className: 'toolbar-group' }, [
+          modeSeg,
           Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { loadData(true); } }, [Utils.iconSvg('refresh', 14), 'Refresh']),
-          Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openEditor(null); } }, [Utils.iconSvg('plus', 14), 'New Note']),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openEditor(null); } }, [Utils.iconSvg('plus', 14), 'New Page']),
         ]),
       ]));
 
@@ -140,18 +362,36 @@
 
     function loadData(showToast) {
       Utils.clearNode(listEl);
-      listEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Loading knowledge base...']));
+      listEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Loading workspace...']));
 
       Api.call('knowledge.list', { note_type: typeFilter })
         .then(function (data) {
           Store.set('knowledgeNotes', data.items || []);
+          renderFavorites();
           renderList();
-          if (showToast) Toast.success('Knowledge base refreshed.');
+          if (showToast) Toast.success('Knowledge Base refreshed.');
         })
         .catch(function (err) {
           Utils.clearNode(listEl);
           listEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
         });
+    }
+
+    function renderFavorites() {
+      if (!favStripEl) return;
+      Utils.clearNode(favStripEl);
+      const pinned = (Store.get('knowledgeNotes') || []).filter(function (n) { return n.is_pinned; });
+      if (pinned.length === 0) return;
+      const strip = Utils.el('div', { className: 'favorites-strip' });
+      strip.appendChild(Utils.el('span', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);align-self:center;padding-right:4px;', text: 'PINNED:' }));
+      pinned.forEach(function (p) {
+        strip.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'fav-pill',
+          onClick: function () { openReader(p); },
+        }, [Utils.iconSvg('star', 12), p.title]));
+      });
+      favStripEl.appendChild(strip);
     }
 
     function renderList() {
@@ -165,14 +405,55 @@
       if (items.length === 0) {
         listEl.appendChild(Utils.el('div', { className: 'empty-state' }, [
           Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('file', 22)]),
-          Utils.el('h3', { text: 'No knowledge notes yet' }),
-          Utils.el('p', { text: 'Save reusable commands, code snippets, cheatsheets, and troubleshooting guides — rendered safely with zero raw HTML.' }),
-          Utils.el('button', { type: 'button', className: 'btn btn-primary', onClick: function () { openEditor(null); } }, [Utils.iconSvg('plus', 14), 'Create First Note']),
+          Utils.el('h3', { text: 'No pages yet' }),
+          Utils.el('p', { text: 'Create Notion-style pages with templates, slash commands (`/`), interactive checklists, toggles, tables, and [[backlinks]].' }),
+          Utils.el('div', { className: 'toolbar-group', style: 'justify-content:center;' }, getTemplates().slice(1, 4).map(function (tpl) {
+            return Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              text: '+ ' + tpl.label,
+              onClick: function () { openEditor(null, tpl); },
+            });
+          })),
         ]));
         return;
       }
 
+      if (viewMode === 'table') {
+        listEl.appendChild(DataTable.render({
+          rows: items,
+          columns: [
+            {
+              label: 'Page Title',
+              render: function (n) {
+                return Utils.el('button', {
+                  type: 'button',
+                  className: 'btn btn-ghost btn-sm',
+                  style: 'color:var(--text-primary);font-weight:600;padding:2px 4px;',
+                  text: (n.is_pinned ? '★ ' : '') + n.title,
+                  onClick: function () { openReader(n); },
+                });
+              },
+            },
+            { label: 'Type', render: function (n) { return Utils.el('span', { className: 'badge badge-cyan', text: n.note_type }); } },
+            { label: 'Tags', render: function (n) { return Utils.el('span', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: n.tags || '—' }); } },
+            { label: 'Updated', render: function (n) { return Utils.el('span', { className: 'mono', style: 'font-size:11px;', text: Utils.formatShortTs(n.updated_at) }); } },
+            {
+              label: 'Actions',
+              render: function (n) {
+                return Utils.el('div', { className: 'toolbar-group' }, [
+                  Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Read', onClick: function () { openReader(n); } }),
+                  Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Edit', onClick: function () { openEditor(n); } }),
+                ]);
+              },
+            },
+          ],
+        }));
+        return;
+      }
+
       items.forEach(function (n) {
+        const stats = readingStats(n.content_md);
         listEl.appendChild(Utils.el('article', { className: 'item-card' }, [
           Utils.el('div', { className: 'item-card-top' }, [
             Utils.el('div', { style: 'min-width:0;' }, [
@@ -184,9 +465,13 @@
               Utils.el('span', { className: 'badge badge-cyan', text: n.note_type }),
             ]),
           ]),
-          n.tags ? Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: n.tags.split(',').map(function (t) { return '#' + t; }).join(' ') }) : null,
+          Utils.el('div', { className: 'item-card-meta' }, [
+            Utils.el('span', { className: 'badge mono', text: stats.words + ' words' }),
+            stats.readMins > 0 ? Utils.el('span', { className: 'badge mono', text: stats.readMins + ' min read' }) : null,
+            n.tags ? Utils.el('span', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: n.tags.split(',').map(function (t) { return '#' + t; }).join(' ') }) : null,
+          ]),
           Utils.el('div', { className: 'item-card-actions' }, [
-            Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openReader(n); } }, ['Read']),
+            Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openReader(n); } }, ['Open Page']),
             Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { openEditor(n); } }, [Utils.iconSvg('edit', 12), 'Edit']),
             Utils.el('button', {
               type: 'button',
@@ -198,19 +483,53 @@
                   .catch(function (err) { Toast.error(err.message); });
               },
             }),
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              text: 'Duplicate',
+              onClick: function () {
+                Api.call('knowledge.create', {
+                  title: n.title + ' (Copy)',
+                  note_type: n.note_type,
+                  content_md: n.content_md,
+                  tags: n.tags,
+                  source_url: n.source_url,
+                  is_pinned: false,
+                })
+                  .then(function () { Toast.success('Page duplicated.'); loadData(false); })
+                  .catch(function (err) { Toast.error(err.message); });
+              },
+            }),
           ]),
         ]));
       });
     }
 
     function openReader(note) {
+      let currentMd = String(note.content_md || '');
+      const stats = readingStats(currentMd);
+
+      function handleToggleTodo(lineIndex, nextChecked) {
+        const lines = currentMd.split(/\r?\n/);
+        if (lines[lineIndex]) {
+          lines[lineIndex] = lines[lineIndex].replace(/\[([ xX])\]/, nextChecked ? '[x]' : '[ ]');
+          currentMd = lines.join('\n');
+          note.content_md = currentMd;
+          Api.call('knowledge.update', { id: note.id, content_md: currentMd })
+            .then(function () { Toast.success(nextChecked ? 'Checked off!' : 'Unchecked.'); })
+            .catch(function (err) { Toast.error(err.message); });
+        }
+      }
+
       const box = Utils.el('div', { className: 'stack' }, [
         Utils.el('div', { className: 'item-card-meta' }, [
           Utils.el('span', { className: 'badge badge-cyan', text: note.note_type }),
+          Utils.el('span', { className: 'badge mono', text: stats.words + ' words · ' + stats.readMins + 'm read' }),
           note.tags ? Utils.el('span', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: note.tags }) : null,
         ]),
-        renderSafeMarkdown(note.content_md || '_No body content yet._'),
+        renderSafeMarkdown(currentMd || 'No content yet — click Edit to start writing.', handleToggleTodo),
       ]);
+
       const actions = [
         Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Edit', onClick: function () { Modal.close(); openEditor(note); } }),
         Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Close', onClick: Modal.close }),
@@ -218,53 +537,153 @@
       if (note.source_url) {
         actions.unshift(Utils.el('a', { href: note.source_url, target: '_blank', rel: 'noopener noreferrer', className: 'btn btn-sm', style: 'text-decoration:none;', text: 'Source Link' }));
       }
-      Modal.open({ title: note.title, content: box, actions: actions });
+      Modal.open({ title: note.title, content: box, actions: actions, wide: true });
     }
 
-    function openEditor(existing) {
+    function openEditor(existing, templatePreset) {
       const isEdit = Boolean(existing);
-      const titleInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., Git noreply email fix', value: isEdit ? existing.title : '' });
+      const tpl = templatePreset || null;
+
+      const titleInput = Utils.el('input', {
+        type: 'text',
+        className: 'input',
+        placeholder: 'Untitled page...',
+        value: isEdit ? existing.title : (tpl ? tpl.title : ''),
+      });
       const typeSel = Utils.el('select', { className: 'select' }, TYPES.map(function (t) {
-        return Utils.el('option', { value: t, text: t, selected: (isEdit ? existing.note_type : 'note') === t });
+        const chosen = isEdit ? existing.note_type : (tpl ? tpl.type : 'note');
+        return Utils.el('option', { value: t, text: t, selected: chosen === t });
       }));
       const tagsInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'git, linux, gas', value: isEdit ? existing.tags : '' });
       const urlInput = Utils.el('input', { type: 'url', className: 'input', placeholder: 'https://...', value: isEdit ? existing.source_url : '' });
       const pinCheck = Utils.el('input', { type: 'checkbox', checked: isEdit && existing.is_pinned });
+
       const mdArea = Utils.el('textarea', {
         className: 'textarea mono',
-        style: 'min-height:170px;',
-        placeholder: '# Heading\n- bullet\n`inline code`\n```\ncode snippet\n```',
-      }, [isEdit ? existing.content_md : '']);
+        style: 'min-height:220px;',
+        placeholder: 'Type / on a line for Slash Commands (headings, checkboxes, callouts, toggles, tables)...',
+      }, [isEdit ? existing.content_md : (tpl ? tpl.body : '')]);
 
-      const previewBox = Utils.el('div', { style: 'display:none;min-height:170px;padding:10px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--bg-input);' });
-      const modeSeg = Utils.el('div', { className: 'segmented', style: 'margin-bottom:6px;' });
+      const wordStat = Utils.el('span', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);' });
+      function updateWordStat() {
+        const s = readingStats(mdArea.value);
+        wordStat.textContent = s.words + ' words' + (s.readMins ? ' · ' + s.readMins + 'm read' : '');
+      }
+      updateWordStat();
+
+      function insertAtCursor(snippet) {
+        const text = typeof snippet === 'function' ? snippet() : snippet;
+        const start = mdArea.selectionStart || 0;
+        const end = mdArea.selectionEnd || 0;
+        const before = mdArea.value.slice(0, start);
+        const after = mdArea.value.slice(end);
+        mdArea.value = before + text + after;
+        const pos = start + text.length;
+        mdArea.focus();
+        if (typeof mdArea.setSelectionRange === 'function') mdArea.setSelectionRange(pos, pos);
+        updateWordStat();
+      }
+
+      // Slash Command Menu (pops up when typing `/` at line start or clicking `/`)
+      const slashMenu = Utils.el('div', { className: 'slash-menu', style: 'display:none;' });
+      SLASH_COMMANDS.forEach(function (cmd) {
+        slashMenu.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'slash-item',
+          onClick: function () {
+            const pos = mdArea.selectionStart || 0;
+            // Remove trailing '/' trigger character if just typed
+            if (pos > 0 && mdArea.value.charAt(pos - 1) === '/') {
+              mdArea.value = mdArea.value.slice(0, pos - 1) + mdArea.value.slice(pos);
+              mdArea.setSelectionRange(pos - 1, pos - 1);
+            }
+            insertAtCursor(cmd.insert);
+            slashMenu.style.display = 'none';
+          },
+        }, [
+          Utils.el('span', { text: cmd.label }),
+          Utils.el('span', { text: cmd.key + ' · ' + cmd.hint }),
+        ]));
+      });
+
+      mdArea.addEventListener('input', function () {
+        updateWordStat();
+        const pos = mdArea.selectionStart || 0;
+        const beforeCursor = mdArea.value.slice(0, pos);
+        const lineStart = beforeCursor.lastIndexOf('\n') + 1;
+        const currentLine = beforeCursor.slice(lineStart);
+        slashMenu.style.display = currentLine === '/' ? 'grid' : 'none';
+      });
+
+      // One-tap Toolbar (mobile-friendly!)
+      const toolbar = Utils.el('div', { className: 'md-toolbar' }, [
+        { label: '/ Menu', fn: function () { slashMenu.style.display = slashMenu.style.display === 'none' ? 'grid' : 'none'; } },
+        { label: 'H1', fn: function () { insertAtCursor('# '); } },
+        { label: 'H2', fn: function () { insertAtCursor('## '); } },
+        { label: '☐ Todo', fn: function () { insertAtCursor('- [ ] '); } },
+        { label: 'Quote', fn: function () { insertAtCursor('> '); } },
+        { label: 'Callout', fn: function () { insertAtCursor('> [!NOTE] '); } },
+        { label: 'Code', fn: function () { insertAtCursor('```\n\n```\n'); } },
+        { label: 'Toggle', fn: function () { insertAtCursor('>> Summary\nDetails\n<<\n'); } },
+        { label: 'Table', fn: function () { insertAtCursor('| Col | Val |\n| --- | --- |\n| A | B |\n'); } },
+        { label: '[[Link]]', fn: function () { insertAtCursor('[[Note Title]]'); } },
+        { label: '---', fn: function () { insertAtCursor('---\n'); } },
+      ].map(function (b) {
+        return Utils.el('button', { type: 'button', className: 'md-tool-btn', text: b.label, onClick: b.fn });
+      }));
+
+      // Template quick-pick row (only for new pages)
+      const tplRow = !isEdit ? Utils.el('div', { className: 'template-row' }, getTemplates().map(function (t) {
+        return Utils.el('button', {
+          type: 'button',
+          className: 'chip cyan',
+          text: t.label,
+          onClick: function () {
+            titleInput.value = t.title;
+            typeSel.value = t.type;
+            mdArea.value = t.body;
+            updateWordStat();
+          },
+        });
+      })) : null;
+
+      const previewBox = Utils.el('div', { style: 'display:none;min-height:220px;padding:12px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--bg-input);' });
+      const modeSeg = Utils.el('div', { className: 'segmented' });
       const editTab = Utils.el('button', { type: 'button', className: 'seg-btn active', text: 'Write' });
-      const prevTab = Utils.el('button', { type: 'button', className: 'seg-btn', text: 'Safe Preview' });
+      const prevTab = Utils.el('button', { type: 'button', className: 'seg-btn', text: 'Live Preview' });
       editTab.addEventListener('click', function () {
         editTab.classList.add('active'); prevTab.classList.remove('active');
-        mdArea.style.display = ''; previewBox.style.display = 'none';
+        toolbar.style.display = ''; mdArea.style.display = ''; previewBox.style.display = 'none';
       });
       prevTab.addEventListener('click', function () {
         prevTab.classList.add('active'); editTab.classList.remove('active');
+        slashMenu.style.display = 'none';
         Utils.clearNode(previewBox);
-        previewBox.appendChild(renderSafeMarkdown(mdArea.value));
-        mdArea.style.display = 'none'; previewBox.style.display = 'block';
+        previewBox.appendChild(renderSafeMarkdown(mdArea.value, null));
+        toolbar.style.display = 'none'; mdArea.style.display = 'none'; previewBox.style.display = 'block';
       });
       modeSeg.appendChild(editTab);
       modeSeg.appendChild(prevTab);
 
       const form = Utils.el('form', { className: 'form-grid' }, [
-        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Title *' }), titleInput]),
+        tplRow ? Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Quick Templates' }), tplRow]) : null,
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Page Title *' }), titleInput]),
         Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Type' }), typeSel]),
         Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Tags' }), tagsInput]),
-        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Content (Markdown — XSS-Safe)' }), modeSeg, mdArea, previewBox]),
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('div', { style: 'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;' }, [modeSeg, wordStat]),
+          toolbar,
+          mdArea,
+          slashMenu,
+          previewBox,
+        ]),
         Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Reference URL' }), urlInput]),
         Utils.el('div', { className: 'form-group full' }, [
-          Utils.el('label', { style: 'display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);' }, [pinCheck, 'Pin to top']),
+          Utils.el('label', { style: 'display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);' }, [pinCheck, 'Pin to Favorites strip']),
         ]),
       ]);
 
-      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: isEdit ? 'Save Note' : 'Create Note' });
+      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: isEdit ? 'Save Page' : 'Create Page' });
       saveBtn.addEventListener('click', function () {
         const payload = {
           title: titleInput.value.trim(),
@@ -277,7 +696,7 @@
         if (isEdit) payload.id = existing.id;
         saveBtn.disabled = true;
         Api.call(isEdit ? 'knowledge.update' : 'knowledge.create', payload)
-          .then(function () { Modal.close(); Toast.success(isEdit ? 'Note updated.' : 'Note saved!'); loadData(false); })
+          .then(function () { Modal.close(); Toast.success(isEdit ? 'Page updated.' : 'Page created!'); loadData(false); })
           .catch(function (err) { saveBtn.disabled = false; Toast.error(err.message); });
       });
 
@@ -287,12 +706,12 @@
           type: 'button', className: 'btn btn-danger', text: 'Archive',
           onClick: function () {
             Api.call('knowledge.toggleArchive', { id: existing.id, is_archived: true })
-              .then(function () { Modal.close(); Toast.success('Note archived.'); loadData(false); })
+              .then(function () { Modal.close(); Toast.success('Page archived.'); loadData(false); })
               .catch(function (err) { Toast.error(err.message); });
           },
         }));
       }
-      Modal.open({ title: isEdit ? 'Edit Note' : 'New Knowledge Note', content: form, actions: actions });
+      Modal.open({ title: isEdit ? 'Edit Page' : 'New Workspace Page', content: form, actions: actions, wide: true });
     }
 
     return { render: render, renderSafeMarkdown: renderSafeMarkdown };

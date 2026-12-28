@@ -9,7 +9,7 @@
 const Constants = {
   APP_NAME: 'PATPRS 2.0',
   APP_FULL_NAME: 'Personal Activity Tracking & Progress Reporting System',
-  APP_VERSION: '2.0.0',
+  APP_VERSION: '2.2.0',
   SCHEMA_VERSION: 1,
   TIMEZONE: 'Asia/Kolkata',
   IST_OFFSET: '+05:30',

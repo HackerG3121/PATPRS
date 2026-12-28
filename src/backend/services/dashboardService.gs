@@ -70,6 +70,32 @@ const DashboardService = {
     return { current: current, longest: longest, total_active_days: keys.length };
   },
 
+  /**
+   * Builds an 84-day (12-week) GitHub-style intensity heatmap series from real activities.
+   */
+  buildHeatmapSeries: function (activities, totalDays) {
+    const days = totalDays || 84;
+    const keys = this.getDateKeys(days);
+    const map = {};
+    for (let k = 0; k < keys.length; k++) map[keys[k]] = { minutes: 0, count: 0 };
+
+    for (let i = 0; i < activities.length; i++) {
+      const a = activities[i];
+      if (Validator.toBoolean(a.is_archived)) continue;
+      const day = String(a.start_time || '').slice(0, 10);
+      if (map[day]) {
+        map[day].minutes += Math.max(0, Number(a.duration_minutes) || 0);
+        map[day].count++;
+      }
+    }
+
+    return keys.map(function (d) {
+      const mins = map[d].minutes;
+      const level = mins >= 120 ? 4 : (mins >= 60 ? 3 : (mins >= 30 ? 2 : (mins > 0 ? 1 : 0)));
+      return { date: d, minutes: mins, count: map[d].count, level: level };
+    });
+  },
+
   getOverview: function () {
     const todayStr = Validator.todayDateIst();
     const dateKeys7 = this.getDateKeys(7);
@@ -125,6 +151,7 @@ const DashboardService = {
       weekly_series: dateKeys7.map(function (d) {
         return { date: d, label: d.slice(5), minutes: dayMap[d] || 0 };
       }),
+      heatmap_series: this.buildHeatmapSeries(activities, 84),
       recent_activities: recentActivities.slice(0, 5),
       open_tasks: openTasks,
       active_goals: activeGoals,

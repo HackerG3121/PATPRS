@@ -82,6 +82,7 @@ const ActivityService = {
     const includeArchived = opts.include_archived === true;
     const typeFilter = opts.activity_type && opts.activity_type !== 'all' ? String(opts.activity_type) : '';
     const categoryFilter = opts.category_id && opts.category_id !== 'all' ? String(opts.category_id) : '';
+    const exactDate = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.exact_date || '')) ? String(opts.exact_date) : '';
     const dateRange = opts.range || 'all'; // 'today' | '7d' | '30d' | 'all'
     const search = String(opts.search || '').trim().toLowerCase();
 
@@ -111,7 +112,9 @@ const ActivityService = {
 
       if (typeFilter && item.activity_type !== typeFilter) continue;
       if (categoryFilter && item.category_id !== categoryFilter) continue;
-      if (cutoffMs !== null) {
+      if (exactDate) {
+        if (item.start_time.slice(0, 10) !== exactDate) continue;
+      } else if (cutoffMs !== null) {
         const ms = Date.parse(item.start_time);
         if (isNaN(ms) || ms < cutoffMs) continue;
       }
