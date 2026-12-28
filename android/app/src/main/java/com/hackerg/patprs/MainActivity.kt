@@ -273,7 +273,9 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val LOCAL_BUNDLE_URL = "file:///android_asset/www/index.html"
+        // AccountChooser prevents Google Drive "page not found" errors when a phone
+        // has multiple Google accounts and giriarumugam3121@gmail.com is not index 0.
         private const val DEFAULT_CLOUD_URL =
-            "https://script.google.com/macros/s/AKfycbyRM8vTlTlzqui6ugKxMEDemLJTZ8nSA-Y_UQc-6QF7xBzN7JHuG2UGpiOoPrxH0WYCUg/exec"
+            "https://accounts.google.com/AccountChooser?Email=giriarumugam3121@gmail.com&continue=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2FAKfycbyRM8vTlTlzqui6ugKxMEDemLJTZ8nSA-Y_UQc-6QF7xBzN7JHuG2UGpiOoPrxH0WYCUg%2Fexec"
     }
 }
