@@ -1,0 +1,280 @@
+<script>
+  /**
+   * PATPRS 2.0 — Modules 15 & 16: Backup, Safe Restore, Import & Export View
+   */
+  window.BackupView = (function () {
+    let bodyEl = null;
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    function render(root) {
+      Utils.clearNode(root);
+      bodyEl = Utils.el('div', { className: 'stack' });
+      root.appendChild(bodyEl);
+      loadOverview();
+    }
+
+    function loadOverview() {
+      Utils.clearNode(bodyEl);
+      bodyEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Loading backup & data status...']));
+
+      Api.call('backup.overview', {})
+        .then(function (data) {
+          if (Store.get('activeRoute') !== 'backup') return;
+          draw(data);
+        })
+        .catch(function (err) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function draw(data) {
+      Utils.clearNode(bodyEl);
+
+      bodyEl.appendChild(Utils.el('div', { className: 'callout ok' }, [
+        Utils.iconSvg('shield', 18),
+        Utils.el('div', {}, [
+          Utils.el('strong', { text: 'Safe Backup & Zero-Secret Guarantee: ' }),
+          Utils.el('span', { text: 'Backups use drive.file scope (app-created files only), never contain API tokens, and every Restore runs a dry-run diff preview + automatic pre-restore safety snapshot.' }),
+        ]),
+      ]));
+
+      const totalRows = (data.table_stats || []).reduce(function (acc, t) { return acc + (t.row_count || 0); }, 0);
+      bodyEl.appendChild(Utils.el('div', { className: 'kpi-strip' }, [
+        Utils.el('div', { className: 'kpi-tile green' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Tables' }),
+          Utils.el('div', { className: 'stat-value', text: String((data.table_stats || []).length) }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile cyan' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Total Rows' }),
+          Utils.el('div', { className: 'stat-value', text: String(totalRows) }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile blue' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Drive Backups' }),
+          Utils.el('div', { className: 'stat-value', text: String(((data.drive_backups || {}).items || []).length) }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile warn' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Operations Logged' }),
+          Utils.el('div', { className: 'stat-value', text: String((data.history || []).length) }),
+        ]),
+      ]));
+
+      const grid = Utils.el('div', { className: 'grid-2' });
+
+      // 1. Backup & Safe Restore Card
+      const backupBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm' }, [Utils.iconSvg('database', 14), 'Create & Download Backup']);
+      backupBtn.addEventListener('click', function () {
+        backupBtn.disabled = true;
+        Api.call('backup.create', {})
+          .then(function (res) {
+            backupBtn.disabled = false;
+            triggerDownload(res.file_name, res.snapshot_json, 'application/json');
+            Toast.success(res.saved_to_drive ? 'Saved to Drive & downloaded!' : 'JSON backup downloaded!');
+            loadOverview();
+          })
+          .catch(function (err) { backupBtn.disabled = false; Toast.error(err.message); });
+      });
+
+      const restoreFile = Utils.el('input', { type: 'file', accept: '.json,application/json', className: 'input' });
+      const previewBtn = Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Preview Restore Diff' });
+      previewBtn.addEventListener('click', function () {
+        const file = restoreFile.files && restoreFile.files[0];
+        if (!file) { Toast.warn('Choose a PATPRS .json backup file first.'); return; }
+        const reader = new FileReader();
+        reader.onload = function () { openRestoreModal(String(reader.result || '')); };
+        reader.readAsText(file);
+      });
+
+      grid.appendChild(Utils.el('div', { className: 'card stack', style: 'gap:12px;' }, [
+        Utils.el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h3', { className: 'card-title', text: 'Backup & Restore' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'Full 16-table JSON snapshot (Drive + local file).' }),
+          ]),
+          backupBtn,
+        ]),
+        Utils.el('div', { className: 'form-group' }, [
+          Utils.el('label', { className: 'form-label', text: 'Restore from JSON Backup' }),
+          restoreFile,
+        ]),
+        Utils.el('div', {}, [previewBtn]),
+      ]));
+
+      // 2. Export Data Card
+      const exportTableSel = Utils.el('select', { className: 'select' }, [
+        Utils.el('option', { value: 'ALL', text: 'ALL TABLES (Full Workbook JSON)' }),
+      ].concat((data.table_stats || []).map(function (t) {
+        return Utils.el('option', { value: t.table, text: t.table + ' (' + t.row_count + ' rows)' });
+      })));
+      const exportFmtSel = Utils.el('select', { className: 'select' }, [
+        Utils.el('option', { value: 'json', text: 'JSON' }),
+        Utils.el('option', { value: 'csv', text: 'CSV (formula-safe)' }),
+      ]);
+      const exportBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Export File' });
+      exportBtn.addEventListener('click', function () {
+        const tbl = exportTableSel.value;
+        const fmt = tbl === 'ALL' ? 'json' : exportFmtSel.value;
+        Api.call('data.export', { table: tbl, format: fmt })
+          .then(function (res) {
+            triggerDownload(res.file_name, res.content, res.mime);
+            Toast.success('Exported ' + res.row_count + ' row(s) as ' + fmt.toUpperCase() + '.');
+            loadOverview();
+          })
+          .catch(function (err) { Toast.error(err.message); });
+      });
+
+      grid.appendChild(Utils.el('div', { className: 'card stack', style: 'gap:12px;' }, [
+        Utils.el('h3', { className: 'card-title', text: 'Export Data' }),
+        Utils.el('div', { className: 'form-grid' }, [
+          Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Table' }), exportTableSel]),
+          Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Format' }), exportFmtSel]),
+        ]),
+        Utils.el('div', {}, [exportBtn]),
+      ]));
+
+      bodyEl.appendChild(grid);
+
+      // 3. Validated Import Card
+      const impTableSel = Utils.el('select', { className: 'select' }, (data.importable_tables || []).map(function (t) {
+        return Utils.el('option', { value: t, text: t });
+      }));
+      const impFmtSel = Utils.el('select', { className: 'select' }, [
+        Utils.el('option', { value: 'csv', text: 'CSV' }),
+        Utils.el('option', { value: 'json', text: 'JSON' }),
+      ]);
+      const impDupSel = Utils.el('select', { className: 'select' }, [
+        Utils.el('option', { value: 'skip', text: 'Skip duplicates (safe)' }),
+        Utils.el('option', { value: 'update', text: 'Update existing IDs' }),
+      ]);
+      const impFile = Utils.el('input', { type: 'file', accept: '.csv,.json,text/csv,application/json', className: 'input' });
+      const impResult = Utils.el('div');
+      const impBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Validate & Import' });
+      impBtn.addEventListener('click', function () {
+        const file = impFile.files && impFile.files[0];
+        if (!file) { Toast.warn('Choose a .csv or .json file to import.'); return; }
+        const reader = new FileReader();
+        reader.onload = function () {
+          impBtn.disabled = true;
+          Api.call('data.import', {
+            table: impTableSel.value,
+            format: impFmtSel.value,
+            on_duplicate: impDupSel.value,
+            content: String(reader.result || ''),
+          })
+            .then(function (res) {
+              impBtn.disabled = false;
+              Toast.success(res.summary);
+              Utils.clearNode(impResult);
+              impResult.appendChild(Utils.el('div', { className: 'callout ' + (res.errors.length ? 'warn' : 'ok') }, [
+                Utils.el('div', {}, [
+                  Utils.el('div', { style: 'font-weight:600;', text: res.summary }),
+                  res.errors.length ? Utils.el('div', { className: 'mono', style: 'font-size:11px;margin-top:4px;', text: res.errors.slice(0, 5).map(function (e) { return 'Row ' + e.row + ': ' + e.message; }).join(' | ') }) : null,
+                ]),
+              ]));
+              loadOverview();
+            })
+            .catch(function (err) {
+              impBtn.disabled = false;
+              Toast.error(err.message);
+            });
+        };
+        reader.readAsText(file);
+      });
+
+      bodyEl.appendChild(Utils.el('div', { className: 'card stack', style: 'gap:12px;' }, [
+        Utils.el('div', {}, [
+          Utils.el('h3', { className: 'card-title', text: 'Import CSV / JSON' }),
+          Utils.el('p', { className: 'card-subtitle', text: 'Validates every row, filters to schema columns, sanitizes formulas, and reports row-level errors.' }),
+        ]),
+        Utils.el('div', { className: 'form-grid' }, [
+          Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Target Table' }), impTableSel]),
+          Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'File Format' }), impFmtSel]),
+          Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'On Duplicate ID' }), impDupSel]),
+          Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Select File' }), impFile]),
+        ]),
+        Utils.el('div', {}, [impBtn]),
+        impResult,
+      ]));
+
+      // History Log
+      bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'card-header' }, [
+          Utils.el('h3', { className: 'card-title', text: 'Backup & Data History' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: loadOverview }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+        ]),
+        DataTable.render({
+          emptyIcon: 'database',
+          emptyTitle: 'No backup/export runs yet',
+          emptyMessage: 'Create a backup or export a table to see the audit log here.',
+          rows: data.history || [],
+          columns: [
+            { label: 'Time', render: function (r) { return Utils.el('span', { className: 'mono', style: 'font-size:12px;', text: Utils.formatShortTs(r.created_at) }); } },
+            { label: 'Operation', render: function (r) { return Utils.el('span', { className: 'badge badge-cyan mono', text: r.operation.toUpperCase() }); } },
+            { label: 'Status', render: function (r) { return Utils.el('span', { className: 'badge ' + (r.status === 'success' ? 'badge-green' : 'badge-warn'), text: r.status.toUpperCase() }); } },
+            { label: 'Summary', key: 'summary' },
+          ],
+        }),
+      ]));
+    }
+
+    function openRestoreModal(snapshotJson) {
+      Api.call('backup.previewRestore', { snapshot_json: snapshotJson })
+        .then(function (prev) {
+          const table = DataTable.render({
+            rows: prev.diff || [],
+            columns: [
+              { label: 'Table', render: function (r) { return Utils.el('span', { className: 'mono', text: r.table }); } },
+              { label: 'Current', render: function (r) { return Utils.el('span', { className: 'mono', text: String(r.current_rows) }); } },
+              { label: 'Backup', render: function (r) { return Utils.el('span', { className: 'mono', text: String(r.backup_rows) }); } },
+              {
+                label: 'Delta',
+                render: function (r) {
+                  const txt = (r.delta >= 0 ? '+' : '') + r.delta;
+                  return Utils.el('span', { className: 'badge ' + (r.delta === 0 ? '' : (r.delta > 0 ? 'badge-green' : 'badge-warn')) + ' mono', text: txt });
+                },
+              },
+            ],
+          });
+
+          const content = Utils.el('div', { className: 'stack' }, [
+            Utils.el('div', { className: 'callout warn' }, [
+              Utils.el('span', { text: 'Backup exported ' + prev.exported_at + ' (schema v' + prev.schema_version + '). Restoring automatically creates a pre-restore safety backup first.' }),
+            ]),
+            table,
+          ]);
+
+          const confirmBtn = Utils.el('button', { type: 'button', className: 'btn btn-danger', text: 'Create Safety Backup & Restore' });
+          confirmBtn.addEventListener('click', function () {
+            confirmBtn.disabled = true;
+            Api.call('backup.executeRestore', { snapshot_json: snapshotJson, confirm: true })
+              .then(function (res) {
+                Modal.close();
+                Toast.success('Restored ' + res.restored_rows + ' rows safely!');
+                loadOverview();
+              })
+              .catch(function (err) { confirmBtn.disabled = false; Toast.error(err.message); });
+          });
+
+          Modal.open({
+            title: 'Dry-Run Restore Diff Preview',
+            content: content,
+            actions: [Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }), confirmBtn],
+          });
+        })
+        .catch(function (err) { Toast.error(err.message); });
+    }
+
+    return { render: render };
+  })();
+</script>

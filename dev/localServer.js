@@ -188,6 +188,7 @@ const backendFiles = [
   'backend/integrations/googleSyncService.gs',
   'backend/integrations/githubSyncService.gs',
   'backend/integrations/futureIngestStub.gs',
+  'backend/services/backupService.gs',
   'backend/services/categoryService.gs',
   'backend/services/settingsService.gs',
   'backend/core/router.gs',

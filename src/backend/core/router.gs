@@ -145,6 +145,14 @@ const Router = {
       'integrations.githubDisconnect': function () { return GithubSyncService.disconnect(); },
       'integrations.githubSyncNow': function () { return GithubSyncService.syncNow(); },
 
+      // Modules 15 & 16: Backup, Restore, Import & Export
+      'backup.overview': function () { return BackupService.getOverview(); },
+      'backup.create': function () { return BackupService.createBackup(); },
+      'backup.previewRestore': function (p) { return BackupService.previewRestore(p); },
+      'backup.executeRestore': function (p) { return BackupService.executeRestore(p); },
+      'data.export': function (p) { return BackupService.exportTable(p); },
+      'data.import': function (p) { return BackupService.importTable(p); },
+
       // Module 18: Global Search
       'search.query': function (p) { return SearchService.search(p); },
 
