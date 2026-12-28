@@ -4,7 +4,8 @@ All downloadable **Windows** and **Android** builds ordered by version (newest f
 
 | Version | Release Notes | Windows | Android |
 | --- | --- | --- | --- |
-| **`v3.1.0`** *(Latest)* | Self-hosted, zero Google Apps Script dependency, persistent login (never auto-logs out), exact 2-option start screen (`Sign in with Google` & `Local Database`), Desktop Monitor Auto-Sync, Dark/Light theme, shield-pulse logo | [`PATPRS-v3.1.0-windows.zip`](v3.1.0/windows/PATPRS-v3.1.0-windows.zip) (`103 KB`) | [`PATPRS-v3.1.0-android.apk`](v3.1.0/android/PATPRS-v3.1.0-android.apk) (`3.50 MB`) |
+| **`v3.1.1`** *(Latest)* | Full Android **landscape mode** (`fullSensor` rotation + responsive landscape CSS), Windows one-click **Installer & Uninstaller** (`PATPRS-Setup.exe`, `PATPRS-Uninstall.exe`, `PATPRS.exe`, and `.zip`), zero Apps Script dependency | [`PATPRS-v3.1.1-windows.zip`](v3.1.1/windows/PATPRS-v3.1.1-windows.zip) · [`PATPRS-Setup.exe`](v3.1.1/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.1.1/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.1.1/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.1.1-android.apk`](v3.1.1/android/PATPRS-v3.1.1-android.apk) |
+| **`v3.1.0`** | Self-hosted, zero Google Apps Script dependency, persistent login (never auto-logs out), exact 2-option start screen (`Sign in with Google` & `Local Database`), Desktop Monitor Auto-Sync, Dark/Light theme, shield-pulse logo | [`PATPRS-v3.1.0-windows.zip`](v3.1.0/windows/PATPRS-v3.1.0-windows.zip) · [`PATPRS-Setup.exe`](v3.1.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.1.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.1.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.1.0-android.apk`](v3.1.0/android/PATPRS-v3.1.0-android.apk) |
 
 ## Folder Convention
 ```text
@@ -12,7 +13,12 @@ releases/
 ├── README.md
 └── vX.Y.Z/
     ├── windows/
-    │   └── PATPRS-vX.Y.Z-windows.zip
+    │   ├── PATPRS-vX.Y.Z-windows.zip
+    │   ├── PATPRS.exe
+    │   ├── PATPRS-Setup.exe
+    │   └── PATPRS-Uninstall.exe
     └── android/
         └── PATPRS-vX.Y.Z-android.apk
 ```
+
+> **Windows Smart App Control note:** Unsigned `.exe` files may trigger a Windows warning on strict PCs. Both `.exe` files **and** the `.zip` package (with `Install-PATPRS.bat` / `Uninstall-PATPRS.bat`) are provided for compatibility.

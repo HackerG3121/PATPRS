@@ -33,15 +33,18 @@ jobs:
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           mkdir -p dist/PATPRS-Windows/windows-app/desktop-monitor dist/PATPRS-Windows/web-app/web dist/PATPRS-Windows/dev
-          cp windows-app/launch-patprs.ps1 windows-app/create-shortcut.ps1 windows-app/generate-icon.ps1 windows-app/patprs.ico windows-app/README.md dist/PATPRS-Windows/windows-app/
+          cp windows-app/Install-PATPRS.bat windows-app/install.ps1 windows-app/Uninstall-PATPRS.bat windows-app/uninstall.ps1 windows-app/launch-patprs.ps1 windows-app/create-shortcut.ps1 windows-app/generate-icon.ps1 windows-app/patprs.ico windows-app/README.md dist/PATPRS-Windows/windows-app/
           cp windows-app/desktop-monitor/monitor.ps1 windows-app/desktop-monitor/start-monitor.bat windows-app/desktop-monitor/README.md dist/PATPRS-Windows/windows-app/desktop-monitor/
           cp -r web-app/web/* dist/PATPRS-Windows/web-app/web/
           cp dev/localServer.js dist/PATPRS-Windows/dev/
           mkdir -p "releases/${TAG}/windows" "releases/${TAG}/android"
           (cd dist && zip -r "../releases/${TAG}/windows/PATPRS-${TAG}-windows.zip" PATPRS-Windows)
           cp android-app/PATPRS-v3-final.apk "releases/${TAG}/android/PATPRS-${TAG}-android.apk"
+          if [ -d "releases/${TAG}/windows" ]; then
+            ls -la "releases/${TAG}/windows"
+          fi
 
-      - name: Publish GitHub Release with APK & Windows Zip
+      - name: Publish GitHub Release with APK, ZIP & EXEs
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
@@ -50,3 +53,4 @@ jobs:
           files: |
             releases/${{ github.event.inputs.tag || github.ref_name }}/android/*.apk
             releases/${{ github.event.inputs.tag || github.ref_name }}/windows/*.zip
+            releases/${{ github.event.inputs.tag || github.ref_name }}/windows/*.exe

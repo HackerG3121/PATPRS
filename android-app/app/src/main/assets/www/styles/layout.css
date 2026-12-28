@@ -250,3 +250,14 @@
   [data-theme="light"] .bnav-fab { color: #ffffff; }
   .toast-region { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); right: 12px; left: 12px; max-width: none; }
 }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .topbar { height: 46px; }
+  .content { padding: 10px 14px calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-bottom-nav { height: calc(50px + env(safe-area-inset-bottom, 0px)); }
+  .bnav-item { min-height: 44px; font-size: 9px; gap: 1px; }
+  .bnav-fab { width: 42px; height: 42px; margin-top: -12px; }
+  .auth-screen { padding: 12px; }
+  .auth-card { padding: 18px 20px; gap: 12px; }
+  dialog.app-modal .modal-body { max-height: 62vh; }
+}

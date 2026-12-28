@@ -2,6 +2,18 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.1.1] - 2026-12-29
+### Added
+- Full **Android landscape mode** (`android:screenOrientation="fullSensor"`, state-preserving `configChanges`, responsive landscape CSS, `"orientation": "any"`).
+- **Windows one-click Installer & Uninstaller** — both `.exe` (`PATPRS-Setup.exe`, `PATPRS-Uninstall.exe`, `PATPRS.exe`) and `.bat`/`.ps1` scripts inside `PATPRS-v3.1.1-windows.zip`.
+- Organized versioned builds inside `releases/v3.1.1/{windows,android}/` and `releases/v3.1.0/{windows,android}/`.
+
+## [v3.1.0] - 2026-12-29
+### Added
+- Complete removal of Google Apps Script dependencies (100% self-hosted `web-app/web/`).
+- Persistent login across app/browser restarts and exact 2-option start screen (`Sign in with Google` & `Local Database`).
+- **Desktop Monitor Auto-Sync** (every 30s, pushes laptop sessions to Google Drive when signed in).
+
 ## [v3.0.5] - 2026-12-29
 ### Added
 - Automated **GitHub Actions** CI (`ci.yml`) running automated QA verification on every push and pull request.

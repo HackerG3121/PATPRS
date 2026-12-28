@@ -1,15 +1,22 @@
-# PATPRS v3 — Windows Desktop Application
+# PATPRS — Windows Desktop Application
 
-A lightweight native Windows desktop launcher & system tray app with our custom shield-pulse icon (`patprs.ico`), zero heavy frameworks, and zero paid services.
+A lightweight native Windows desktop launcher & system tray app with our custom shield-pulse icon (`patprs.ico`), one-click installer/uninstaller, and zero heavy frameworks.
 
-## Launch
-Double-click the **PATPRS** shortcut on your **Desktop** or in the **Start Menu**.
+## One-Click Install & Uninstall (No Admin Rights Required)
+- **Install:** Double-click **`Install-PATPRS.bat`**
+  - Copies PATPRS to `%LOCALAPPDATA%\PATPRS`
+  - Optional **Desktop** & **Start Menu** shortcuts
+  - Registers **PATPRS** in **Windows Settings → Apps**
+- **Uninstall:** Double-click **`Uninstall-PATPRS.bat`** (or use **Windows Settings → Apps → PATPRS → Uninstall**)
+  - Stops running PATPRS/Desktop Monitor processes
+  - Removes shortcuts & registry entry
+  - Deletes `%LOCALAPPDATA%\PATPRS` cleanly (optional Desktop Monitor log backup)
 
-## Features
-- **Sign in with Google** — launches your private Google-synced workspace (`AccountChooser` → Drive `drive.file`) inside a dedicated Chrome/Edge `--app=` desktop window (no browser tabs or URL bar).
-- **Open Offline Workspace** — starts `localhost:3100` automatically (if not already running) and opens the full 19-module offline workspace in a dedicated desktop window.
-- **Built-in Desktop Monitor Control** — Start/Stop the privacy-first Windows active-window tracker right from the launcher or system tray (and open `sessions.json` folder in one click).
+## Quick Features
+- **Open Self-Hosted Web App** — dedicated Chrome/Edge app window (no browser tabs or URL bar).
+- **Open Offline Workspace** — full 19-module workspace with persistent login.
+- **Built-in Desktop Monitor Control** — Start/Stop the privacy-first Windows active-window tracker right from the launcher or system tray.
 - **System Tray** — closing the launcher minimizes cleanly to the Windows system tray; right-click **Exit PATPRS** to close completely.
 
 ## Note on Windows Application Control
-Unsigned freshly compiled executables (`PATPRS.exe`) may be blocked by Windows Smart App Control / Application Control policies. Because of that, the Desktop and Start Menu shortcuts run `launch-patprs.ps1` directly through Microsoft-signed `powershell.exe`, which works cleanly everywhere without weakening Windows security.
+Because unsigned freshly compiled `.exe` files may be blocked by Windows Smart App Control, the installer, uninstaller, and launcher run through Microsoft-signed `powershell.exe -STA`, keeping Windows security intact.

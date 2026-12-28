@@ -35,6 +35,7 @@ archive-v2/android/.gradle/
 archive-v2/android/app/build/
 archive-v2/android/build/
 *.exe
+!releases/**/*.exe
 *.apk
 !android-app/PATPRS-v3-final.apk
 !releases/**/*.apk

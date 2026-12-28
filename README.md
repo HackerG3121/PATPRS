@@ -13,8 +13,8 @@
 
 | Platform | Package | Download |
 | --- | --- | --- |
-| **Android** | `PATPRS-v3.1.0-android.apk` (`3.5 MB`, Android 7.0+, no Developer Mode needed) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.1.0/android/PATPRS-v3.1.0-android.apk) |
-| **Windows** | `PATPRS-v3.1.0-windows.zip` (Launcher, System Tray & Desktop Monitor) | [**Download Windows App**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.1.0/windows/PATPRS-v3.1.0-windows.zip) |
+| **Android** | `PATPRS-v3.1.1-android.apk` (`3.5 MB`, Android 7.0+, portrait & landscape, no Developer Mode needed) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.1.1/android/PATPRS-v3.1.1-android.apk) |
+| **Windows** | `PATPRS-v3.1.1-windows.zip` & `.exe` installer/uninstaller (Launcher, System Tray & Desktop Monitor) | [**Download ZIP**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.1.1/windows/PATPRS-v3.1.1-windows.zip) · [**Setup EXE**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.1.1/windows/PATPRS-Setup.exe) |
 | **Web App** | Self-hosted static app (`web-app/web/`) — deploy on your own server | [**Hosting Guide**](web-app/README.md) |
 
 All versions ordered by release: [**`releases/`**](releases/README.md) · [**GitHub Releases →**](https://github.com/HackerG3121/PATPRS/releases)
