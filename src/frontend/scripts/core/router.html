@@ -1,0 +1,95 @@
+<script>
+  /**
+   * PATPRS 2.0 — Client-Side SPA Router (All 19 Module Entries)
+   */
+  window.AppRouter = (function () {
+    const ROUTES = [
+      { id: 'dashboard', title: 'Overview Dashboard', section: 'Core', icon: 'dashboard', phase: 5, live: true },
+      { id: 'activities', title: 'Activity Manager', section: 'Core', icon: 'activity', phase: 2, live: true },
+      { id: 'time-tracker', title: 'Time Tracker', section: 'Core', icon: 'clock', phase: 2, live: true },
+      { id: 'tasks', title: 'Task Manager', section: 'Core', icon: 'check', phase: 2, live: true },
+
+      { id: 'projects', title: 'Project Manager', section: 'Growth', icon: 'folder', phase: 3, live: true },
+      { id: 'goals', title: 'Goal Manager', section: 'Growth', icon: 'target', phase: 3, live: true },
+      { id: 'learning', title: 'Learning Tracker', section: 'Growth', icon: 'book', phase: 3, live: true },
+      { id: 'skills', title: 'Skill Development', section: 'Growth', icon: 'cpu', phase: 3, live: true },
+
+      { id: 'knowledge', title: 'Knowledge Base', section: 'Insights', icon: 'file', phase: 4, live: true },
+      { id: 'achievements', title: 'Achievements', section: 'Insights', icon: 'award', phase: 4, live: true },
+      { id: 'analytics', title: 'Analytics', section: 'Insights', icon: 'bar', phase: 5, live: true },
+      { id: 'reports', title: 'Reports', section: 'Insights', icon: 'mail', phase: 6, live: false },
+
+      { id: 'integrations', title: 'Integrations', section: 'System', icon: 'link', phase: 7, live: false },
+      { id: 'backup', title: 'Backup & Data', section: 'System', icon: 'database', phase: 8, live: false },
+      { id: 'categories', title: 'Custom Categories', section: 'System', icon: 'tag', phase: 1, live: true },
+      { id: 'search', title: 'Global Search', section: 'System', icon: 'search', phase: 4, live: true },
+      { id: 'settings', title: 'Settings', section: 'System', icon: 'settings', phase: 1, live: true },
+    ];
+
+    function getRoute(id) {
+      for (let i = 0; i < ROUTES.length; i++) {
+        if (ROUTES[i].id === id) return ROUTES[i];
+      }
+      return ROUTES[0];
+    }
+
+    function navigate(routeId) {
+      const route = getRoute(routeId);
+      Store.set('activeRoute', route.id);
+      Store.set('mobileNavOpen', false);
+
+      const titleEl = document.getElementById('pageTitle');
+      if (titleEl) titleEl.textContent = route.title;
+
+      const root = document.getElementById('viewRoot');
+      if (!root) return;
+      Utils.clearNode(root);
+
+      if (route.id === 'dashboard' && window.DashboardView) {
+        DashboardView.render(root);
+      } else if (route.id === 'analytics' && window.AnalyticsView) {
+        AnalyticsView.render(root);
+      } else if (route.id === 'activities' && window.ActivitiesView) {
+        ActivitiesView.render(root);
+      } else if (route.id === 'time-tracker' && window.TimeTrackerView) {
+        TimeTrackerView.render(root);
+      } else if (route.id === 'tasks' && window.TasksView) {
+        TasksView.render(root);
+      } else if (route.id === 'projects' && window.ProjectsView) {
+        ProjectsView.render(root);
+      } else if (route.id === 'goals' && window.GoalsView) {
+        GoalsView.render(root);
+      } else if (route.id === 'learning' && window.LearningView) {
+        LearningView.render(root);
+      } else if (route.id === 'skills' && window.SkillsView) {
+        SkillsView.render(root);
+      } else if (route.id === 'knowledge' && window.KnowledgeView) {
+        KnowledgeView.render(root);
+      } else if (route.id === 'achievements' && window.AchievementsView) {
+        AchievementsView.render(root);
+      } else if (route.id === 'search' && window.SearchView) {
+        SearchView.render(root);
+      } else if (route.id === 'categories' && window.CategoriesView) {
+        CategoriesView.render(root);
+      } else if (route.id === 'settings' && window.SettingsView) {
+        SettingsView.render(root);
+      } else if (window.PlaceholderView) {
+        PlaceholderView.render(root, route);
+      }
+
+      if (window.SidebarComponent) {
+        SidebarComponent.updateActive(route.id);
+      }
+      if (window.BottomNav) {
+        BottomNav.updateActive(route.id);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    return {
+      ROUTES: ROUTES,
+      getRoute: getRoute,
+      navigate: navigate,
+    };
+  })();
+</script>

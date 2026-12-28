@@ -1,0 +1,350 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 4: Interactive Task Manager (List + Swipeable Kanban)
+   */
+  window.TasksView = (function () {
+    const STATUSES = ['backlog', 'todo', 'in_progress', 'blocked', 'done'];
+    const PRIORITIES = ['critical', 'high', 'medium', 'low'];
+    const STATUS_LABELS = {
+      backlog: 'Backlog',
+      todo: 'To Do',
+      in_progress: 'In Progress',
+      blocked: 'Blocked',
+      done: 'Done',
+    };
+
+    let viewMode = 'list'; // 'list' | 'kanban'
+    let statusFilter = 'all';
+    let priorityFilter = 'all';
+    let searchTerm = '';
+    let summaryEl = null;
+    let bodyEl = null;
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+      summaryEl = Utils.el('div', { className: 'kpi-strip' });
+      wrap.appendChild(summaryEl);
+
+      const ctrlCard = Utils.el('div', { className: 'card', style: 'padding:14px 16px;' });
+      const topRow = Utils.el('div', { className: 'toolbar', style: 'margin-bottom:10px;' });
+
+      const modeSeg = Utils.el('div', { className: 'segmented', role: 'group', 'aria-label': 'Task layout' });
+      [
+        { id: 'list', label: 'List', icon: 'list' },
+        { id: 'kanban', label: 'Kanban', icon: 'columns' },
+      ].forEach(function (m) {
+        modeSeg.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'seg-btn' + (viewMode === m.id ? ' active' : ''),
+          onClick: function () {
+            viewMode = m.id;
+            modeSeg.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
+            this.classList.add('active');
+            renderBody();
+          },
+        }, [Utils.iconSvg(m.icon, 14), m.label]));
+      });
+
+      topRow.appendChild(modeSeg);
+      topRow.appendChild(Utils.el('div', { className: 'toolbar-group' }, [
+        Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { loadData(true); } }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+        Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openEditorModal(null); } }, [Utils.iconSvg('plus', 14), 'New Task']),
+      ]));
+      ctrlCard.appendChild(topRow);
+
+      const searchRow = Utils.el('div', { className: 'toolbar', style: 'margin-bottom:10px;' });
+      searchRow.appendChild(Utils.el('input', {
+        type: 'search',
+        className: 'input',
+        placeholder: 'Search tasks...',
+        value: searchTerm,
+        style: 'flex:1;min-width:180px;',
+        onInput: function (ev) {
+          searchTerm = ev.target.value;
+          renderBody();
+        },
+      }));
+      ctrlCard.appendChild(searchRow);
+
+      const chipRow = Utils.el('div', { className: 'chip-row scroll-x' });
+      ['all'].concat(PRIORITIES).forEach(function (p) {
+        chipRow.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'chip' + (priorityFilter === p ? ' active' : ''),
+          text: p === 'all' ? 'All priorities' : p,
+          onClick: function () {
+            priorityFilter = p;
+            chipRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+            this.classList.add('active');
+            renderBody();
+          },
+        }));
+      });
+      ctrlCard.appendChild(chipRow);
+      wrap.appendChild(ctrlCard);
+
+      bodyEl = Utils.el('div');
+      wrap.appendChild(bodyEl);
+      root.appendChild(wrap);
+
+      loadData(false);
+    }
+
+    function renderSummary(c) {
+      if (!summaryEl) return;
+      Utils.clearNode(summaryEl);
+      const counts = c || { open: 0, in_progress: 0, overdue: 0, done: 0 };
+      [
+        { label: 'Open', val: String(counts.open), cls: 'cyan' },
+        { label: 'In Progress', val: String(counts.in_progress), cls: 'blue' },
+        { label: 'Overdue', val: String(counts.overdue), cls: counts.overdue > 0 ? 'danger' : 'green' },
+        { label: 'Completed', val: String(counts.done), cls: 'green' },
+      ].forEach(function (t) {
+        summaryEl.appendChild(Utils.el('div', { className: 'kpi-tile ' + t.cls }, [
+          Utils.el('div', { className: 'stat-label', text: t.label }),
+          Utils.el('div', { className: 'stat-value', text: t.val }),
+        ]));
+      });
+    }
+
+    function loadData(showToast) {
+      if (bodyEl) {
+        Utils.clearNode(bodyEl);
+        bodyEl.appendChild(Utils.el('div', {
+          className: 'card',
+          style: 'display:flex;align-items:center;gap:10px;color:var(--text-secondary);',
+        }, [Utils.el('span', { className: 'spinner' }), 'Loading tasks...']));
+      }
+      Api.call('tasks.list', { status: statusFilter })
+        .then(function (data) {
+          Store.set('tasks', data.items || []);
+          renderSummary(data.counts);
+          renderBody();
+          if (showToast) Toast.success('Tasks updated.');
+        })
+        .catch(function (err) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function getFiltered() {
+      const q = searchTerm.trim().toLowerCase();
+      return (Store.get('tasks') || []).filter(function (t) {
+        if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
+        if (q && (t.title + ' ' + t.description + ' ' + t.tags).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+    }
+
+    function priorityBadge(p) {
+      const cls = p === 'critical' ? 'badge-danger' : (p === 'high' ? 'badge-warn' : (p === 'medium' ? 'badge-blue' : ''));
+      return Utils.el('span', { className: 'badge ' + cls, text: p.toUpperCase() });
+    }
+
+    function buildTaskCard(task, compact) {
+      const isDone = task.status === 'done';
+      const checkBtn = Utils.el('button', {
+        type: 'button',
+        className: 'check-circle' + (isDone ? ' checked' : ''),
+        'aria-label': isDone ? 'Mark task open' : 'Complete task',
+        onClick: function () {
+          quickStatus(task, isDone ? 'todo' : 'done');
+        },
+      }, [isDone ? Utils.iconSvg('checkSimple', 14) : null]);
+
+      const statusSel = Utils.el('select', {
+        className: 'select',
+        style: 'width:auto;padding:4px 8px;font-size:12px;min-height:32px;',
+        'aria-label': 'Change status',
+        onChange: function (ev) { quickStatus(task, ev.target.value); },
+      });
+      STATUSES.forEach(function (st) {
+        const opt = Utils.el('option', { value: st, text: STATUS_LABELS[st] });
+        if (st === task.status) opt.selected = true;
+        statusSel.appendChild(opt);
+      });
+
+      const actions = Utils.el('div', { className: 'item-card-actions' }, [
+        statusSel,
+        !isDone ? Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          onClick: function () {
+            Store.set('prefillTimerTask', task);
+            AppRouter.navigate('time-tracker');
+          },
+        }, [Utils.iconSvg('play', 12), 'Time']) : null,
+        Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          onClick: function () { openEditorModal(task); },
+        }, [Utils.iconSvg('edit', 12), 'Edit']),
+      ]);
+
+      return Utils.el('article', {
+        className: 'item-card' + (isDone ? ' done' : '') + (task.is_overdue ? ' overdue' : ''),
+        style: compact ? 'padding:12px;' : '',
+      }, [
+        Utils.el('div', { style: 'display:flex;align-items:flex-start;gap:10px;' }, [
+          checkBtn,
+          Utils.el('div', { style: 'min-width:0;flex:1;' }, [
+            Utils.el('h3', { className: 'item-card-title', text: task.title }),
+            task.description && !compact ? Utils.el('p', { className: 'item-card-desc', text: task.description }) : null,
+          ]),
+        ]),
+        Utils.el('div', { className: 'item-card-meta' }, [
+          priorityBadge(task.priority),
+          task.due_date ? Utils.el('span', { className: 'badge ' + (task.is_overdue ? 'badge-danger' : 'badge-cyan') + ' mono', text: (task.is_overdue ? 'OVERDUE ' : 'Due ') + task.due_date }) : null,
+          (task.estimated_minutes > 0 || task.actual_minutes > 0)
+            ? Utils.el('span', { className: 'badge mono', text: Utils.formatMinutes(task.actual_minutes) + ' / ' + Utils.formatMinutes(task.estimated_minutes) })
+            : null,
+        ]),
+        actions,
+      ]);
+    }
+
+    function renderBody() {
+      if (!bodyEl) return;
+      Utils.clearNode(bodyEl);
+      const items = getFiltered();
+
+      if (items.length === 0 && viewMode === 'list') {
+        bodyEl.appendChild(Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('check', 22)]),
+          Utils.el('h3', { text: 'No tasks yet' }),
+          Utils.el('p', { text: 'Create tasks with priorities and due dates — then launch the Time Tracker directly from any task card.' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary', onClick: function () { openEditorModal(null); } }, [Utils.iconSvg('plus', 14), 'Create First Task']),
+        ]));
+        return;
+      }
+
+      if (viewMode === 'list') {
+        const list = Utils.el('div', { className: 'item-list' });
+        items.forEach(function (t) { list.appendChild(buildTaskCard(t, false)); });
+        bodyEl.appendChild(list);
+      } else {
+        const board = Utils.el('div', { className: 'kanban-board' });
+        STATUSES.forEach(function (st) {
+          const colItems = items.filter(function (t) { return t.status === st; });
+          const col = Utils.el('div', { className: 'kanban-col' }, [
+            Utils.el('div', { className: 'kanban-col-head' }, [
+              Utils.el('span', { text: STATUS_LABELS[st] }),
+              Utils.el('span', { className: 'badge', text: String(colItems.length) }),
+            ]),
+          ]);
+          if (colItems.length === 0) {
+            col.appendChild(Utils.el('div', {
+              style: 'font-size:12px;color:var(--text-muted);text-align:center;padding:24px 8px;',
+              text: 'Empty',
+            }));
+          } else {
+            colItems.forEach(function (t) { col.appendChild(buildTaskCard(t, true)); });
+          }
+          board.appendChild(col);
+        });
+        bodyEl.appendChild(board);
+      }
+    }
+
+    function quickStatus(task, newStatus) {
+      Api.call('tasks.update', { id: task.id, status: newStatus })
+        .then(function () {
+          Toast.success(newStatus === 'done' ? 'Task completed!' : 'Moved to ' + STATUS_LABELS[newStatus] + '.');
+          loadData(false);
+        })
+        .catch(function (err) { Toast.error(err.message); });
+    }
+
+    function openEditorModal(existing) {
+      const isEdit = Boolean(existing);
+      let selectedPriority = isEdit ? existing.priority : 'medium';
+      let selectedStatus = isEdit ? existing.status : 'todo';
+
+      const titleInput = Utils.el('input', { type: 'text', className: 'input', maxLength: '200', placeholder: 'e.g., Design mobile analytics cards', value: isEdit ? existing.title : '' });
+      const dueInput = Utils.el('input', { type: 'date', className: 'input mono', value: isEdit ? existing.due_date : '' });
+      const estInput = Utils.el('input', { type: 'number', className: 'input mono', min: '0', max: '10000', value: isEdit ? String(existing.estimated_minutes) : '30' });
+      const descInput = Utils.el('textarea', { className: 'textarea', maxLength: '2000', placeholder: 'Optional details...' }, [isEdit ? existing.description : '']);
+
+      const prioRow = Utils.el('div', { className: 'chip-row' });
+      PRIORITIES.forEach(function (p) {
+        prioRow.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'chip' + (selectedPriority === p ? ' active' : ''),
+          text: p,
+          onClick: function () {
+            selectedPriority = p;
+            prioRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+            this.classList.add('active');
+          },
+        }));
+      });
+
+      const statusSel = Utils.el('select', { className: 'select' });
+      STATUSES.forEach(function (st) {
+        const opt = Utils.el('option', { value: st, text: STATUS_LABELS[st] });
+        if (st === selectedStatus) opt.selected = true;
+        statusSel.appendChild(opt);
+      });
+
+      const form = Utils.el('form', { className: 'form-grid' }, [
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Task Title *' }), titleInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Priority' }), prioRow]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Status' }), statusSel]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Estimate (mins)' }), estInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Due Date' }), dueInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Notes' }), descInput]),
+      ]);
+
+      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: isEdit ? 'Save Changes' : 'Create Task' });
+      saveBtn.addEventListener('click', function () {
+        const payload = {
+          title: titleInput.value.trim(),
+          priority: selectedPriority,
+          status: statusSel.value,
+          estimated_minutes: estInput.value,
+          due_date: dueInput.value,
+          description: descInput.value.trim(),
+        };
+        if (isEdit) payload.id = existing.id;
+        saveBtn.disabled = true;
+        Api.call(isEdit ? 'tasks.update' : 'tasks.create', payload)
+          .then(function () {
+            Modal.close();
+            Toast.success(isEdit ? 'Task updated.' : 'Task created!');
+            loadData(false);
+          })
+          .catch(function (err) {
+            saveBtn.disabled = false;
+            Toast.error(err.message);
+          });
+      });
+
+      const actions = [
+        Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }),
+        saveBtn,
+      ];
+      if (isEdit) {
+        actions.unshift(Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-danger',
+          text: 'Archive',
+          onClick: function () {
+            Api.call('tasks.toggleArchive', { id: existing.id, is_archived: true })
+              .then(function () {
+                Modal.close();
+                Toast.success('Task archived.');
+                loadData(false);
+              })
+              .catch(function (err) { Toast.error(err.message); });
+          },
+        }));
+      }
+
+      Modal.open({ title: isEdit ? 'Edit Task' : 'New Task', content: form, actions: actions });
+      window.setTimeout(function () { titleInput.focus(); }, 60);
+    }
+
+    return { render: render };
+  })();
+</script>

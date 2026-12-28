@@ -1,0 +1,47 @@
+<script>
+  /**
+   * PATPRS 2.0 — Promise Wrapper over google.script.run
+   *
+   * Converts Apps Script's callback RPC into clean async/await Promises
+   * and normalizes every failure into { code, message, details }.
+   */
+  window.Api = (function () {
+    function isGasRuntime() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function call(action, payload) {
+      return new Promise(function (resolve, reject) {
+        if (!isGasRuntime()) {
+          reject({
+            code: 'NO_RUNTIME',
+            message: 'Apps Script runtime not detected. Deploy inside Google Apps Script to connect your Sheet.',
+          });
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok === true) {
+              resolve(res.data);
+            } else {
+              const err = (res && res.error) || {
+                code: 'INTERNAL_ERROR',
+                message: 'Server returned an unexpected response.',
+              };
+              reject(err);
+            }
+          })
+          .withFailureHandler(function (err) {
+            reject({
+              code: 'RPC_FAILURE',
+              message: (err && err.message) ? err.message : 'Network or permission error calling backend.',
+            });
+          })
+          .apiDispatch(action, payload || {});
+      });
+    }
+
+    return { call: call, isGasRuntime: isGasRuntime };
+  })();
+</script>

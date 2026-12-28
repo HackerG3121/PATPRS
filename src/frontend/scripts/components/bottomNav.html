@@ -1,0 +1,100 @@
+<script>
+  /**
+   * PATPRS 2.0 — Mobile Bottom Navigation + Global Active Timer Pill
+   */
+  window.BottomNav = (function () {
+    const items = {};
+    let timerDot = null;
+    let tickerId = null;
+    let baseElapsed = 0;
+    let fetchedAtMs = 0;
+
+    function mount(container) {
+      if (!container) return;
+      Utils.clearNode(container);
+
+      const defs = [
+        { id: 'dashboard', label: 'Home', icon: 'dashboard', action: function () { AppRouter.navigate('dashboard'); } },
+        { id: 'time-tracker', label: 'Timer', icon: 'clock', action: function () { AppRouter.navigate('time-tracker'); } },
+        { id: 'fab', fab: true },
+        { id: 'tasks', label: 'Tasks', icon: 'check', action: function () { AppRouter.navigate('tasks'); } },
+        { id: 'more', label: 'More', icon: 'more', action: function () { Store.set('mobileNavOpen', true); } },
+      ];
+
+      defs.forEach(function (d) {
+        if (d.fab) {
+          const fab = Utils.el('button', {
+            type: 'button',
+            className: 'bnav-fab',
+            'aria-label': 'Quick log activity',
+            onClick: function () {
+              if (window.ActivitiesView) ActivitiesView.openQuickLog();
+            },
+          }, [Utils.iconSvg('plus', 22)]);
+          container.appendChild(fab);
+          return;
+        }
+        const btn = Utils.el('button', {
+          type: 'button',
+          className: 'bnav-item',
+          'aria-label': d.label,
+          onClick: d.action,
+        }, [
+          Utils.iconSvg(d.icon, 20),
+          Utils.el('span', { text: d.label }),
+        ]);
+        if (d.id === 'time-tracker') {
+          timerDot = Utils.el('span', { className: 'bnav-dot', style: 'display:none;' });
+          btn.appendChild(timerDot);
+        }
+        items[d.id] = btn;
+        container.appendChild(btn);
+      });
+
+      updateActive(Store.get('activeRoute'));
+      Store.subscribe('timerState', syncGlobalTimerUi);
+      syncGlobalTimerUi(Store.get('timerState'));
+    }
+
+    function updateActive(routeId) {
+      Object.keys(items).forEach(function (id) {
+        items[id].classList.toggle('active', id === routeId);
+      });
+    }
+
+    function syncGlobalTimerUi(timerState) {
+      const pill = document.getElementById('miniTimerPill');
+      if (tickerId) {
+        window.clearInterval(tickerId);
+        tickerId = null;
+      }
+      const active = timerState && timerState.active_session;
+      if (!active) {
+        if (pill) pill.style.display = 'none';
+        if (timerDot) timerDot.style.display = 'none';
+        return;
+      }
+
+      baseElapsed = Number(active.elapsed_seconds) || 0;
+      fetchedAtMs = Date.now();
+      if (timerDot) timerDot.style.display = 'block';
+      if (pill) {
+        pill.style.display = 'inline-flex';
+        pill.classList.toggle('paused', active.status === 'paused');
+        const label = document.getElementById('miniTimerText');
+        const updateText = function () {
+          const secs = active.status === 'running'
+            ? baseElapsed + Math.floor((Date.now() - fetchedAtMs) / 1000)
+            : baseElapsed;
+          if (label) label.textContent = Utils.formatHms(secs);
+        };
+        updateText();
+        if (active.status === 'running') {
+          tickerId = window.setInterval(updateText, 1000);
+        }
+      }
+    }
+
+    return { mount: mount, updateActive: updateActive, syncGlobalTimerUi: syncGlobalTimerUi };
+  })();
+</script>

@@ -1,0 +1,78 @@
+<script>
+  /**
+   * PATPRS 2.0 — Accessible Native <dialog> Modal Controller
+   */
+  window.Modal = (function () {
+    let activeDialog = null;
+
+    function close() {
+      if (!activeDialog) return;
+      if (typeof activeDialog.close === 'function' && activeDialog.open) {
+        activeDialog.close();
+      }
+      if (activeDialog.parentNode) {
+        activeDialog.parentNode.removeChild(activeDialog);
+      }
+      activeDialog = null;
+    }
+
+    function open(options) {
+      close();
+      const opts = options || {};
+      const dialog = Utils.el('dialog', {
+        className: 'app-modal',
+        'aria-label': opts.title || 'Dialog',
+      });
+
+      const header = Utils.el('div', { className: 'modal-header' }, [
+        Utils.el('h2', { className: 'modal-title', text: opts.title || '' }),
+        Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-ghost btn-sm',
+          'aria-label': 'Close dialog',
+          onClick: close,
+        }, [Utils.iconSvg('x', 16)]),
+      ]);
+
+      const body = Utils.el('div', { className: 'modal-body' });
+      if (opts.content) body.appendChild(opts.content);
+
+      const footer = Utils.el('div', { className: 'modal-footer' });
+      if (Array.isArray(opts.actions) && opts.actions.length > 0) {
+        opts.actions.forEach(function (act) {
+          footer.appendChild(act);
+        });
+      } else {
+        footer.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'btn',
+          text: 'Close',
+          onClick: close,
+        }));
+      }
+
+      dialog.appendChild(header);
+      dialog.appendChild(body);
+      dialog.appendChild(footer);
+
+      dialog.addEventListener('cancel', function (ev) {
+        ev.preventDefault();
+        close();
+      });
+      dialog.addEventListener('click', function (ev) {
+        if (ev.target === dialog) close();
+      });
+
+      document.body.appendChild(dialog);
+      activeDialog = dialog;
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+      return dialog;
+    }
+
+    return { open: open, close: close };
+  })();
+</script>

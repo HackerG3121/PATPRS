@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title><?= appName ?> — Personal Activity Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <?!= include('frontend/styles/tokens'); ?>
+  <?!= include('frontend/styles/layout'); ?>
+  <?!= include('frontend/styles/components'); ?>
+  <?!= include('frontend/styles/charts'); ?>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark">
+          <div class="brand-glyph" aria-hidden="true">&gt;_</div>
+          <div class="brand-text">
+            <span class="brand-title"><?= appName ?></span>
+            <span class="brand-sub">SYS::PHASE_5</span>
+          </div>
+        </div>
+        <button id="collapseSidebarBtn" type="button" class="btn btn-ghost btn-sm sidebar-toggle-desktop" title="Toggle sidebar" aria-label="Toggle sidebar">
+          &laquo;
+        </button>
+      </div>
+
+      <nav id="sidebarNav" class="sidebar-nav" aria-label="Modules"></nav>
+
+      <div class="sidebar-footer">
+        <span class="sidebar-footer-text"><?= appVersion ?></span>
+        <span class="badge badge-green" title="Single Monday 8 AM IST policy active">1-AUTO</span>
+      </div>
+    </aside>
+
+    <div id="mainWrap" class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" type="button" class="btn btn-ghost btn-sm mobile-menu-btn" aria-label="Open menu"></button>
+          <h1 id="pageTitle" class="page-title">Custom Categories</h1>
+        </div>
+        <div class="topbar-right">
+          <button id="globalSearchBtn" type="button" class="btn btn-ghost btn-sm" title="Global Search (Ctrl+K)" aria-label="Global Search"></button>
+          <button id="miniTimerPill" type="button" class="mini-timer-pill" style="display:none;" title="Open active timer">
+            <span class="pulse-dot"></span>
+            <span id="miniTimerText">00:00:00</span>
+          </button>
+          <span id="istClock" class="ist-clock" aria-label="Current India Standard Time"></span>
+          <span id="envBadge" class="badge badge-cyan">DEV</span>
+        </div>
+      </header>
+
+      <main id="viewRoot" class="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <button id="desktopFab" type="button" class="desktop-fab" aria-label="Quick log activity"></button>
+  <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Quick navigation"></nav>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <?!= include('frontend/scripts/core/utils'); ?>
+  <?!= include('frontend/scripts/core/store'); ?>
+  <?!= include('frontend/scripts/core/api'); ?>
+  <?!= include('frontend/scripts/core/router'); ?>
+  <?!= include('frontend/scripts/core/charts'); ?>
+  <?!= include('frontend/scripts/components/toast'); ?>
+  <?!= include('frontend/scripts/components/modal'); ?>
+  <?!= include('frontend/scripts/components/dataTable'); ?>
+  <?!= include('frontend/scripts/components/sidebar'); ?>
+  <?!= include('frontend/scripts/components/bottomNav'); ?>
+  <?!= include('frontend/scripts/components/commandPalette'); ?>
+  <?!= include('frontend/scripts/views/placeholderView'); ?>
+  <?!= include('frontend/scripts/views/dashboardView'); ?>
+  <?!= include('frontend/scripts/views/analyticsView'); ?>
+  <?!= include('frontend/scripts/views/activitiesView'); ?>
+  <?!= include('frontend/scripts/views/timeTrackerView'); ?>
+  <?!= include('frontend/scripts/views/tasksView'); ?>
+  <?!= include('frontend/scripts/views/projectsView'); ?>
+  <?!= include('frontend/scripts/views/goalsView'); ?>
+  <?!= include('frontend/scripts/views/learningView'); ?>
+  <?!= include('frontend/scripts/views/skillsView'); ?>
+  <?!= include('frontend/scripts/views/knowledgeView'); ?>
+  <?!= include('frontend/scripts/views/achievementsView'); ?>
+  <?!= include('frontend/scripts/views/searchView'); ?>
+  <?!= include('frontend/scripts/views/categoriesView'); ?>
+  <?!= include('frontend/scripts/views/settingsView'); ?>
+
+  <script>
+    (function bootApp() {
+      const sidebar = document.getElementById('sidebar');
+      const mainWrap = document.getElementById('mainWrap');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      const collapseBtn = document.getElementById('collapseSidebarBtn');
+      const brandGlyph = document.querySelector('.brand-glyph');
+      const mobileBtn = document.getElementById('mobileMenuBtn');
+      const clockEl = document.getElementById('istClock');
+      const envBadge = document.getElementById('envBadge');
+
+      if (mobileBtn) {
+        mobileBtn.appendChild(Utils.iconSvg('menu', 18));
+        mobileBtn.addEventListener('click', function () {
+          Store.set('mobileNavOpen', !Store.get('mobileNavOpen'));
+        });
+      }
+
+      if (backdrop) {
+        backdrop.addEventListener('click', function () {
+          Store.set('mobileNavOpen', false);
+        });
+      }
+
+      Store.subscribe('mobileNavOpen', function (isOpen) {
+        sidebar.classList.toggle('mobile-open', isOpen);
+        backdrop.classList.toggle('open', isOpen);
+      });
+
+      function toggleDesktopSidebar() {
+        const next = !Store.get('sidebarCollapsed');
+        Store.set('sidebarCollapsed', next);
+        sidebar.classList.toggle('collapsed', next);
+        mainWrap.classList.toggle('expanded', next);
+      }
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', toggleDesktopSidebar);
+      }
+      if (brandGlyph) {
+        brandGlyph.style.cursor = 'pointer';
+        brandGlyph.title = 'Expand / collapse sidebar';
+        brandGlyph.addEventListener('click', function () {
+          if (window.innerWidth > 768) toggleDesktopSidebar();
+        });
+      }
+
+      function tickClock() {
+        if (clockEl) clockEl.textContent = Utils.formatIstClock(new Date());
+      }
+      tickClock();
+      window.setInterval(tickClock, 30000);
+
+      SidebarComponent.mount(document.getElementById('sidebarNav'));
+      BottomNav.mount(document.getElementById('mobileBottomNav'));
+      CommandPalette.bindShortcut();
+
+      const globalSearchBtn = document.getElementById('globalSearchBtn');
+      if (globalSearchBtn) {
+        globalSearchBtn.appendChild(Utils.iconSvg('search', 17));
+        globalSearchBtn.addEventListener('click', function () { CommandPalette.open(); });
+      }
+
+      const desktopFab = document.getElementById('desktopFab');
+      if (desktopFab) {
+        desktopFab.appendChild(Utils.iconSvg('plus', 16));
+        desktopFab.appendChild(document.createTextNode('Quick Log'));
+        desktopFab.addEventListener('click', function () {
+          if (window.ActivitiesView) ActivitiesView.openQuickLog();
+        });
+      }
+
+      const miniTimerPill = document.getElementById('miniTimerPill');
+      if (miniTimerPill) {
+        miniTimerPill.addEventListener('click', function () {
+          AppRouter.navigate('time-tracker');
+        });
+      }
+
+      // Land directly on Overview Dashboard (now LIVE in Phase 5!)
+      AppRouter.navigate('dashboard');
+
+      // Lightweight ping + active timer sync on boot
+      Api.call('system.ping', {})
+        .then(function (info) {
+          if (envBadge && info && info.env) {
+            envBadge.textContent = info.env;
+            envBadge.className = 'badge ' + (info.env === 'PROD' ? 'badge-green' : 'badge-cyan');
+          }
+          if (info && !info.configured) {
+            Toast.warn('Spreadsheet not configured yet. Open Settings → Database Status for setup.');
+          }
+          return Api.call('timer.getState', { limit: 10 });
+        })
+        .then(function (tState) {
+          if (tState) Store.set('timerState', tState);
+        })
+        .catch(function (err) {
+          if (err && err.code === 'NO_RUNTIME') {
+            Toast.info('Preview mode: deploy inside Google Apps Script to connect Google Sheets.');
+          }
+        });
+    })();
+  </script>
+</body>
+</html>

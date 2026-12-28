@@ -1,0 +1,50 @@
+<script>
+  /**
+   * PATPRS 2.0 — Lightweight Client State Store (Pub/Sub)
+   */
+  window.Store = (function () {
+    const state = {
+      activeRoute: 'activities',
+      sidebarCollapsed: false,
+      mobileNavOpen: false,
+      systemStatus: null,
+      categories: [],
+      categoryScopes: [],
+      categoryIcons: [],
+      activities: [],
+      tasks: [],
+      projects: [],
+      goals: [],
+      learningItems: [],
+      skills: [],
+      timerState: null,
+      prefillTimerTask: null,
+      settings: null,
+      automationPolicy: null,
+    };
+
+    const listeners = {};
+
+    function get(key) {
+      return state[key];
+    }
+
+    function set(key, value) {
+      state[key] = value;
+      const list = listeners[key] || [];
+      list.forEach(function (fn) {
+        try { fn(value); } catch (_err) { /* ignore listener error */ }
+      });
+    }
+
+    function subscribe(key, fn) {
+      if (!listeners[key]) listeners[key] = [];
+      listeners[key].push(fn);
+      return function unsubscribe() {
+        listeners[key] = listeners[key].filter(function (f) { return f !== fn; });
+      };
+    }
+
+    return { get: get, set: set, subscribe: subscribe };
+  })();
+</script>

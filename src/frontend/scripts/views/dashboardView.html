@@ -1,0 +1,199 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 1: Overview Dashboard View (Zero Invented Data)
+   */
+  window.DashboardView = (function () {
+    function render(root) {
+      ChartsHelper.destroyAll();
+      Utils.clearNode(root);
+      const loading = Utils.el('div', {
+        className: 'card',
+        style: 'display:flex;align-items:center;gap:10px;color:var(--text-secondary);',
+      }, [Utils.el('span', { className: 'spinner' }), 'Aggregating real metrics...']);
+      root.appendChild(loading);
+
+      Api.call('dashboard.getOverview', {})
+        .then(function (data) {
+          if (Store.get('activeRoute') !== 'dashboard') return;
+          if (data.active_timer) {
+            Store.set('timerState', { active_session: data.active_timer });
+          }
+          draw(root, data);
+        })
+        .catch(function (err) {
+          Utils.clearNode(root);
+          root.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function draw(root, d) {
+      Utils.clearNode(root);
+      const wrap = Utils.el('div', { className: 'stack' });
+
+      // Greeting + Quick Action Bar
+      const heroCard = Utils.el('div', { className: 'card', style: 'padding:18px 20px;' }, [
+        Utils.el('div', { className: 'toolbar', style: 'margin-bottom:12px;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h2', { style: 'margin:0;font-size:19px;font-weight:700;', text: 'Welcome back, ' + d.display_name }),
+            Utils.el('p', { className: 'mono', style: 'margin:2px 0 0;font-size:11px;color:var(--accent-cyan);', text: d.today_date + ' · ASIA/KOLKATA · ZERO FAKE DATA' }),
+          ]),
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { render(root); } }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+        ]),
+        Utils.el('div', { className: 'chip-row scroll-x' }, [
+          Utils.el('button', { type: 'button', className: 'chip active', onClick: function () { ActivitiesView.openQuickLog(); } }, [Utils.iconSvg('plus', 13), 'Log Activity']),
+          Utils.el('button', { type: 'button', className: 'chip cyan active', onClick: function () { AppRouter.navigate('time-tracker'); } }, [Utils.iconSvg('clock', 13), d.active_timer ? 'Resume Timer' : 'Start Timer']),
+          Utils.el('button', { type: 'button', className: 'chip blue active', onClick: function () { AppRouter.navigate('tasks'); } }, [Utils.iconSvg('check', 13), 'Tasks']),
+          Utils.el('button', { type: 'button', className: 'chip', onClick: function () { AppRouter.navigate('analytics'); } }, [Utils.iconSvg('bar', 13), 'Analytics']),
+          Utils.el('button', { type: 'button', className: 'chip', onClick: function () { CommandPalette.open(); } }, [Utils.iconSvg('search', 13), 'Search (Ctrl+K)']),
+        ]),
+      ]);
+      wrap.appendChild(heroCard);
+
+      // Active Timer Banner
+      if (d.active_timer) {
+        wrap.appendChild(Utils.el('div', { className: 'callout ok', style: 'align-items:center;justify-content:space-between;flex-wrap:wrap;' }, [
+          Utils.el('div', { style: 'display:flex;align-items:center;gap:10px;' }, [
+            Utils.el('span', { className: 'pulse-dot', style: 'color:var(--accent-green-bright);' }),
+            Utils.el('span', { text: 'Active ' + d.active_timer.mode + ' timer: ' + d.active_timer.title + ' (' + d.active_timer.status + ')' }),
+          ]),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Open Timer', onClick: function () { AppRouter.navigate('time-tracker'); } }),
+        ]));
+      }
+
+      // 4 KPI Tiles
+      const tc = d.tasks_counts || { open: 0, overdue: 0, done: 0 };
+      const pc = d.projects_counts || { active: 0, total: 0 };
+      wrap.appendChild(Utils.el('div', { className: 'kpi-strip' }, [
+        Utils.el('div', { className: 'kpi-tile green' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Today Focus' }),
+          Utils.el('div', { className: 'stat-value', text: Utils.formatMinutes(d.today_minutes) }),
+          Utils.el('div', { className: 'progress-track', style: 'margin-top:6px;' }, [
+            Utils.el('div', { className: 'progress-fill', style: 'width:' + d.today_target_pct + '%;' }),
+          ]),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);margin-top:3px;', text: d.today_target_pct + '% of ' + Utils.formatMinutes(d.daily_target_mins) + ' goal' }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile cyan' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Current Streak' }),
+          Utils.el('div', { className: 'stat-value', text: d.streaks.current + (d.streaks.current === 1 ? ' day' : ' days') }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);margin-top:4px;', text: 'Best: ' + d.streaks.longest + 'd · ' + Utils.formatMinutes(d.week_minutes) + ' / 7d' }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile ' + (tc.overdue > 0 ? 'danger' : 'blue') }, [
+          Utils.el('div', { className: 'stat-label', text: 'Open Tasks' }),
+          Utils.el('div', { className: 'stat-value', text: String(tc.open) }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:' + (tc.overdue > 0 ? '#f87171' : 'var(--text-muted)') + ';margin-top:4px;', text: tc.overdue + ' overdue · ' + tc.done + ' done' }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile warn' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Active Projects' }),
+          Utils.el('div', { className: 'stat-value', text: String(pc.active) }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);margin-top:4px;', text: pc.total + ' total projects' }),
+        ]),
+      ]));
+
+      // 7-Day Activity Chart + Active Goals
+      const midGrid = Utils.el('div', { className: 'grid-2' });
+      const chartContainer = Utils.el('div', { className: 'chart-canvas-wrap' });
+      midGrid.appendChild(Utils.el('div', { className: 'card chart-card' }, [
+        Utils.el('div', { className: 'card-header' }, [
+          Utils.el('div', {}, [
+            Utils.el('h3', { className: 'card-title', text: 'Last 7 Days Focus' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'Real logged minutes per day (Asia/Kolkata).' }),
+          ]),
+          Utils.el('span', { className: 'badge badge-green mono', text: Utils.formatMinutes(d.week_minutes) }),
+        ]),
+        chartContainer,
+      ]));
+
+      const goalsBody = Utils.el('div', { className: 'stack', style: 'gap:10px;' });
+      if ((d.active_goals || []).length === 0) {
+        goalsBody.appendChild(Utils.el('div', { className: 'empty-state', style: 'padding:24px 12px;' }, [
+          Utils.el('p', { text: 'No active goals yet.', style: 'margin-bottom:10px;' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Add Goal', onClick: function () { AppRouter.navigate('goals'); } }),
+        ]));
+      } else {
+        d.active_goals.forEach(function (g) {
+          goalsBody.appendChild(Utils.el('div', {}, [
+            Utils.el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;gap:8px;' }, [
+              Utils.el('span', { style: 'font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;', text: g.title }),
+              Utils.el('span', { className: 'mono', style: 'color:var(--accent-cyan);flex-shrink:0;', text: g.progress_pct + '%' }),
+            ]),
+            Utils.el('div', { className: 'progress-track' }, [
+              Utils.el('div', { className: 'progress-fill', style: 'width:' + g.progress_pct + '%;' }),
+            ]),
+          ]));
+        });
+      }
+      midGrid.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'card-header' }, [
+          Utils.el('h3', { className: 'card-title', text: 'Active Goals' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-ghost btn-sm', text: 'View all', onClick: function () { AppRouter.navigate('goals'); } }),
+        ]),
+        goalsBody,
+      ]));
+      wrap.appendChild(midGrid);
+
+      // Open Tasks + Recent Activity
+      const botGrid = Utils.el('div', { className: 'grid-2' });
+      const taskBody = Utils.el('div', { className: 'stack', style: 'gap:8px;' });
+      if ((d.open_tasks || []).length === 0) {
+        taskBody.appendChild(Utils.el('div', { className: 'empty-state', style: 'padding:22px 12px;' }, [
+          Utils.el('p', { text: 'No open tasks right now.', style: 'margin-bottom:10px;' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Create Task', onClick: function () { AppRouter.navigate('tasks'); } }),
+        ]));
+      } else {
+        d.open_tasks.forEach(function (t) {
+          taskBody.appendChild(Utils.el('div', { className: 'checkin-row', style: 'align-items:center;' }, [
+            Utils.el('div', { style: 'min-width:0;' }, [
+              Utils.el('div', { style: 'font-weight:600;font-size:13px;', text: t.title }),
+              Utils.el('div', { className: 'mono', style: 'font-size:11px;color:' + (t.is_overdue ? '#f87171' : 'var(--text-muted)') + ';', text: (t.is_overdue ? 'OVERDUE ' : '') + (t.due_date || t.priority) }),
+            ]),
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              onClick: function () { Store.set('prefillTimerTask', t); AppRouter.navigate('time-tracker'); },
+            }, [Utils.iconSvg('play', 12), 'Time']),
+          ]));
+        });
+      }
+      botGrid.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'card-header' }, [
+          Utils.el('h3', { className: 'card-title', text: 'Priority Tasks' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-ghost btn-sm', text: 'Open Tasks', onClick: function () { AppRouter.navigate('tasks'); } }),
+        ]),
+        taskBody,
+      ]));
+
+      const actBody = Utils.el('div', { className: 'stack', style: 'gap:8px;' });
+      if ((d.recent_activities || []).length === 0) {
+        actBody.appendChild(Utils.el('div', { className: 'empty-state', style: 'padding:22px 12px;' }, [
+          Utils.el('p', { text: 'No activities logged yet.', style: 'margin-bottom:10px;' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Log First Activity', onClick: function () { ActivitiesView.openQuickLog(); } }),
+        ]));
+      } else {
+        d.recent_activities.forEach(function (a) {
+          actBody.appendChild(Utils.el('div', { className: 'checkin-row', style: 'align-items:center;' }, [
+            Utils.el('div', { style: 'min-width:0;' }, [
+              Utils.el('div', { style: 'font-weight:600;font-size:13px;', text: a.title }),
+              Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: a.activity_type + ' · ' + Utils.formatShortTs(a.start_time) }),
+            ]),
+            Utils.el('span', { className: 'badge badge-green mono', text: Utils.formatMinutes(a.duration_minutes) }),
+          ]));
+        });
+      }
+      botGrid.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'card-header' }, [
+          Utils.el('h3', { className: 'card-title', text: 'Recent Activity' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-ghost btn-sm', text: 'View all', onClick: function () { AppRouter.navigate('activities'); } }),
+        ]),
+        actBody,
+      ]));
+      wrap.appendChild(botGrid);
+
+      root.appendChild(wrap);
+      ChartsHelper.barChart(chartContainer, d.weekly_series || [], {
+        emptyText: 'Log an activity to see your 7-day trend chart.',
+      });
+    }
+
+    return { render: render };
+  })();
+</script>

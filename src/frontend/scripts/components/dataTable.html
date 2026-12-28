@@ -1,0 +1,45 @@
+<script>
+  /**
+   * PATPRS 2.0 — Reusable Safe Data Table Component
+   */
+  window.DataTable = (function () {
+    function render(options) {
+      const opts = options || {};
+      const columns = opts.columns || [];
+      const rows = opts.rows || [];
+
+      if (rows.length === 0) {
+        return Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg(opts.emptyIcon || 'database', 20)]),
+          Utils.el('h3', { text: opts.emptyTitle || 'No records yet' }),
+          Utils.el('p', { text: opts.emptyMessage || 'Add your first entry to see it listed here.' }),
+        ]);
+      }
+
+      const thead = Utils.el('thead', {}, [
+        Utils.el('tr', {}, columns.map(function (col) {
+          return Utils.el('th', { text: col.label });
+        })),
+      ]);
+
+      const tbody = Utils.el('tbody', {}, rows.map(function (row) {
+        return Utils.el('tr', {}, columns.map(function (col) {
+          const td = Utils.el('td');
+          const content = typeof col.render === 'function' ? col.render(row) : row[col.key];
+          if (content instanceof Node) {
+            td.appendChild(content);
+          } else {
+            td.textContent = content === null || content === undefined || content === '' ? '—' : String(content);
+          }
+          return td;
+        }));
+      }));
+
+      return Utils.el('div', { className: 'table-wrap' }, [
+        Utils.el('table', { className: 'data-table' }, [thead, tbody]),
+      ]);
+    }
+
+    return { render: render };
+  })();
+</script>

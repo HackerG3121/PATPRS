@@ -1,0 +1,181 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 8: Interactive Skill Development Tracker
+   */
+  window.SkillsView = (function () {
+    let summaryEl = null;
+    let gridEl = null;
+
+    function formatFreshness(iso) {
+      if (!iso) return 'Not practiced yet';
+      const ms = Date.parse(iso);
+      if (isNaN(ms)) return '—';
+      const days = Math.floor((Date.now() - ms) / 86400000);
+      if (days <= 0) return 'Practiced today';
+      if (days === 1) return 'Yesterday';
+      return days + 'd ago';
+    }
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+      summaryEl = Utils.el('div', { className: 'kpi-strip' });
+      wrap.appendChild(summaryEl);
+
+      wrap.appendChild(Utils.el('div', { className: 'card', style: 'padding:14px 16px;' }, [
+        Utils.el('div', { className: 'toolbar', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h2', { className: 'card-title', text: 'Skill Development Matrix' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'Track current vs target levels (cyan marker = target) and log practice hours.' }),
+          ]),
+          Utils.el('div', { className: 'toolbar-group' }, [
+            Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { loadData(true); } }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+            Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openModal(null); } }, [Utils.iconSvg('plus', 14), 'Add Skill']),
+          ]),
+        ]),
+      ]));
+
+      gridEl = Utils.el('div', { className: 'grid-2' });
+      wrap.appendChild(gridEl);
+      root.appendChild(wrap);
+      loadData(false);
+    }
+
+    function loadData(showToast) {
+      Utils.clearNode(gridEl);
+      gridEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Loading skills...']));
+
+      Api.call('skills.list', {})
+        .then(function (data) {
+          Store.set('skills', data.items || []);
+          renderSummary(data.summary);
+          renderGrid();
+          if (showToast) Toast.success('Skills updated.');
+        })
+        .catch(function (err) {
+          Utils.clearNode(gridEl);
+          gridEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function renderSummary(s) {
+      Utils.clearNode(summaryEl);
+      const x = s || { active_skills: 0, total_hours: 0, avg_level: 0 };
+      [
+        { label: 'Active Skills', val: String(x.active_skills), cls: 'cyan' },
+        { label: 'Avg Level', val: x.avg_level + '/100', cls: 'green' },
+        { label: 'Practice Hours', val: x.total_hours + 'h', cls: 'blue' },
+        { label: 'Total Gap', val: (Store.get('skills') || []).reduce(function (a, b) { return a + (b.gap || 0); }, 0) + ' pts', cls: 'warn' },
+      ].forEach(function (t) {
+        summaryEl.appendChild(Utils.el('div', { className: 'kpi-tile ' + t.cls }, [
+          Utils.el('div', { className: 'stat-label', text: t.label }),
+          Utils.el('div', { className: 'stat-value', text: t.val }),
+        ]));
+      });
+    }
+
+    function renderGrid() {
+      Utils.clearNode(gridEl);
+      const items = Store.get('skills') || [];
+      if (items.length === 0) {
+        gridEl.className = '';
+        gridEl.appendChild(Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('cpu', 22)]),
+          Utils.el('h3', { text: 'No skills tracked yet' }),
+          Utils.el('p', { text: 'Add technical or personal skills to track current proficiency, target goals, and practice hours.' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary', onClick: function () { openModal(null); } }, [Utils.iconSvg('plus', 14), 'Add First Skill']),
+        ]));
+        return;
+      }
+
+      gridEl.className = 'grid-2';
+      items.forEach(function (sk) {
+        gridEl.appendChild(Utils.el('article', { className: 'item-card' }, [
+          Utils.el('div', { className: 'item-card-top' }, [
+            Utils.el('h3', { className: 'item-card-title', text: sk.name }),
+            Utils.el('span', { className: 'badge badge-cyan', text: sk.proficiency_band.toUpperCase() }),
+          ]),
+          Utils.el('div', { style: 'margin:6px 0;' }, [
+            Utils.el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;' }, [
+              Utils.el('span', { className: 'mono', text: 'Current ' + sk.current_level + ' / Target ' + sk.target_level }),
+              Utils.el('span', { className: 'mono', style: 'color:' + (sk.gap > 0 ? 'var(--accent-cyan)' : 'var(--accent-green)') + ';font-weight:700;', text: sk.gap > 0 ? '-' + sk.gap + ' pts' : 'AT TARGET' }),
+            ]),
+            Utils.el('div', { className: 'progress-track' }, [
+              Utils.el('div', { className: 'progress-fill', style: 'width:' + sk.current_level + '%;' }),
+              Utils.el('div', { className: 'progress-target-marker', style: 'left:' + Math.min(99, sk.target_level) + '%;', title: 'Target: ' + sk.target_level }),
+            ]),
+          ]),
+          Utils.el('div', { className: 'item-card-meta' }, [
+            Utils.el('span', { className: 'badge badge-green mono', text: sk.hours_practiced + 'h practiced' }),
+            Utils.el('span', { className: 'badge', text: formatFreshness(sk.last_practiced_at) }),
+          ]),
+          sk.notes ? Utils.el('p', { className: 'item-card-desc', text: sk.notes }) : null,
+          Utils.el('div', { className: 'item-card-actions' }, [
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              onClick: function () {
+                Api.call('skills.logPractice', { id: sk.id, hours: 1 })
+                  .then(function () { Toast.success('+1h practice logged for ' + sk.name + '!'); loadData(false); })
+                  .catch(function (err) { Toast.error(err.message); });
+              },
+            }, [Utils.iconSvg('plus', 12), '1h Practice']),
+            Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { openModal(sk); } }, [Utils.iconSvg('edit', 12), 'Edit']),
+          ]),
+        ]));
+      });
+    }
+
+    function openModal(existing) {
+      const isEdit = Boolean(existing);
+      const nameInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., JavaScript, SQL, Linux', value: isEdit ? existing.name : '' });
+      const curLabel = Utils.el('span', { className: 'mono', style: 'color:var(--accent-green);', text: String(isEdit ? existing.current_level : 30) });
+      const curSlider = Utils.el('input', { type: 'range', className: 'range-input', min: '0', max: '100', value: isEdit ? String(existing.current_level) : '30' });
+      curSlider.addEventListener('input', function () { curLabel.textContent = curSlider.value; });
+
+      const tgtLabel = Utils.el('span', { className: 'mono', style: 'color:var(--accent-cyan);', text: String(isEdit ? existing.target_level : 80) });
+      const tgtSlider = Utils.el('input', { type: 'range', className: 'range-input', min: '0', max: '100', value: isEdit ? String(existing.target_level) : '80' });
+      tgtSlider.addEventListener('input', function () { tgtLabel.textContent = tgtSlider.value; });
+
+      const hoursInput = Utils.el('input', { type: 'number', step: '0.5', min: '0', className: 'input mono', value: isEdit ? String(existing.hours_practiced) : '0' });
+      const notesInput = Utils.el('textarea', { className: 'textarea', placeholder: 'Next milestone or practice focus...' }, [isEdit ? existing.notes : '']);
+
+      const form = Utils.el('form', { className: 'form-grid' }, [
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Skill Name *' }), nameInput]),
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('div', { style: 'display:flex;justify-content:space-between;' }, [Utils.el('label', { className: 'form-label', text: 'Current Level' }), curLabel]),
+          curSlider,
+        ]),
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('div', { style: 'display:flex;justify-content:space-between;' }, [Utils.el('label', { className: 'form-label', text: 'Target Level' }), tgtLabel]),
+          tgtSlider,
+        ]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Cumulative Hours Practiced' }), hoursInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Notes / Next Milestone' }), notesInput]),
+      ]);
+
+      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: isEdit ? 'Save Changes' : 'Add Skill' });
+      saveBtn.addEventListener('click', function () {
+        const payload = {
+          name: nameInput.value.trim(),
+          current_level: curSlider.value,
+          target_level: tgtSlider.value,
+          hours_practiced: hoursInput.value,
+          notes: notesInput.value.trim(),
+        };
+        if (isEdit) payload.id = existing.id;
+        saveBtn.disabled = true;
+        Api.call(isEdit ? 'skills.update' : 'skills.create', payload)
+          .then(function () { Modal.close(); Toast.success(isEdit ? 'Skill updated.' : 'Skill added!'); loadData(false); })
+          .catch(function (err) { saveBtn.disabled = false; Toast.error(err.message); });
+      });
+
+      Modal.open({
+        title: isEdit ? 'Edit Skill' : 'Add Skill',
+        content: form,
+        actions: [Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }), saveBtn],
+      });
+    }
+
+    return { render: render };
+  })();
+</script>

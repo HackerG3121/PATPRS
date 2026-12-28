@@ -1,0 +1,300 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 9: Personal Knowledge Base (Strictly XSS-Safe Markdown)
+   *
+   * Security: Builds DOM elements via textContent only. Never injects raw HTML,
+   * so untrusted script/HTML tags render harmlessly as literal plain text.
+   */
+  window.KnowledgeView = (function () {
+    const TYPES = ['note', 'snippet', 'cheatsheet', 'troubleshooting', 'reference', 'decision'];
+    let typeFilter = 'all';
+    let searchTerm = '';
+    let listEl = null;
+
+    function appendInlineFormatting(parent, text) {
+      // Safe tokenizer for **bold** and `code` only
+      const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+      const parts = String(text || '').split(re);
+      parts.forEach(function (part) {
+        if (!part) return;
+        if (part.indexOf('**') === 0 && part.slice(-2) === '**' && part.length > 4) {
+          parent.appendChild(Utils.el('strong', { text: part.slice(2, -2) }));
+        } else if (part.indexOf('`') === 0 && part.slice(-1) === '`' && part.length > 2) {
+          parent.appendChild(Utils.el('code', { text: part.slice(1, -1) }));
+        } else {
+          parent.appendChild(document.createTextNode(part));
+        }
+      });
+    }
+
+    function renderSafeMarkdown(mdText) {
+      const container = Utils.el('div', { className: 'md-preview' });
+      const lines = String(mdText || '').split(/\r?\n/);
+      let inCode = false;
+      let codeBuf = [];
+      let ulEl = null;
+
+      function flushList() { ulEl = null; }
+      function flushCode() {
+        const snippet = codeBuf.join('\n');
+        const copyBtn = Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-sm md-copy-btn',
+          text: 'Copy',
+          onClick: function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(snippet).then(function () { Toast.success('Snippet copied!'); });
+            } else {
+              Toast.info('Select code to copy.');
+            }
+          },
+        });
+        container.appendChild(Utils.el('div', { className: 'md-code-block' }, [
+          copyBtn,
+          Utils.el('pre', {}, [Utils.el('code', { text: snippet })]),
+        ]));
+        codeBuf = [];
+      }
+
+      lines.forEach(function (line) {
+        if (line.trim().indexOf('```') === 0) {
+          flushList();
+          if (inCode) { flushCode(); inCode = false; }
+          else { inCode = true; }
+          return;
+        }
+        if (inCode) {
+          codeBuf.push(line);
+          return;
+        }
+        if (/^###\s+/.test(line)) {
+          flushList();
+          container.appendChild(Utils.el('h3', { text: line.replace(/^###\s+/, '') }));
+        } else if (/^##\s+/.test(line)) {
+          flushList();
+          container.appendChild(Utils.el('h2', { text: line.replace(/^##\s+/, '') }));
+        } else if (/^#\s+/.test(line)) {
+          flushList();
+          container.appendChild(Utils.el('h1', { text: line.replace(/^#\s+/, '') }));
+        } else if (/^[-*]\s+/.test(line)) {
+          if (!ulEl) {
+            ulEl = Utils.el('ul');
+            container.appendChild(ulEl);
+          }
+          const li = Utils.el('li');
+          appendInlineFormatting(li, line.replace(/^[-*]\s+/, ''));
+          ulEl.appendChild(li);
+        } else if (line.trim() === '') {
+          flushList();
+        } else {
+          flushList();
+          const p = Utils.el('p');
+          appendInlineFormatting(p, line);
+          container.appendChild(p);
+        }
+      });
+      if (inCode) flushCode();
+      return container;
+    }
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+      const ctrl = Utils.el('div', { className: 'card', style: 'padding:14px 16px;' });
+      ctrl.appendChild(Utils.el('div', { className: 'toolbar', style: 'margin-bottom:10px;' }, [
+        Utils.el('input', {
+          type: 'search',
+          className: 'input',
+          placeholder: 'Search notes, snippets, #tags...',
+          value: searchTerm,
+          style: 'flex:1;min-width:180px;',
+          onInput: function (ev) { searchTerm = ev.target.value; renderList(); },
+        }),
+        Utils.el('div', { className: 'toolbar-group' }, [
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { loadData(true); } }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openEditor(null); } }, [Utils.iconSvg('plus', 14), 'New Note']),
+        ]),
+      ]));
+
+      const chipRow = Utils.el('div', { className: 'chip-row scroll-x' });
+      ['all'].concat(TYPES).forEach(function (t) {
+        chipRow.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'chip blue' + (typeFilter === t ? ' active' : ''),
+          text: t === 'all' ? 'All types' : t,
+          onClick: function () {
+            typeFilter = t;
+            chipRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+            this.classList.add('active');
+            loadData(false);
+          },
+        }));
+      });
+      ctrl.appendChild(chipRow);
+      wrap.appendChild(ctrl);
+
+      listEl = Utils.el('div', { className: 'item-list' });
+      wrap.appendChild(listEl);
+      root.appendChild(wrap);
+      loadData(false);
+    }
+
+    function loadData(showToast) {
+      Utils.clearNode(listEl);
+      listEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Loading knowledge base...']));
+
+      Api.call('knowledge.list', { note_type: typeFilter })
+        .then(function (data) {
+          Store.set('knowledgeNotes', data.items || []);
+          renderList();
+          if (showToast) Toast.success('Knowledge base refreshed.');
+        })
+        .catch(function (err) {
+          Utils.clearNode(listEl);
+          listEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function renderList() {
+      Utils.clearNode(listEl);
+      const q = searchTerm.trim().toLowerCase();
+      const items = (Store.get('knowledgeNotes') || []).filter(function (n) {
+        if (!q) return true;
+        return (n.title + ' ' + n.summary + ' ' + n.content_md + ' ' + n.tags).toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (items.length === 0) {
+        listEl.appendChild(Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('file', 22)]),
+          Utils.el('h3', { text: 'No knowledge notes yet' }),
+          Utils.el('p', { text: 'Save reusable commands, code snippets, cheatsheets, and troubleshooting guides — rendered safely with zero raw HTML.' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary', onClick: function () { openEditor(null); } }, [Utils.iconSvg('plus', 14), 'Create First Note']),
+        ]));
+        return;
+      }
+
+      items.forEach(function (n) {
+        listEl.appendChild(Utils.el('article', { className: 'item-card' }, [
+          Utils.el('div', { className: 'item-card-top' }, [
+            Utils.el('div', { style: 'min-width:0;' }, [
+              Utils.el('h3', { className: 'item-card-title', text: n.title }),
+              n.summary ? Utils.el('p', { className: 'item-card-desc', text: n.summary }) : null,
+            ]),
+            Utils.el('div', { className: 'toolbar-group' }, [
+              n.is_pinned ? Utils.el('span', { className: 'badge badge-green', text: 'PINNED' }) : null,
+              Utils.el('span', { className: 'badge badge-cyan', text: n.note_type }),
+            ]),
+          ]),
+          n.tags ? Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: n.tags.split(',').map(function (t) { return '#' + t; }).join(' ') }) : null,
+          Utils.el('div', { className: 'item-card-actions' }, [
+            Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openReader(n); } }, ['Read']),
+            Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { openEditor(n); } }, [Utils.iconSvg('edit', 12), 'Edit']),
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              text: n.is_pinned ? 'Unpin' : 'Pin',
+              onClick: function () {
+                Api.call('knowledge.update', { id: n.id, is_pinned: !n.is_pinned })
+                  .then(function () { loadData(false); })
+                  .catch(function (err) { Toast.error(err.message); });
+              },
+            }),
+          ]),
+        ]));
+      });
+    }
+
+    function openReader(note) {
+      const box = Utils.el('div', { className: 'stack' }, [
+        Utils.el('div', { className: 'item-card-meta' }, [
+          Utils.el('span', { className: 'badge badge-cyan', text: note.note_type }),
+          note.tags ? Utils.el('span', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: note.tags }) : null,
+        ]),
+        renderSafeMarkdown(note.content_md || '_No body content yet._'),
+      ]);
+      const actions = [
+        Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Edit', onClick: function () { Modal.close(); openEditor(note); } }),
+        Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Close', onClick: Modal.close }),
+      ];
+      if (note.source_url) {
+        actions.unshift(Utils.el('a', { href: note.source_url, target: '_blank', rel: 'noopener noreferrer', className: 'btn btn-sm', style: 'text-decoration:none;', text: 'Source Link' }));
+      }
+      Modal.open({ title: note.title, content: box, actions: actions });
+    }
+
+    function openEditor(existing) {
+      const isEdit = Boolean(existing);
+      const titleInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., Git noreply email fix', value: isEdit ? existing.title : '' });
+      const typeSel = Utils.el('select', { className: 'select' }, TYPES.map(function (t) {
+        return Utils.el('option', { value: t, text: t, selected: (isEdit ? existing.note_type : 'note') === t });
+      }));
+      const tagsInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'git, linux, gas', value: isEdit ? existing.tags : '' });
+      const urlInput = Utils.el('input', { type: 'url', className: 'input', placeholder: 'https://...', value: isEdit ? existing.source_url : '' });
+      const pinCheck = Utils.el('input', { type: 'checkbox', checked: isEdit && existing.is_pinned });
+      const mdArea = Utils.el('textarea', {
+        className: 'textarea mono',
+        style: 'min-height:170px;',
+        placeholder: '# Heading\n- bullet\n`inline code`\n```\ncode snippet\n```',
+      }, [isEdit ? existing.content_md : '']);
+
+      const previewBox = Utils.el('div', { style: 'display:none;min-height:170px;padding:10px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--bg-input);' });
+      const modeSeg = Utils.el('div', { className: 'segmented', style: 'margin-bottom:6px;' });
+      const editTab = Utils.el('button', { type: 'button', className: 'seg-btn active', text: 'Write' });
+      const prevTab = Utils.el('button', { type: 'button', className: 'seg-btn', text: 'Safe Preview' });
+      editTab.addEventListener('click', function () {
+        editTab.classList.add('active'); prevTab.classList.remove('active');
+        mdArea.style.display = ''; previewBox.style.display = 'none';
+      });
+      prevTab.addEventListener('click', function () {
+        prevTab.classList.add('active'); editTab.classList.remove('active');
+        Utils.clearNode(previewBox);
+        previewBox.appendChild(renderSafeMarkdown(mdArea.value));
+        mdArea.style.display = 'none'; previewBox.style.display = 'block';
+      });
+      modeSeg.appendChild(editTab);
+      modeSeg.appendChild(prevTab);
+
+      const form = Utils.el('form', { className: 'form-grid' }, [
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Title *' }), titleInput]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Type' }), typeSel]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Tags' }), tagsInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Content (Markdown — XSS-Safe)' }), modeSeg, mdArea, previewBox]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Reference URL' }), urlInput]),
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('label', { style: 'display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);' }, [pinCheck, 'Pin to top']),
+        ]),
+      ]);
+
+      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: isEdit ? 'Save Note' : 'Create Note' });
+      saveBtn.addEventListener('click', function () {
+        const payload = {
+          title: titleInput.value.trim(),
+          note_type: typeSel.value,
+          tags: tagsInput.value.trim(),
+          content_md: mdArea.value,
+          source_url: urlInput.value.trim(),
+          is_pinned: pinCheck.checked,
+        };
+        if (isEdit) payload.id = existing.id;
+        saveBtn.disabled = true;
+        Api.call(isEdit ? 'knowledge.update' : 'knowledge.create', payload)
+          .then(function () { Modal.close(); Toast.success(isEdit ? 'Note updated.' : 'Note saved!'); loadData(false); })
+          .catch(function (err) { saveBtn.disabled = false; Toast.error(err.message); });
+      });
+
+      const actions = [Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }), saveBtn];
+      if (isEdit) {
+        actions.unshift(Utils.el('button', {
+          type: 'button', className: 'btn btn-danger', text: 'Archive',
+          onClick: function () {
+            Api.call('knowledge.toggleArchive', { id: existing.id, is_archived: true })
+              .then(function () { Modal.close(); Toast.success('Note archived.'); loadData(false); })
+              .catch(function (err) { Toast.error(err.message); });
+          },
+        }));
+      }
+      Modal.open({ title: isEdit ? 'Edit Note' : 'New Knowledge Note', content: form, actions: actions });
+    }
+
+    return { render: render, renderSafeMarkdown: renderSafeMarkdown };
+  })();
+</script>

@@ -1,0 +1,230 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 5: Interactive Project Manager View
+   */
+  window.ProjectsView = (function () {
+    const STATUSES = ['planned', 'active', 'paused', 'completed', 'archived'];
+    let statusFilter = 'all';
+    let searchTerm = '';
+    let summaryEl = null;
+    let gridEl = null;
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+      summaryEl = Utils.el('div', { className: 'kpi-strip' });
+      wrap.appendChild(summaryEl);
+
+      const ctrl = Utils.el('div', { className: 'card', style: 'padding:14px 16px;' });
+      ctrl.appendChild(Utils.el('div', { className: 'toolbar', style: 'margin-bottom:10px;' }, [
+        Utils.el('input', {
+          type: 'search',
+          className: 'input',
+          placeholder: 'Search projects, stack, repo...',
+          value: searchTerm,
+          style: 'flex:1;min-width:180px;',
+          onInput: function (ev) { searchTerm = ev.target.value; renderCards(); },
+        }),
+        Utils.el('div', { className: 'toolbar-group' }, [
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { loadData(true); } }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openModal(null); } }, [Utils.iconSvg('plus', 14), 'New Project']),
+        ]),
+      ]));
+
+      const chipRow = Utils.el('div', { className: 'chip-row scroll-x' });
+      ['all'].concat(STATUSES).forEach(function (st) {
+        chipRow.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'chip cyan' + (statusFilter === st ? ' active' : ''),
+          text: st === 'all' ? 'All' : st,
+          onClick: function () {
+            statusFilter = st;
+            chipRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+            this.classList.add('active');
+            loadData(false);
+          },
+        }));
+      });
+      ctrl.appendChild(chipRow);
+      wrap.appendChild(ctrl);
+
+      gridEl = Utils.el('div', { className: 'grid-2' });
+      wrap.appendChild(gridEl);
+      root.appendChild(wrap);
+      loadData(false);
+    }
+
+    function loadData(showToast) {
+      Utils.clearNode(gridEl);
+      gridEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Loading projects...']));
+
+      Api.call('projects.list', { status: statusFilter })
+        .then(function (data) {
+          Store.set('projects', data.items || []);
+          renderSummary(data.counts);
+          renderCards();
+          if (showToast) Toast.success('Projects updated.');
+        })
+        .catch(function (err) {
+          Utils.clearNode(gridEl);
+          gridEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function renderSummary(c) {
+      Utils.clearNode(summaryEl);
+      const x = c || { total: 0, active: 0, planned: 0, completed: 0 };
+      [
+        { label: 'Total', val: String(x.total), cls: 'blue' },
+        { label: 'Active', val: String(x.active), cls: 'green' },
+        { label: 'Planned', val: String(x.planned), cls: 'cyan' },
+        { label: 'Completed', val: String(x.completed), cls: 'warn' },
+      ].forEach(function (t) {
+        summaryEl.appendChild(Utils.el('div', { className: 'kpi-tile ' + t.cls }, [
+          Utils.el('div', { className: 'stat-label', text: t.label }),
+          Utils.el('div', { className: 'stat-value', text: t.val }),
+        ]));
+      });
+    }
+
+    function renderCards() {
+      Utils.clearNode(gridEl);
+      const q = searchTerm.trim().toLowerCase();
+      const items = (Store.get('projects') || []).filter(function (p) {
+        if (!q) return true;
+        return (p.name + ' ' + p.summary + ' ' + p.tech_stack + ' ' + p.github_repo).toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (items.length === 0) {
+        gridEl.className = '';
+        gridEl.appendChild(Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('folder', 22)]),
+          Utils.el('h3', { text: 'No projects yet' }),
+          Utils.el('p', { text: 'Track personal builds, progress %, tech stacks, and linked GitHub repositories.' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary', onClick: function () { openModal(null); } }, [Utils.iconSvg('plus', 14), 'Create First Project']),
+        ]));
+        return;
+      }
+
+      gridEl.className = 'grid-2';
+      items.forEach(function (p) {
+        const badgeCls = p.status === 'active' ? 'badge-green' : (p.status === 'completed' ? 'badge-cyan' : (p.status === 'paused' ? 'badge-warn' : 'badge-blue'));
+        gridEl.appendChild(Utils.el('article', { className: 'item-card' }, [
+          Utils.el('div', { className: 'item-card-top' }, [
+            Utils.el('div', { style: 'min-width:0;' }, [
+              Utils.el('h3', { className: 'item-card-title', text: p.name }),
+              p.github_repo ? Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--accent-cyan);margin-top:2px;', text: p.github_repo }) : null,
+            ]),
+            Utils.el('span', { className: 'badge ' + badgeCls, text: p.status.toUpperCase() }),
+          ]),
+          p.summary ? Utils.el('p', { className: 'item-card-desc', text: p.summary }) : null,
+          Utils.el('div', { style: 'margin:4px 0;' }, [
+            Utils.el('div', { style: 'display:flex;justify-content:space-between;font-size:11px;color:var(--text-secondary);margin-bottom:4px;' }, [
+              Utils.el('span', { text: p.progress_mode === 'auto_tasks' ? 'Auto from tasks' : 'Manual progress' }),
+              Utils.el('span', { className: 'mono', style: 'color:var(--accent-green);font-weight:700;', text: p.progress_pct + '%' }),
+            ]),
+            Utils.el('div', { className: 'progress-track' }, [
+              Utils.el('div', { className: 'progress-fill', style: 'width:' + p.progress_pct + '%;' }),
+            ]),
+          ]),
+          Utils.el('div', { className: 'item-card-meta' }, [
+            Utils.el('span', { className: 'badge', text: p.priority.toUpperCase() }),
+            Utils.el('span', { className: 'badge mono', text: p.tasks_done + '/' + p.tasks_total + ' tasks' }),
+            p.logged_minutes > 0 ? Utils.el('span', { className: 'badge badge-green mono', text: Utils.formatMinutes(p.logged_minutes) }) : null,
+            p.target_date ? Utils.el('span', { className: 'badge badge-cyan mono', text: 'Due ' + p.target_date }) : null,
+          ]),
+          p.tech_stack ? Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: p.tech_stack.split(',').map(function (t) { return '#' + t; }).join(' ') }) : null,
+          Utils.el('div', { className: 'item-card-actions' }, [
+            Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { openModal(p); } }, [Utils.iconSvg('edit', 12), 'Edit']),
+            p.url ? Utils.el('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer', className: 'btn btn-sm', style: 'text-decoration:none;', text: 'Open Link' }) : null,
+          ]),
+        ]));
+      });
+    }
+
+    function openModal(existing) {
+      const isEdit = Boolean(existing);
+      const nameInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., PATPRS 2.0', value: isEdit ? existing.name : '' });
+      const summaryInput = Utils.el('textarea', { className: 'textarea', placeholder: 'Goal and scope of this project...' }, [isEdit ? existing.summary : '']);
+      const statusSel = Utils.el('select', { className: 'select' }, STATUSES.map(function (st) {
+        return Utils.el('option', { value: st, text: st, selected: (isEdit ? existing.status : 'active') === st });
+      }));
+      const prioSel = Utils.el('select', { className: 'select' }, ['low', 'medium', 'high'].map(function (p) {
+        return Utils.el('option', { value: p, text: p, selected: (isEdit ? existing.priority : 'medium') === p });
+      }));
+      const modeSel = Utils.el('select', { className: 'select' }, [
+        Utils.el('option', { value: 'manual', text: 'Manual % slider', selected: (isEdit ? existing.progress_mode : 'manual') === 'manual' }),
+        Utils.el('option', { value: 'auto_tasks', text: 'Auto from linked tasks', selected: (isEdit ? existing.progress_mode : 'manual') === 'auto_tasks' }),
+      ]);
+      const pctVal = Utils.el('span', { className: 'mono', style: 'color:var(--accent-green);font-weight:700;', text: (isEdit ? existing.progress_pct : 0) + '%' });
+      const pctSlider = Utils.el('input', { type: 'range', className: 'range-input', min: '0', max: '100', value: isEdit ? String(existing.progress_pct) : '0' });
+      pctSlider.addEventListener('input', function () { pctVal.textContent = pctSlider.value + '%'; });
+
+      const stackInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'html, css, js, gas', value: isEdit ? existing.tech_stack : '' });
+      const repoInput = Utils.el('input', { type: 'text', className: 'input mono', placeholder: 'owner/repo', value: isEdit ? existing.github_repo : '' });
+      const urlInput = Utils.el('input', { type: 'url', className: 'input', placeholder: 'https://...', value: isEdit ? existing.url : '' });
+      const targetInput = Utils.el('input', { type: 'date', className: 'input mono', value: isEdit ? existing.target_date : '' });
+
+      const form = Utils.el('form', { className: 'form-grid' }, [
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Project Name *' }), nameInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Summary' }), summaryInput]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Status' }), statusSel]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Priority' }), prioSel]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Progress Mode' }), modeSel]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Target Date' }), targetInput]),
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('div', { style: 'display:flex;justify-content:space-between;' }, [Utils.el('label', { className: 'form-label', text: 'Progress %' }), pctVal]),
+          pctSlider,
+        ]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Tech Stack (comma-separated)' }), stackInput]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'GitHub Repo' }), repoInput]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'URL' }), urlInput]),
+      ]);
+
+      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: isEdit ? 'Save Changes' : 'Create Project' });
+      saveBtn.addEventListener('click', function () {
+        const payload = {
+          name: nameInput.value.trim(),
+          summary: summaryInput.value.trim(),
+          status: statusSel.value,
+          priority: prioSel.value,
+          progress_mode: modeSel.value,
+          progress_pct: pctSlider.value,
+          tech_stack: stackInput.value.trim(),
+          github_repo: repoInput.value.trim(),
+          url: urlInput.value.trim(),
+          target_date: targetInput.value,
+        };
+        if (isEdit) payload.id = existing.id;
+        saveBtn.disabled = true;
+        Api.call(isEdit ? 'projects.update' : 'projects.create', payload)
+          .then(function () {
+            Modal.close();
+            Toast.success(isEdit ? 'Project updated.' : 'Project created!');
+            loadData(false);
+          })
+          .catch(function (err) {
+            saveBtn.disabled = false;
+            Toast.error(err.message);
+          });
+      });
+
+      const actions = [Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }), saveBtn];
+      if (isEdit) {
+        actions.unshift(Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-danger',
+          text: 'Archive',
+          onClick: function () {
+            Api.call('projects.toggleArchive', { id: existing.id, is_archived: true })
+              .then(function () { Modal.close(); Toast.success('Project archived.'); loadData(false); })
+              .catch(function (err) { Toast.error(err.message); });
+          },
+        }));
+      }
+
+      Modal.open({ title: isEdit ? 'Edit Project' : 'New Project', content: form, actions: actions });
+    }
+
+    return { render: render };
+  })();
+</script>

@@ -1,0 +1,289 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 19: Settings, DB Status, Automation Audit & App Logs
+   */
+  window.SettingsView = (function () {
+    let activeTab = 'general';
+    let bodyEl = null;
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+
+      const tabs = [
+        { id: 'general', label: 'General Preferences' },
+        { id: 'database', label: 'Database Status (16 Tables)' },
+        { id: 'automation', label: 'Automation Policy' },
+        { id: 'logs', label: 'System Logs' },
+      ];
+
+      const tabBar = Utils.el('div', { className: 'tab-bar', role: 'tablist' });
+      tabs.forEach(function (t) {
+        const btn = Utils.el('button', {
+          type: 'button',
+          role: 'tab',
+          className: 'tab-btn' + (activeTab === t.id ? ' active' : ''),
+          text: t.label,
+          onClick: function () {
+            activeTab = t.id;
+            Utils.clearNode(root);
+            render(root);
+          },
+        });
+        tabBar.appendChild(btn);
+      });
+
+      wrap.appendChild(tabBar);
+      bodyEl = Utils.el('div', { className: 'stack' });
+      wrap.appendChild(bodyEl);
+      root.appendChild(wrap);
+
+      if (activeTab === 'general') renderGeneral();
+      else if (activeTab === 'database') renderDatabase();
+      else if (activeTab === 'automation') renderAutomation();
+      else renderLogs();
+    }
+
+    function showBusy(text) {
+      Utils.clearNode(bodyEl);
+      bodyEl.appendChild(Utils.el('div', {
+        className: 'card',
+        style: 'display:flex;align-items:center;gap:10px;color:var(--text-secondary);',
+      }, [Utils.el('span', { className: 'spinner' }), text]));
+    }
+
+    function renderGeneral() {
+      showBusy('Loading preferences...');
+      Api.call('settings.getAll', {})
+        .then(function (data) {
+          Utils.clearNode(bodyEl);
+          const s = data.settings || {};
+          const getVal = function (k, fallback) {
+            return s[k] ? s[k].raw_value : fallback;
+          };
+
+          const displayName = Utils.el('input', { className: 'input', value: getVal('display_name', 'Operator'), maxLength: '60' });
+          const timezone = Utils.el('select', { className: 'select' }, [
+            Utils.el('option', { value: 'Asia/Kolkata', text: 'Asia/Kolkata (IST, UTC+05:30)', selected: getVal('timezone', 'Asia/Kolkata') === 'Asia/Kolkata' }),
+            Utils.el('option', { value: 'UTC', text: 'UTC', selected: getVal('timezone', 'Asia/Kolkata') === 'UTC' }),
+          ]);
+          const dateFormat = Utils.el('select', { className: 'select' }, [
+            Utils.el('option', { value: 'YYYY-MM-DD', text: 'YYYY-MM-DD', selected: getVal('date_format', 'YYYY-MM-DD') === 'YYYY-MM-DD' }),
+            Utils.el('option', { value: 'DD-MM-YYYY', text: 'DD-MM-YYYY', selected: getVal('date_format', 'YYYY-MM-DD') === 'DD-MM-YYYY' }),
+            Utils.el('option', { value: 'DD MMM YYYY', text: 'DD MMM YYYY', selected: getVal('date_format', 'YYYY-MM-DD') === 'DD MMM YYYY' }),
+          ]);
+          const dailyTarget = Utils.el('input', { type: 'number', min: '15', max: '960', className: 'input mono', value: getVal('daily_focus_target_mins', '240') });
+          const pomodoro = Utils.el('input', { type: 'number', min: '5', max: '120', className: 'input mono', value: getVal('pomodoro_minutes', '25') });
+          const reportEmail = Utils.el('input', { type: 'email', className: 'input', placeholder: 'you@gmail.com', value: getVal('weekly_report_email', '') });
+
+          const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: 'Save Preferences' });
+          saveBtn.addEventListener('click', function () {
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+            Api.call('settings.saveBatch', {
+              updates: {
+                display_name: displayName.value.trim(),
+                timezone: timezone.value,
+                date_format: dateFormat.value,
+                daily_focus_target_mins: dailyTarget.value,
+                pomodoro_minutes: pomodoro.value,
+                weekly_report_email: reportEmail.value.trim(),
+              },
+            })
+              .then(function () {
+                Toast.success('Preferences saved to Google Sheets.');
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Preferences';
+              })
+              .catch(function (err) {
+                Toast.error(err.message || 'Could not save preferences.');
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Preferences';
+              });
+          });
+
+          bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+            Utils.el('div', { className: 'card-header' }, [
+              Utils.el('div', {}, [
+                Utils.el('h2', { className: 'card-title', text: 'Application Preferences' }),
+                Utils.el('p', { className: 'card-subtitle', text: 'No API tokens or secrets are ever stored in this table.' }),
+              ]),
+              Utils.el('span', { className: 'badge badge-cyan', text: 'ENV: ' + (data.env || 'DEV') }),
+            ]),
+            Utils.el('div', { className: 'form-grid' }, [
+              Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Display Name' }), displayName]),
+              Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Timezone' }), timezone]),
+              Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Date Format' }), dateFormat]),
+              Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Daily Focus Target (minutes)' }), dailyTarget]),
+              Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Pomodoro Duration (minutes)' }), pomodoro]),
+              Utils.el('div', { className: 'form-group' }, [
+                Utils.el('label', { className: 'form-label', text: 'Weekly Report Gmail (Phase 6)' }),
+                reportEmail,
+                Utils.el('span', { className: 'form-hint', text: 'Used only when the Monday 8:00 AM IST report is enabled in Phase 6.' }),
+              ]),
+            ]),
+            Utils.el('div', { style: 'margin-top:20px;display:flex;justify-content:flex-end;' }, [saveBtn]),
+          ]));
+        })
+        .catch(function (err) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [
+            Utils.iconSvg('shield', 18),
+            Utils.el('span', { text: err.message || 'Could not load settings. Run Database Bootstrap first.' }),
+          ]));
+        });
+    }
+
+    function renderDatabase() {
+      showBusy('Inspecting spreadsheet tables...');
+      Api.call('system.status', {})
+        .then(function (status) {
+          Utils.clearNode(bodyEl);
+
+          const bootstrapBtn = Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-primary btn-sm',
+          }, [Utils.iconSvg('database', 14), 'Verify / Initialize 16 Tables']);
+
+          bootstrapBtn.addEventListener('click', function () {
+            bootstrapBtn.disabled = true;
+            bootstrapBtn.textContent = 'Running bootstrap...';
+            Api.call('system.bootstrap', {})
+              .then(function (res) {
+                Toast.success('Verified ' + res.total_tables + ' tables (created ' + res.created_tabs.length + ' new).');
+                renderDatabase();
+              })
+              .catch(function (err) {
+                Toast.error(err.message || 'Bootstrap failed.');
+                bootstrapBtn.disabled = false;
+                bootstrapBtn.textContent = 'Verify / Initialize 16 Tables';
+              });
+          });
+
+          bodyEl.appendChild(Utils.el('div', { className: 'grid-3' }, [
+            Utils.el('div', { className: 'card' }, [
+              Utils.el('div', { className: 'stat-label', text: 'Environment' }),
+              Utils.el('div', { className: 'stat-value', text: status.env || 'DEV' }),
+            ]),
+            Utils.el('div', { className: 'card' }, [
+              Utils.el('div', { className: 'stat-label', text: 'Schema Version' }),
+              Utils.el('div', { className: 'stat-value', text: 'v' + status.schema_version }),
+            ]),
+            Utils.el('div', { className: 'card' }, [
+              Utils.el('div', { className: 'stat-label', text: 'Defined Tables' }),
+              Utils.el('div', { className: 'stat-value', text: String(status.table_count) }),
+            ]),
+          ]));
+
+          if (status.db_error) {
+            bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [
+              Utils.iconSvg('shield', 18),
+              Utils.el('span', { text: status.db_error }),
+            ]));
+          }
+
+          bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+            Utils.el('div', { className: 'card-header' }, [
+              Utils.el('div', {}, [
+                Utils.el('h2', { className: 'card-title', text: 'Google Sheets Schema Health' }),
+                Utils.el('p', { className: 'card-subtitle', text: 'Idempotent initializer never deletes or overwrites existing user data.' }),
+              ]),
+              bootstrapBtn,
+            ]),
+            DataTable.render({
+              emptyIcon: 'database',
+              emptyTitle: 'Spreadsheet not connected yet',
+              emptyMessage: 'Bind this script to a Google Sheet or set PATPRS_SPREADSHEET_ID in Script Properties.',
+              rows: status.tables || [],
+              columns: [
+                { label: 'Table Name', render: function (r) { return Utils.el('span', { className: 'mono', text: r.table }); } },
+                {
+                  label: 'Status',
+                  render: function (r) {
+                    return Utils.el('span', {
+                      className: 'badge ' + (r.exists ? 'badge-green' : 'badge-warn'),
+                      text: r.exists ? 'READY' : 'MISSING',
+                    });
+                  },
+                },
+                { label: 'Columns', render: function (r) { return Utils.el('span', { className: 'mono', text: String(r.columns) }); } },
+                { label: 'Rows', render: function (r) { return Utils.el('span', { className: 'mono', text: String(r.row_count) }); } },
+              ],
+            }),
+          ]));
+        })
+        .catch(function (err) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function renderAutomation() {
+      Utils.clearNode(bodyEl);
+      bodyEl.appendChild(Utils.el('div', { className: 'callout ok' }, [
+        Utils.iconSvg('shield', 18),
+        Utils.el('div', {}, [
+          Utils.el('strong', { text: 'Strict Single-Automation Policy Enforced: ' }),
+          Utils.el('span', { text: 'Only the Weekly Report (Every Monday, 8:00 AM Asia/Kolkata) is permitted. It will be wired up in Phase 6 after your approval.' }),
+        ]),
+      ]));
+
+      const rows = [
+        { name: 'Weekly Report Email', schedule: 'Monday, 8:00 AM (Asia/Kolkata)', status: 'PHASE 6', badge: 'badge-cyan' },
+        { name: 'Daily Reports', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },
+        { name: 'Monthly Reports', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },
+        { name: 'Reminders / Nudges', schedule: 'Disabled by policy', status: 'BLOCKED', badge: 'badge-danger' },
+        { name: 'Automatic Background Sync', schedule: 'On-demand only', status: 'BLOCKED', badge: 'badge-danger' },
+      ];
+
+      bodyEl.appendChild(DataTable.render({
+        rows: rows,
+        columns: [
+          { label: 'Automation', key: 'name' },
+          { label: 'Schedule Rule', key: 'schedule' },
+          { label: 'Status', render: function (r) { return Utils.el('span', { className: 'badge ' + r.badge, text: r.status }); } },
+        ],
+      }));
+    }
+
+    function renderLogs() {
+      showBusy('Loading redacted system logs...');
+      Api.call('logs.list', { limit: 100 })
+        .then(function (data) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+            Utils.el('div', { className: 'card-header' }, [
+              Utils.el('div', {}, [
+                Utils.el('h2', { className: 'card-title', text: 'Operational & Error Logs' }),
+                Utils.el('p', { className: 'card-subtitle', text: 'Newest first. API tokens and email addresses are automatically redacted.' }),
+              ]),
+              Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: renderLogs }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+            ]),
+            DataTable.render({
+              emptyIcon: 'terminal',
+              emptyTitle: 'No log entries yet',
+              emptyMessage: 'System events and validation warnings will appear here once operations run.',
+              rows: data.items || [],
+              columns: [
+                { label: 'Time', render: function (r) { return Utils.el('span', { className: 'mono', style: 'font-size:12px;white-space:nowrap;', text: Utils.formatShortTs(r.created_at) }); } },
+                {
+                  label: 'Level',
+                  render: function (r) {
+                    const cls = r.level === 'ERROR' ? 'badge-danger' : (r.level === 'WARN' ? 'badge-warn' : 'badge-green');
+                    return Utils.el('span', { className: 'badge ' + cls, text: r.level });
+                  },
+                },
+                { label: 'Module', render: function (r) { return Utils.el('span', { className: 'mono', style: 'font-size:12px;', text: r.module + '.' + r.action }); } },
+                { label: 'Message', key: 'message' },
+              ],
+            }),
+          ]));
+        })
+        .catch(function (err) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    return { render: render };
+  })();
+</script>

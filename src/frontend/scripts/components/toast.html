@@ -1,0 +1,30 @@
+<script>
+  /**
+   * PATPRS 2.0 — Toast Notification Helper
+   */
+  window.Toast = (function () {
+    function show(message, type, durationMs) {
+      const region = document.getElementById('toastRegion');
+      if (!region) return;
+      const kind = type || 'info';
+      const node = Utils.el('div', {
+        className: 'toast ' + kind,
+        role: kind === 'error' ? 'alert' : 'status',
+      }, [
+        Utils.el('span', { text: String(message || '') }),
+      ]);
+      region.appendChild(node);
+      window.setTimeout(function () {
+        if (node.parentNode) node.parentNode.removeChild(node);
+      }, durationMs || 3800);
+    }
+
+    return {
+      show: show,
+      success: function (m) { show(m, 'success'); },
+      error: function (m) { show(m, 'error', 5200); },
+      info: function (m) { show(m, 'info'); },
+      warn: function (m) { show(m, 'warn', 4500); },
+    };
+  })();
+</script>

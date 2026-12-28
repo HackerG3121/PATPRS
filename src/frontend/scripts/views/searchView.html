@@ -1,0 +1,104 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 18: Dedicated Global Search Results View
+   */
+  window.SearchView = (function () {
+    let lastQuery = '';
+    let resultsWrap = null;
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+      const searchInput = Utils.el('input', {
+        type: 'search',
+        className: 'input',
+        placeholder: 'Search across activities, tasks, projects, goals, learning, skills, notes & achievements...',
+        value: lastQuery,
+        style: 'flex:1;',
+      });
+
+      const searchBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: 'Search' });
+      const run = function () {
+        lastQuery = searchInput.value.trim();
+        executeSearch(lastQuery);
+      };
+      searchBtn.addEventListener('click', run);
+      searchInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') run(); });
+
+      wrap.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'toolbar', style: 'margin-bottom:0;' }, [searchInput, searchBtn]),
+        Utils.el('div', { style: 'margin-top:8px;font-size:11px;color:var(--text-muted);font-family:var(--font-mono);', text: 'Tip: Press Ctrl+K (or Cmd+K) anywhere to open quick search.' }),
+      ]));
+
+      resultsWrap = Utils.el('div', { className: 'stack' });
+      wrap.appendChild(resultsWrap);
+      root.appendChild(wrap);
+
+      if (lastQuery) executeSearch(lastQuery);
+      else showPrompt();
+    }
+
+    function showPrompt() {
+      Utils.clearNode(resultsWrap);
+      resultsWrap.appendChild(Utils.el('div', { className: 'empty-state' }, [
+        Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('search', 22)]),
+        Utils.el('h3', { text: 'Search your entire PATPRS workspace' }),
+        Utils.el('p', { text: 'Enter any keyword, project name, skill, or tag to search across all 8 data modules.' }),
+      ]));
+    }
+
+    function executeSearch(q) {
+      if (!q) { showPrompt(); return; }
+      Utils.clearNode(resultsWrap);
+      resultsWrap.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Searching...']));
+
+      Api.call('search.query', { query: q, limit: 60 })
+        .then(function (data) {
+          Utils.clearNode(resultsWrap);
+          const items = data.results || [];
+          const counts = data.counts_by_module || {};
+          const keys = Object.keys(counts);
+
+          if (keys.length > 0) {
+            const chips = Utils.el('div', { className: 'chip-row' });
+            keys.forEach(function (mod) {
+              chips.appendChild(Utils.el('span', { className: 'badge badge-cyan mono', text: mod + ': ' + counts[mod] }));
+            });
+            resultsWrap.appendChild(chips);
+          }
+
+          if (items.length === 0) {
+            resultsWrap.appendChild(Utils.el('div', { className: 'empty-state' }, [
+              Utils.el('h3', { text: 'No results for "' + q + '"' }),
+              Utils.el('p', { text: 'Try a shorter keyword or check archived items in the matching module.' }),
+            ]));
+            return;
+          }
+
+          const list = Utils.el('div', { className: 'stack', style: 'gap:8px;' });
+          items.forEach(function (r) {
+            list.appendChild(Utils.el('button', {
+              type: 'button',
+              className: 'search-result-item',
+              onClick: function () { AppRouter.navigate(r.route); },
+            }, [
+              Utils.el('div', { style: 'min-width:0;' }, [
+                Utils.el('div', { style: 'font-weight:600;', text: r.title }),
+                r.snippet ? Utils.el('div', { style: 'font-size:12px;color:var(--text-secondary);margin-top:2px;', text: r.snippet }) : null,
+              ]),
+              Utils.el('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;' }, [
+                Utils.el('span', { className: 'badge badge-green', text: r.module }),
+                r.meta ? Utils.el('span', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: r.meta }) : null,
+              ]),
+            ]));
+          });
+          resultsWrap.appendChild(list);
+        })
+        .catch(function (err) {
+          Utils.clearNode(resultsWrap);
+          resultsWrap.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    return { render: render };
+  })();
+</script>

@@ -1,0 +1,341 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 17: Custom Categories View (LIVE in Phase 1)
+   */
+  window.CategoriesView = (function () {
+    let currentScope = 'all';
+    let searchTerm = '';
+    let showArchived = true;
+    let listContainer = null;
+
+    const DEFAULT_SCOPES = ['global', 'activity', 'task', 'project', 'goal', 'learning', 'skill', 'knowledge'];
+    const DEFAULT_ICONS = ['code', 'terminal', 'book', 'target', 'briefcase', 'zap', 'layers', 'cpu', 'database', 'compass', 'award', 'heart', 'clock', 'folder', 'tag', 'shield'];
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+
+      const introCard = Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'toolbar', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h2', { className: 'card-title', text: 'Custom Categories' }),
+            Utils.el('p', {
+              className: 'card-subtitle',
+              text: 'Manage your personal taxonomy across activities, tasks, projects, learning, skills, and notes.',
+            }),
+          ]),
+          Utils.el('div', { className: 'toolbar-group' }, [
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              onClick: function () { loadData(true); },
+            }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              onClick: function () { openEditorModal(null); },
+            }, [Utils.iconSvg('plus', 14), 'New Category']),
+          ]),
+        ]),
+      ]);
+      wrap.appendChild(introCard);
+
+      const filterBar = Utils.el('div', { className: 'toolbar' });
+      const searchInput = Utils.el('input', {
+        type: 'search',
+        className: 'input',
+        placeholder: 'Filter categories...',
+        value: searchTerm,
+        style: 'max-width:260px;',
+        onInput: function (ev) {
+          searchTerm = ev.target.value.toLowerCase();
+          renderTable();
+        },
+      });
+
+      const scopeSelect = Utils.el('select', {
+        className: 'select',
+        style: 'max-width:180px;',
+        'aria-label': 'Filter by scope',
+        onChange: function (ev) {
+          currentScope = ev.target.value;
+          renderTable();
+        },
+      });
+      scopeSelect.appendChild(Utils.el('option', { value: 'all', text: 'All scopes' }));
+      (Store.get('categoryScopes').length ? Store.get('categoryScopes') : DEFAULT_SCOPES).forEach(function (sc) {
+        const opt = Utils.el('option', { value: sc, text: sc });
+        if (sc === currentScope) opt.selected = true;
+        scopeSelect.appendChild(opt);
+      });
+
+      const archivedLabel = Utils.el('label', {
+        style: 'display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);cursor:pointer;',
+      }, [
+        Utils.el('input', {
+          type: 'checkbox',
+          checked: showArchived,
+          onChange: function (ev) {
+            showArchived = Boolean(ev.target.checked);
+            renderTable();
+          },
+        }),
+        'Show archived',
+      ]);
+
+      filterBar.appendChild(Utils.el('div', { className: 'toolbar-group' }, [searchInput, scopeSelect]));
+      filterBar.appendChild(archivedLabel);
+      wrap.appendChild(filterBar);
+
+      listContainer = Utils.el('div');
+      wrap.appendChild(listContainer);
+      root.appendChild(wrap);
+
+      loadData(false);
+    }
+
+    function showLoading() {
+      if (!listContainer) return;
+      Utils.clearNode(listContainer);
+      listContainer.appendChild(Utils.el('div', {
+        className: 'card',
+        style: 'display:flex;align-items:center;gap:10px;color:var(--text-secondary);',
+      }, [Utils.el('span', { className: 'spinner' }), 'Loading categories from Google Sheets...']));
+    }
+
+    function loadData(forceToast) {
+      showLoading();
+      Api.call('categories.list', { include_inactive: true })
+        .then(function (data) {
+          Store.set('categories', data.items || []);
+          Store.set('categoryScopes', data.scopes || DEFAULT_SCOPES);
+          Store.set('categoryIcons', data.icons || DEFAULT_ICONS);
+          renderTable();
+          if (forceToast) Toast.success('Categories refreshed.');
+        })
+        .catch(function (err) {
+          Utils.clearNode(listContainer);
+          listContainer.appendChild(Utils.el('div', { className: 'callout warn' }, [
+            Utils.iconSvg('shield', 18),
+            Utils.el('div', {}, [
+              Utils.el('strong', { text: 'Could not load categories: ' }),
+              Utils.el('span', { text: err.message || 'Check Settings → Database Status.' }),
+            ]),
+          ]));
+        });
+    }
+
+    function renderTable() {
+      if (!listContainer) return;
+      Utils.clearNode(listContainer);
+      const items = (Store.get('categories') || []).filter(function (c) {
+        if (!showArchived && !c.is_active) return false;
+        if (currentScope !== 'all' && c.scope !== currentScope) return false;
+        if (searchTerm) {
+          const hay = (c.name + ' ' + c.scope + ' ' + c.description).toLowerCase();
+          if (hay.indexOf(searchTerm) === -1) return false;
+        }
+        return true;
+      });
+
+      const table = DataTable.render({
+        emptyIcon: 'tag',
+        emptyTitle: 'No matching categories',
+        emptyMessage: 'Create a custom category or clear your filters.',
+        rows: items,
+        columns: [
+          {
+            label: 'Category',
+            render: function (row) {
+              return Utils.el('div', { style: 'display:flex;align-items:center;gap:10px;' }, [
+                Utils.el('span', {
+                  className: 'swatch-dot',
+                  style: 'background:' + (Utils.isValidHex(row.color_hex) ? row.color_hex : '#10b981') + ';',
+                }),
+                Utils.el('span', { style: 'color:var(--text-secondary);display:inline-flex;' }, [Utils.iconSvg(row.icon, 15)]),
+                Utils.el('strong', { text: row.name }),
+                row.is_default ? Utils.el('span', { className: 'badge badge-cyan', text: 'CORE' }) : null,
+              ]);
+            },
+          },
+          {
+            label: 'Scope',
+            render: function (row) {
+              return Utils.el('span', { className: 'badge badge-blue', text: row.scope });
+            },
+          },
+          {
+            label: 'Description',
+            key: 'description',
+          },
+          {
+            label: 'Color',
+            render: function (row) {
+              return Utils.el('span', { className: 'mono', style: 'font-size:12px;color:var(--text-secondary);', text: row.color_hex });
+            },
+          },
+          {
+            label: 'Status',
+            render: function (row) {
+              return Utils.el('span', {
+                className: 'badge ' + (row.is_active ? 'badge-green' : 'badge-warn'),
+                text: row.is_active ? 'ACTIVE' : 'ARCHIVED',
+              });
+            },
+          },
+          {
+            label: 'Actions',
+            render: function (row) {
+              const group = Utils.el('div', { className: 'toolbar-group' });
+              group.appendChild(Utils.el('button', {
+                type: 'button',
+                className: 'btn btn-sm',
+                text: 'Edit',
+                onClick: function () { openEditorModal(row); },
+              }));
+              if (!row.is_default) {
+                group.appendChild(Utils.el('button', {
+                  type: 'button',
+                  className: row.is_active ? 'btn btn-danger btn-sm' : 'btn btn-sm',
+                  text: row.is_active ? 'Archive' : 'Restore',
+                  onClick: function () { toggleCategory(row); },
+                }));
+              }
+              return group;
+            },
+          },
+        ],
+      });
+
+      listContainer.appendChild(table);
+    }
+
+    function toggleCategory(row) {
+      Api.call('categories.toggleActive', { id: row.id, is_active: !row.is_active })
+        .then(function () {
+          Toast.success((row.is_active ? 'Archived ' : 'Restored ') + row.name + '.');
+          loadData(false);
+        })
+        .catch(function (err) {
+          Toast.error(err.message || 'Action failed.');
+        });
+    }
+
+    function openEditorModal(existing) {
+      const isEdit = Boolean(existing);
+      const scopes = Store.get('categoryScopes').length ? Store.get('categoryScopes') : DEFAULT_SCOPES;
+      const icons = Store.get('categoryIcons').length ? Store.get('categoryIcons') : DEFAULT_ICONS;
+
+      const nameInput = Utils.el('input', {
+        type: 'text',
+        className: 'input',
+        maxLength: '60',
+        placeholder: 'e.g., Security Labs',
+        value: isEdit ? existing.name : '',
+        required: true,
+      });
+
+      const scopeSelect = Utils.el('select', { className: 'select' });
+      scopes.forEach(function (sc) {
+        const opt = Utils.el('option', { value: sc, text: sc });
+        if ((isEdit ? existing.scope : 'global') === sc) opt.selected = true;
+        scopeSelect.appendChild(opt);
+      });
+
+      const colorHex = isEdit ? existing.color_hex : '#10b981';
+      const colorPicker = Utils.el('input', {
+        type: 'color',
+        className: 'color-input',
+        value: colorHex,
+      });
+      const colorText = Utils.el('input', {
+        type: 'text',
+        className: 'input mono',
+        maxLength: '7',
+        value: colorHex,
+      });
+      colorPicker.addEventListener('input', function () { colorText.value = colorPicker.value; });
+      colorText.addEventListener('input', function () {
+        if (Utils.isValidHex(colorText.value)) colorPicker.value = colorText.value;
+      });
+
+      const iconSelect = Utils.el('select', { className: 'select' });
+      icons.forEach(function (ic) {
+        const opt = Utils.el('option', { value: ic, text: ic });
+        if ((isEdit ? existing.icon : 'tag') === ic) opt.selected = true;
+        iconSelect.appendChild(opt);
+      });
+
+      const descInput = Utils.el('textarea', {
+        className: 'textarea',
+        maxLength: '300',
+        placeholder: 'Optional note on when to use this category.',
+      }, [isEdit ? existing.description : '']);
+
+      const form = Utils.el('form', { className: 'form-grid' }, [
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('label', { className: 'form-label', text: 'Category Name *' }),
+          nameInput,
+        ]),
+        Utils.el('div', { className: 'form-group' }, [
+          Utils.el('label', { className: 'form-label', text: 'Scope' }),
+          scopeSelect,
+        ]),
+        Utils.el('div', { className: 'form-group' }, [
+          Utils.el('label', { className: 'form-label', text: 'Icon' }),
+          iconSelect,
+        ]),
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('label', { className: 'form-label', text: 'Accent Color (#RRGGBB)' }),
+          Utils.el('div', { className: 'color-picker-row' }, [colorPicker, colorText]),
+        ]),
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('label', { className: 'form-label', text: 'Description' }),
+          descInput,
+        ]),
+      ]);
+
+      const saveBtn = Utils.el('button', {
+        type: 'button',
+        className: 'btn btn-primary',
+        text: isEdit ? 'Save Changes' : 'Create Category',
+      });
+
+      saveBtn.addEventListener('click', function () {
+        const payload = {
+          name: nameInput.value.trim(),
+          scope: scopeSelect.value,
+          color_hex: colorText.value.trim(),
+          icon: iconSelect.value,
+          description: descInput.value.trim(),
+        };
+        if (isEdit) payload.id = existing.id;
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+
+        Api.call(isEdit ? 'categories.update' : 'categories.create', payload)
+          .then(function () {
+            Modal.close();
+            Toast.success(isEdit ? 'Category updated.' : 'Category created.');
+            loadData(false);
+          })
+          .catch(function (err) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = isEdit ? 'Save Changes' : 'Create Category';
+            Toast.error(err.message || 'Could not save category.');
+          });
+      });
+
+      Modal.open({
+        title: isEdit ? 'Edit Category' : 'New Custom Category',
+        content: form,
+        actions: [
+          Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }),
+          saveBtn,
+        ],
+      });
+    }
+
+    return { render: render };
+  })();
+</script>

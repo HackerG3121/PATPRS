@@ -1,0 +1,70 @@
+<script>
+  /**
+   * PATPRS 2.0 — Honest Phase Placeholder View
+   *
+   * Never displays fake/sample activity numbers. Clearly tells the user which
+   * build phase delivers this module and links straight to live Phase 1 modules.
+   */
+  window.PlaceholderView = (function () {
+    const DETAILS = {
+      dashboard: 'Aggregates real KPIs, today focus time, active timer status, and 7-day Chart.js trends once core tracking modules are built.',
+      activities: 'Full activity log with manual entry, category/project tags, duration tracking, focus levels, and future Windows/Android compatibility.',
+      'time-tracker': 'Server-persisted live stopwatch & Pomodoro timer that survives page refreshes and auto-logs linked activities.',
+      tasks: 'List & Kanban task manager with priorities, due dates, estimates vs actual time, and one-click timer start.',
+      projects: 'Project portfolio with manual or task-derived progress %, tech stacks, and optional GitHub repo linkage.',
+      goals: 'Multi-horizon goals with measurable targets, check-in history, and status tracking.',
+      learning: 'Track courses, books, tutorials, documentation, unit completion, and takeaway notes.',
+      skills: 'Skill matrix with current vs target proficiency gaps, practice hours, and Chart.js visualizations.',
+      knowledge: 'Personal Knowledge Base with safe Markdown preview, code snippets, tags, and pinning.',
+      achievements: 'Chronological milestone timeline linked to completed projects, goals, and certifications.',
+      analytics: 'Cross-module Chart.js analytics: category breakdown, daily focus trends, completion rate, and real streaks.',
+      reports: 'Weekly report preview, rule-based improvement suggestions, inline GAS PNG charts, and the single Monday 8:00 AM IST trigger.',
+      integrations: 'Modules #13 & #14: On-demand, read-only Google Calendar/Tasks sync and GitHub REST API sync (tokens stored in UserProperties only).',
+      backup: 'Modules #15 & #16: Google Drive JSON backups (drive.file scope), safe diff-preview restore, and validated CSV/JSON import/export.',
+      search: 'Global Search overlay (Ctrl+K) and results page across every PATPRS 2.0 module.',
+    };
+
+    function render(root, route) {
+      const wrap = Utils.el('div', { className: 'stack' });
+
+      wrap.appendChild(Utils.el('div', { className: 'callout info' }, [
+        Utils.iconSvg('shield', 18),
+        Utils.el('div', {}, [
+          Utils.el('strong', { text: 'Phase 5 Active — Zero Invented Data Policy: ' }),
+          Utils.el('span', {
+            text: 'No demo or fake metrics are shown here. This module will be implemented cleanly in Phase ' + route.phase + '.',
+          }),
+        ]),
+      ]));
+
+      wrap.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg(route.icon, 22)]),
+          Utils.el('h3', { text: route.title + ' — Scheduled for Phase ' + route.phase }),
+          Utils.el('p', { text: DETAILS[route.id] || 'Scheduled for an upcoming incremental phase.' }),
+          Utils.el('div', { className: 'toolbar-group', style: 'justify-content:center;' }, [
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-primary',
+              onClick: function () { AppRouter.navigate('dashboard'); },
+            }, [Utils.iconSvg('dashboard', 14), 'Open Dashboard']),
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn',
+              onClick: function () { AppRouter.navigate('time-tracker'); },
+            }, [Utils.iconSvg('clock', 14), 'Open Time Tracker']),
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn',
+              onClick: function () { AppRouter.navigate('tasks'); },
+            }, [Utils.iconSvg('check', 14), 'Open Task Manager']),
+          ]),
+        ]),
+      ]));
+
+      root.appendChild(wrap);
+    }
+
+    return { render: render };
+  })();
+</script>

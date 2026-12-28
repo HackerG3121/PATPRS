@@ -1,0 +1,12 @@
+# Only deploy files inside src/ (when using clasp with rootDir: "src")
+# Ignore local tooling, docs, and backups if ever run from repo root
+**/.git/**
+**/.gitignore
+**/*.md
+**/*.log
+**/backups/**
+**/exports/**
+**/node_modules/**
+**/dev/**
+.clasprc.json
+.clasp.json

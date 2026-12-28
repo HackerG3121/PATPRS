@@ -1,0 +1,432 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 2: Interactive Mobile-First Activity Manager
+   */
+  window.ActivitiesView = (function () {
+    const TYPES = ['coding', 'study', 'work', 'meeting', 'planning', 'review', 'health', 'personal', 'other'];
+    const FOCUS = ['deep', 'moderate', 'shallow'];
+    const DURATION_PRESETS = [15, 30, 45, 60, 90];
+
+    let activeRange = 'all';
+    let activeType = 'all';
+    let searchTerm = '';
+    let showArchived = false;
+    let summaryEl = null;
+    let listEl = null;
+    let currentSummary = null;
+
+    function ensureCategoriesLoaded() {
+      if ((Store.get('categories') || []).length > 0) return Promise.resolve();
+      return Api.call('categories.list', { include_inactive: true })
+        .then(function (d) { Store.set('categories', d.items || []); })
+        .catch(function () {});
+    }
+
+    function getCategoryMap() {
+      const map = {};
+      (Store.get('categories') || []).forEach(function (c) { map[c.id] = c; });
+      return map;
+    }
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+
+      summaryEl = Utils.el('div', { className: 'kpi-strip' });
+      wrap.appendChild(summaryEl);
+
+      // Interactive control bar
+      const ctrlCard = Utils.el('div', { className: 'card', style: 'padding:14px 16px;' });
+      const topRow = Utils.el('div', { className: 'toolbar', style: 'margin-bottom:10px;' });
+
+      const rangeSeg = Utils.el('div', { className: 'segmented', role: 'group', 'aria-label': 'Date range' });
+      [
+        { id: 'today', label: 'Today' },
+        { id: '7d', label: '7D' },
+        { id: '30d', label: '30D' },
+        { id: 'all', label: 'All' },
+      ].forEach(function (r) {
+        rangeSeg.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'seg-btn' + (activeRange === r.id ? ' active' : ''),
+          text: r.label,
+          onClick: function () {
+            activeRange = r.id;
+            rangeSeg.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
+            this.classList.add('active');
+            loadData(false);
+          },
+        }));
+      });
+
+      topRow.appendChild(rangeSeg);
+      topRow.appendChild(Utils.el('div', { className: 'toolbar-group' }, [
+        Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          onClick: function () { loadData(true); },
+        }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+        Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-sm',
+          onClick: function () { openEditorModal(null); },
+        }, [Utils.iconSvg('plus', 14), 'Log Activity']),
+      ]));
+      ctrlCard.appendChild(topRow);
+
+      // Search + Archived toggle
+      const searchRow = Utils.el('div', { className: 'toolbar', style: 'margin-bottom:10px;' });
+      const searchInput = Utils.el('input', {
+        type: 'search',
+        className: 'input',
+        placeholder: 'Search titles, notes, #tags...',
+        value: searchTerm,
+        style: 'flex:1;min-width:180px;',
+        onInput: function (ev) {
+          searchTerm = ev.target.value;
+          renderList();
+        },
+      });
+      const archivedToggle = Utils.el('label', {
+        style: 'display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);cursor:pointer;white-space:nowrap;',
+      }, [
+        Utils.el('input', {
+          type: 'checkbox',
+          checked: showArchived,
+          onChange: function (ev) {
+            showArchived = Boolean(ev.target.checked);
+            loadData(false);
+          },
+        }),
+        'Archived',
+      ]);
+      searchRow.appendChild(searchInput);
+      searchRow.appendChild(archivedToggle);
+      ctrlCard.appendChild(searchRow);
+
+      // Horizontal swipeable type filter chips (mobile-friendly!)
+      const chipRow = Utils.el('div', { className: 'chip-row scroll-x' });
+      ['all'].concat(TYPES).forEach(function (t) {
+        chipRow.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'chip cyan' + (activeType === t ? ' active' : ''),
+          text: t === 'all' ? 'All types' : t,
+          onClick: function () {
+            activeType = t;
+            chipRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+            this.classList.add('active');
+            loadData(false);
+          },
+        }));
+      });
+      ctrlCard.appendChild(chipRow);
+      wrap.appendChild(ctrlCard);
+
+      listEl = Utils.el('div', { className: 'item-list' });
+      wrap.appendChild(listEl);
+      root.appendChild(wrap);
+
+      ensureCategoriesLoaded().then(function () { loadData(false); });
+    }
+
+    function renderSummary(sum) {
+      if (!summaryEl) return;
+      Utils.clearNode(summaryEl);
+      const s = sum || { today_minutes: 0, total_minutes: 0, deep_minutes: 0, active_count: 0, avg_rating: null };
+      const tiles = [
+        { label: 'Today', val: Utils.formatMinutes(s.today_minutes), cls: 'green' },
+        { label: 'Logged (Filter)', val: Utils.formatMinutes(s.total_minutes), cls: 'cyan' },
+        { label: 'Deep Focus', val: Utils.formatMinutes(s.deep_minutes), cls: 'blue' },
+        { label: 'Avg Rating', val: s.avg_rating !== null ? s.avg_rating + '/5' : '—', cls: 'warn' },
+      ];
+      tiles.forEach(function (t) {
+        summaryEl.appendChild(Utils.el('div', { className: 'kpi-tile ' + t.cls }, [
+          Utils.el('div', { className: 'stat-label', text: t.label }),
+          Utils.el('div', { className: 'stat-value', text: t.val }),
+        ]));
+      });
+    }
+
+    function loadData(showToast) {
+      if (listEl) {
+        Utils.clearNode(listEl);
+        listEl.appendChild(Utils.el('div', {
+          className: 'card',
+          style: 'display:flex;align-items:center;gap:10px;color:var(--text-secondary);',
+        }, [Utils.el('span', { className: 'spinner' }), 'Loading activities...']));
+      }
+
+      Api.call('activities.list', {
+        range: activeRange,
+        activity_type: activeType,
+        include_archived: showArchived,
+      })
+        .then(function (data) {
+          Store.set('activities', data.items || []);
+          currentSummary = data.summary;
+          renderSummary(currentSummary);
+          renderList();
+          if (showToast) Toast.success('Activities updated.');
+        })
+        .catch(function (err) {
+          if (!listEl) return;
+          Utils.clearNode(listEl);
+          listEl.appendChild(Utils.el('div', { className: 'callout warn' }, [
+            Utils.el('span', { text: err.message || 'Could not load activities.' }),
+          ]));
+        });
+    }
+
+    function renderList() {
+      if (!listEl) return;
+      Utils.clearNode(listEl);
+      const q = searchTerm.trim().toLowerCase();
+      const catMap = getCategoryMap();
+      const items = (Store.get('activities') || []).filter(function (a) {
+        if (!q) return true;
+        const hay = (a.title + ' ' + a.description + ' ' + a.tags + ' ' + a.activity_type).toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+
+      if (items.length === 0) {
+        listEl.appendChild(Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('activity', 22)]),
+          Utils.el('h3', { text: 'No activities logged yet' }),
+          Utils.el('p', { text: 'Tap "Log Activity" or use the green + button anytime to record what you worked on. Zero fake demo data is shown.' }),
+          Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-primary',
+            onClick: function () { openEditorModal(null); },
+          }, [Utils.iconSvg('plus', 14), 'Log First Activity']),
+        ]));
+        return;
+      }
+
+      items.forEach(function (a) {
+        const cat = catMap[a.category_id];
+        const meta = Utils.el('div', { className: 'item-card-meta' }, [
+          Utils.el('span', { className: 'badge badge-cyan', text: a.activity_type }),
+          Utils.el('span', { className: 'badge badge-green mono', text: Utils.formatMinutes(a.duration_minutes) }),
+          a.focus_level ? Utils.el('span', { className: 'badge badge-blue', text: a.focus_level }) : null,
+          a.productivity_rating ? Utils.el('span', { className: 'badge badge-warn mono', text: a.productivity_rating + '/5' }) : null,
+          cat ? Utils.el('span', { className: 'badge' }, [
+            Utils.el('span', { className: 'swatch-dot', style: 'background:' + (Utils.isValidHex(cat.color_hex) ? cat.color_hex : '#10b981') + ';' }),
+            cat.name,
+          ]) : null,
+          a.source && a.source !== 'manual' ? Utils.el('span', { className: 'badge', text: a.source }) : null,
+          a.is_archived ? Utils.el('span', { className: 'badge badge-warn', text: 'ARCHIVED' }) : null,
+        ]);
+
+        const card = Utils.el('article', { className: 'item-card' + (a.is_archived ? ' done' : '') }, [
+          Utils.el('div', { className: 'item-card-top' }, [
+            Utils.el('div', { style: 'min-width:0;' }, [
+              Utils.el('h3', { className: 'item-card-title', text: a.title }),
+              Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);margin-top:2px;', text: Utils.formatShortTs(a.start_time) }),
+            ]),
+            Utils.el('span', { className: 'mono', style: 'font-size:15px;font-weight:700;color:var(--accent-green);flex-shrink:0;', text: Utils.formatMinutes(a.duration_minutes) }),
+          ]),
+          a.description ? Utils.el('p', { className: 'item-card-desc', text: a.description }) : null,
+          meta,
+          a.tags ? Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: a.tags.split(',').map(function (t) { return '#' + t; }).join(' ') }) : null,
+          Utils.el('div', { className: 'item-card-actions' }, [
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              onClick: function () { openEditorModal(a); },
+            }, [Utils.iconSvg('edit', 13), 'Edit']),
+            Utils.el('button', {
+              type: 'button',
+              className: 'btn btn-sm' + (a.is_archived ? '' : ' btn-danger'),
+              onClick: function () {
+                Api.call('activities.toggleArchive', { id: a.id, is_archived: !a.is_archived })
+                  .then(function () {
+                    Toast.success(a.is_archived ? 'Activity restored.' : 'Activity archived.');
+                    loadData(false);
+                  })
+                  .catch(function (err) { Toast.error(err.message); });
+              },
+            }, [a.is_archived ? 'Restore' : 'Archive']),
+          ]),
+        ]);
+        listEl.appendChild(card);
+      });
+    }
+
+    function openEditorModal(existing) {
+      ensureCategoriesLoaded().then(function () {
+        const isEdit = Boolean(existing);
+        let selectedType = isEdit ? existing.activity_type : 'coding';
+        let selectedFocus = isEdit ? existing.focus_level : 'deep';
+        let selectedRating = isEdit && existing.productivity_rating ? existing.productivity_rating : 4;
+
+        const titleInput = Utils.el('input', {
+          type: 'text',
+          className: 'input',
+          placeholder: 'e.g., Built PATPRS mobile bottom nav',
+          maxLength: '200',
+          value: isEdit ? existing.title : '',
+          required: true,
+        });
+
+        // One-tap Activity Type chips
+        const typeRow = Utils.el('div', { className: 'chip-row' });
+        TYPES.forEach(function (t) {
+          typeRow.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'chip' + (selectedType === t ? ' active' : ''),
+            text: t,
+            onClick: function () {
+              selectedType = t;
+              typeRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+              this.classList.add('active');
+            },
+          }));
+        });
+
+        const durInput = Utils.el('input', {
+          type: 'number',
+          className: 'input mono',
+          min: '0',
+          max: '1440',
+          value: isEdit ? String(existing.duration_minutes) : '30',
+        });
+
+        // Duration preset pills
+        const durRow = Utils.el('div', { className: 'chip-row' });
+        DURATION_PRESETS.forEach(function (m) {
+          durRow.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'chip cyan',
+            text: m + 'm',
+            onClick: function () { durInput.value = String(m); },
+          }));
+        });
+
+        const startInput = Utils.el('input', {
+          type: 'datetime-local',
+          className: 'input mono',
+          value: isEdit ? Utils.isoToDateTimeLocal(existing.start_time) : Utils.nowDateTimeLocalValue(),
+        });
+
+        const catSelect = Utils.el('select', { className: 'select' }, [
+          Utils.el('option', { value: '', text: 'No category' }),
+        ]);
+        (Store.get('categories') || []).filter(function (c) { return c.is_active; }).forEach(function (c) {
+          const opt = Utils.el('option', { value: c.id, text: c.name });
+          if (isEdit && existing.category_id === c.id) opt.selected = true;
+          catSelect.appendChild(opt);
+        });
+
+        // Focus level pills
+        const focusRow = Utils.el('div', { className: 'chip-row' });
+        FOCUS.forEach(function (f) {
+          focusRow.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'chip blue' + (selectedFocus === f ? ' active' : ''),
+            text: f,
+            onClick: function () {
+              selectedFocus = selectedFocus === f ? '' : f;
+              focusRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+              if (selectedFocus) this.classList.add('active');
+            },
+          }));
+        });
+
+        // 1-5 Productivity rating buttons
+        const ratingRow = Utils.el('div', { className: 'rating-group' });
+        [1, 2, 3, 4, 5].forEach(function (n) {
+          ratingRow.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'rating-btn' + (selectedRating === n ? ' active' : ''),
+            text: String(n),
+            onClick: function () {
+              selectedRating = n;
+              ratingRow.querySelectorAll('.rating-btn').forEach(function (b) { b.classList.remove('active'); });
+              this.classList.add('active');
+            },
+          }));
+        });
+
+        const tagsInput = Utils.el('input', {
+          type: 'text',
+          className: 'input',
+          placeholder: 'comma, separated, tags',
+          value: isEdit ? existing.tags : '',
+        });
+
+        const descInput = Utils.el('textarea', {
+          className: 'textarea',
+          maxLength: '2000',
+          placeholder: 'Optional notes or outcome summary...',
+        }, [isEdit ? existing.description : '']);
+
+        const form = Utils.el('form', { className: 'form-grid' }, [
+          Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'What did you do? *' }), titleInput]),
+          Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Activity Type' }), typeRow]),
+          Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Duration (minutes)' }), durInput]),
+          Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Category' }), catSelect]),
+          Utils.el('div', { className: 'form-group full' }, [durRow]),
+          Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Start Time (IST)' }), startInput]),
+          Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Focus Level' }), focusRow]),
+          Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Productivity (1–5)' }), ratingRow]),
+          Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Tags' }), tagsInput]),
+          Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Notes' }), descInput]),
+        ]);
+
+        const saveBtn = Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-primary',
+          text: isEdit ? 'Save Changes' : 'Save Activity',
+        });
+
+        saveBtn.addEventListener('click', function () {
+          const payload = {
+            title: titleInput.value.trim(),
+            activity_type: selectedType,
+            duration_minutes: durInput.value,
+            category_id: catSelect.value,
+            start_time: startInput.value,
+            focus_level: selectedFocus,
+            productivity_rating: selectedRating,
+            tags: tagsInput.value.trim(),
+            description: descInput.value.trim(),
+          };
+          if (isEdit) payload.id = existing.id;
+
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Saving...';
+
+          Api.call(isEdit ? 'activities.update' : 'activities.create', payload)
+            .then(function () {
+              Modal.close();
+              Toast.success(isEdit ? 'Activity updated.' : 'Activity logged!');
+              if (Store.get('activeRoute') === 'activities') {
+                loadData(false);
+              } else {
+                AppRouter.navigate('activities');
+              }
+            })
+            .catch(function (err) {
+              saveBtn.disabled = false;
+              saveBtn.textContent = isEdit ? 'Save Changes' : 'Save Activity';
+              Toast.error(err.message || 'Could not save activity.');
+            });
+        });
+
+        Modal.open({
+          title: isEdit ? 'Edit Activity' : 'Quick Log Activity',
+          content: form,
+          actions: [
+            Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }),
+            saveBtn,
+          ],
+        });
+        window.setTimeout(function () { titleInput.focus(); }, 60);
+      });
+    }
+
+    return {
+      render: render,
+      openQuickLog: function () { openEditorModal(null); },
+    };
+  })();
+</script>

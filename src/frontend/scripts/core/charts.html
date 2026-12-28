@@ -1,0 +1,250 @@
+<script>
+  /**
+   * PATPRS 2.0 — Chart.js Dark Theme Presets + Offline SVG Fallback
+   *
+   * Uses Chart.js (v4.4.7 pinned CDN) when available, and gracefully falls back
+   * to crisp inline SVG bars if blocked/offline so charts never break the UI.
+   */
+  window.ChartsHelper = (function () {
+    const PALETTE = ['#10b981', '#06b6d4', '#3b82f6', '#22c55e', '#22d3ee', '#60a5fa', '#f59e0b', '#8b5cf6'];
+    const instances = [];
+
+    function destroyAll() {
+      while (instances.length) {
+        const ch = instances.pop();
+        try { ch.destroy(); } catch (_err) { /* ignore */ }
+      }
+    }
+
+    function hasChartJs() {
+      return typeof window.Chart === 'function';
+    }
+
+    function renderEmpty(container, message) {
+      Utils.clearNode(container);
+      container.appendChild(Utils.el('div', {
+        style: 'display:flex;align-items:center;justify-content:center;min-height:190px;color:var(--text-muted);font-size:13px;text-align:center;padding:16px;border:1px dashed var(--border-subtle);border-radius:var(--radius-sm);',
+        text: message || 'No data recorded for this period yet.',
+      }));
+    }
+
+    function renderSvgBarFallback(container, labels, values, color) {
+      Utils.clearNode(container);
+      const maxVal = Math.max.apply(null, values.concat([1]));
+      const row = Utils.el('div', {
+        style: 'display:flex;align-items:flex-end;gap:6px;height:180px;padding:12px 4px 4px;',
+      });
+      labels.forEach(function (lbl, idx) {
+        const pct = Math.round((values[idx] / maxVal) * 100);
+        row.appendChild(Utils.el('div', {
+          style: 'flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;',
+          title: lbl + ': ' + values[idx] + 'm',
+        }, [
+          Utils.el('div', {
+            style: 'width:100%;max-width:34px;border-radius:4px 4px 0 0;background:' + (color || '#10b981') + ';height:' + Math.max(values[idx] > 0 ? 4 : 1, pct) + '%;opacity:' + (values[idx] > 0 ? '0.95' : '0.2') + ';',
+          }),
+          Utils.el('span', {
+            className: 'mono',
+            style: 'font-size:9px;color:var(--text-muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;',
+            text: lbl,
+          }),
+        ]));
+      });
+      container.appendChild(row);
+    }
+
+    function baseTooltip() {
+      return {
+        backgroundColor: '#161f2c',
+        borderColor: '#2c3f55',
+        borderWidth: 1,
+        titleColor: '#e2e8f0',
+        bodyColor: '#94a3b8',
+        padding: 10,
+      };
+    }
+
+    function barChart(container, series, options) {
+      const opts = options || {};
+      const values = series.map(function (s) { return Number(s.minutes) || 0; });
+      const labels = series.map(function (s) { return String(s.label || ''); });
+      const total = values.reduce(function (a, b) { return a + b; }, 0);
+      if (total === 0) {
+        renderEmpty(container, opts.emptyText || 'No logged minutes yet.');
+        return;
+      }
+
+      if (!hasChartJs()) {
+        renderSvgBarFallback(container, labels, values, opts.color || '#10b981');
+        return;
+      }
+
+      Utils.clearNode(container);
+      const canvas = Utils.el('canvas');
+      container.appendChild(canvas);
+      const ch = new window.Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: opts.datasetLabel || 'Minutes',
+            data: values,
+            backgroundColor: opts.color || 'rgba(16, 185, 129, 0.78)',
+            borderColor: opts.borderColor || '#10b981',
+            borderWidth: 1,
+            borderRadius: 5,
+            maxBarThickness: 38,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: opts.horizontal ? 'y' : 'x',
+          plugins: {
+            legend: { display: false },
+            tooltip: baseTooltip(),
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(31,45,61,0.55)' },
+              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(31,45,61,0.55)' },
+              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+            },
+          },
+        },
+      });
+      instances.push(ch);
+    }
+
+    function lineChart(container, series, options) {
+      const opts = options || {};
+      const values = series.map(function (s) { return Number(s.minutes) || 0; });
+      const labels = series.map(function (s) { return String(s.label || ''); });
+      const total = values.reduce(function (a, b) { return a + b; }, 0);
+      if (total === 0) {
+        renderEmpty(container, opts.emptyText || 'No trend data recorded yet.');
+        return;
+      }
+
+      if (!hasChartJs()) {
+        renderSvgBarFallback(container, labels, values, '#06b6d4');
+        return;
+      }
+
+      Utils.clearNode(container);
+      const canvas = Utils.el('canvas');
+      container.appendChild(canvas);
+      const ch = new window.Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Minutes',
+            data: values,
+            borderColor: '#22d3ee',
+            backgroundColor: 'rgba(6, 182, 212, 0.14)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: series.length > 35 ? 0 : 3,
+            pointHoverRadius: 5,
+            borderWidth: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: baseTooltip(),
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#94a3b8',
+                maxTicksLimit: 10,
+                font: { family: 'JetBrains Mono, monospace', size: 10 },
+              },
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(31,45,61,0.55)' },
+              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono, monospace', size: 10 } },
+            },
+          },
+        },
+      });
+      instances.push(ch);
+    }
+
+    function doughnutChart(container, items, options) {
+      const opts = options || {};
+      const nonZero = (items || []).filter(function (i) { return (Number(i.minutes) || 0) > 0; });
+      if (nonZero.length === 0) {
+        renderEmpty(container, opts.emptyText || 'No distribution data yet.');
+        return;
+      }
+
+      if (!hasChartJs()) {
+        // Simple labeled progress bars fallback
+        Utils.clearNode(container);
+        const total = nonZero.reduce(function (a, b) { return a + Number(b.minutes); }, 0);
+        const stack = Utils.el('div', { className: 'stack', style: 'gap:8px;padding:8px 0;' });
+        nonZero.forEach(function (it, idx) {
+          const pct = Math.round((it.minutes / total) * 100);
+          stack.appendChild(Utils.el('div', {}, [
+            Utils.el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;' }, [
+              Utils.el('span', { text: it.label }),
+              Utils.el('span', { className: 'mono', text: Utils.formatMinutes(it.minutes) + ' (' + pct + '%)' }),
+            ]),
+            Utils.el('div', { className: 'progress-track' }, [
+              Utils.el('div', { style: 'height:100%;border-radius:999px;width:' + pct + '%;background:' + (it.color || PALETTE[idx % PALETTE.length]) + ';' }),
+            ]),
+          ]));
+        });
+        container.appendChild(stack);
+        return;
+      }
+
+      Utils.clearNode(container);
+      const canvas = Utils.el('canvas');
+      container.appendChild(canvas);
+      const ch = new window.Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: nonZero.map(function (i) { return i.label; }),
+          datasets: [{
+            data: nonZero.map(function (i) { return i.minutes; }),
+            backgroundColor: nonZero.map(function (i, idx) { return i.color || PALETTE[idx % PALETTE.length]; }),
+            borderColor: '#10161f',
+            borderWidth: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#94a3b8', font: { family: 'Inter, sans-serif', size: 11 }, boxWidth: 10 },
+            },
+            tooltip: baseTooltip(),
+          },
+        },
+      });
+      instances.push(ch);
+    }
+
+    return {
+      destroyAll: destroyAll,
+      barChart: barChart,
+      lineChart: lineChart,
+      doughnutChart: doughnutChart,
+    };
+  })();
+</script>

@@ -1,0 +1,153 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 10: Achievement Timeline View
+   */
+  window.AchievementsView = (function () {
+    const TYPES = ['milestone', 'project_launch', 'goal_hit', 'certification', 'streak', 'learning', 'custom'];
+    let typeFilter = 'all';
+    let timelineWrap = null;
+
+    function render(root) {
+      const wrap = Utils.el('div', { className: 'stack' });
+      const ctrl = Utils.el('div', { className: 'card', style: 'padding:14px 16px;' });
+      ctrl.appendChild(Utils.el('div', { className: 'toolbar', style: 'margin-bottom:10px;' }, [
+        Utils.el('div', {}, [
+          Utils.el('h2', { className: 'card-title', text: 'Achievement Timeline' }),
+          Utils.el('p', { className: 'card-subtitle', text: 'Record real milestones, launches, certifications, and breakthroughs.' }),
+        ]),
+        Utils.el('div', { className: 'toolbar-group' }, [
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { loadData(true); } }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: function () { openModal(null); } }, [Utils.iconSvg('plus', 14), 'Log Milestone']),
+        ]),
+      ]));
+
+      const chipRow = Utils.el('div', { className: 'chip-row scroll-x' });
+      ['all'].concat(TYPES).forEach(function (t) {
+        chipRow.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'chip' + (typeFilter === t ? ' active' : ''),
+          text: t === 'all' ? 'All' : t.replace('_', ' '),
+          onClick: function () {
+            typeFilter = t;
+            chipRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+            this.classList.add('active');
+            loadData(false);
+          },
+        }));
+      });
+      ctrl.appendChild(chipRow);
+      wrap.appendChild(ctrl);
+
+      timelineWrap = Utils.el('div', { className: 'stack' });
+      wrap.appendChild(timelineWrap);
+      root.appendChild(wrap);
+      loadData(false);
+    }
+
+    function loadData(showToast) {
+      Utils.clearNode(timelineWrap);
+      timelineWrap.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Loading timeline...']));
+
+      Api.call('achievements.list', { achievement_type: typeFilter })
+        .then(function (data) {
+          drawTimeline(data.items || []);
+          if (showToast) Toast.success('Timeline refreshed.');
+        })
+        .catch(function (err) {
+          Utils.clearNode(timelineWrap);
+          timelineWrap.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function drawTimeline(items) {
+      Utils.clearNode(timelineWrap);
+      if (items.length === 0) {
+        timelineWrap.appendChild(Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('award', 22)]),
+          Utils.el('h3', { text: 'No achievements recorded yet' }),
+          Utils.el('p', { text: 'Celebrate real wins as they happen — shipped projects, hit goals, streaks, and certifications.' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-primary', onClick: function () { openModal(null); } }, [Utils.iconSvg('plus', 14), 'Log First Achievement']),
+        ]));
+        return;
+      }
+
+      const tl = Utils.el('div', { className: 'timeline' });
+      let lastMonth = '';
+      items.forEach(function (a) {
+        const monthKey = String(a.achieved_at || '').slice(0, 7) || 'Undated';
+        if (monthKey !== lastMonth) {
+          lastMonth = monthKey;
+          tl.appendChild(Utils.el('div', { className: 'timeline-month', text: monthKey }));
+        }
+        tl.appendChild(Utils.el('div', { className: 'timeline-item' }, [
+          Utils.el('span', { className: 'timeline-node', 'aria-hidden': 'true' }),
+          Utils.el('article', { className: 'item-card' }, [
+            Utils.el('div', { className: 'item-card-top' }, [
+              Utils.el('div', {}, [
+                Utils.el('h3', { className: 'item-card-title', text: a.title }),
+                Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--accent-green);margin-top:2px;', text: a.achieved_at }),
+              ]),
+              Utils.el('span', { className: 'badge badge-cyan', text: a.achievement_type.replace('_', ' ').toUpperCase() }),
+            ]),
+            a.description ? Utils.el('p', { className: 'item-card-desc', text: a.description }) : null,
+            Utils.el('div', { className: 'item-card-actions' }, [
+              Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: function () { openModal(a); } }, [Utils.iconSvg('edit', 12), 'Edit']),
+              a.evidence_url ? Utils.el('a', { href: a.evidence_url, target: '_blank', rel: 'noopener noreferrer', className: 'btn btn-sm', style: 'text-decoration:none;', text: 'Evidence' }) : null,
+            ]),
+          ]),
+        ]));
+      });
+      timelineWrap.appendChild(tl);
+    }
+
+    function openModal(existing) {
+      const isEdit = Boolean(existing);
+      const titleInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., Completed PATPRS Phase 4', value: isEdit ? existing.title : '' });
+      const typeSel = Utils.el('select', { className: 'select' }, TYPES.map(function (t) {
+        return Utils.el('option', { value: t, text: t.replace('_', ' '), selected: (isEdit ? existing.achievement_type : 'milestone') === t });
+      }));
+      const dateInput = Utils.el('input', { type: 'date', className: 'input mono', value: isEdit ? existing.achieved_at : Utils.todayYmd() });
+      const urlInput = Utils.el('input', { type: 'url', className: 'input', placeholder: 'https://...', value: isEdit ? existing.evidence_url : '' });
+      const descInput = Utils.el('textarea', { className: 'textarea', placeholder: 'Impact or lesson learned...' }, [isEdit ? existing.description : '']);
+
+      const form = Utils.el('form', { className: 'form-grid' }, [
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Milestone Title *' }), titleInput]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Type' }), typeSel]),
+        Utils.el('div', { className: 'form-group' }, [Utils.el('label', { className: 'form-label', text: 'Date' }), dateInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Evidence URL (Certificate / PR / Release)' }), urlInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Details' }), descInput]),
+      ]);
+
+      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: isEdit ? 'Save Changes' : 'Log Milestone' });
+      saveBtn.addEventListener('click', function () {
+        const payload = {
+          title: titleInput.value.trim(),
+          achievement_type: typeSel.value,
+          achieved_at: dateInput.value,
+          evidence_url: urlInput.value.trim(),
+          description: descInput.value.trim(),
+        };
+        if (isEdit) payload.id = existing.id;
+        saveBtn.disabled = true;
+        Api.call(isEdit ? 'achievements.update' : 'achievements.create', payload)
+          .then(function () { Modal.close(); Toast.success(isEdit ? 'Updated.' : 'Milestone recorded!'); loadData(false); })
+          .catch(function (err) { saveBtn.disabled = false; Toast.error(err.message); });
+      });
+
+      const actions = [Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }), saveBtn];
+      if (isEdit) {
+        actions.unshift(Utils.el('button', {
+          type: 'button', className: 'btn btn-danger', text: 'Archive',
+          onClick: function () {
+            Api.call('achievements.toggleArchive', { id: existing.id, is_archived: true })
+              .then(function () { Modal.close(); Toast.success('Archived.'); loadData(false); })
+              .catch(function (err) { Toast.error(err.message); });
+          },
+        }));
+      }
+      Modal.open({ title: isEdit ? 'Edit Achievement' : 'Log Achievement', content: form, actions: actions });
+    }
+
+    return { render: render };
+  })();
+</script>

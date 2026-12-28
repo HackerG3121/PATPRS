@@ -1,0 +1,132 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 11: Analytics View (Chart.js + Offline SVG Fallback)
+   */
+  window.AnalyticsView = (function () {
+    let activeDays = 30;
+    let bodyEl = null;
+
+    function render(root) {
+      ChartsHelper.destroyAll();
+      Utils.clearNode(root);
+      const wrap = Utils.el('div', { className: 'stack' });
+
+      const seg = Utils.el('div', { className: 'segmented' });
+      [7, 30, 90].forEach(function (days) {
+        seg.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'seg-btn' + (activeDays === days ? ' active' : ''),
+          text: days + 'D',
+          onClick: function () {
+            activeDays = days;
+            seg.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
+            this.classList.add('active');
+            loadData();
+          },
+        }));
+      });
+
+      wrap.appendChild(Utils.el('div', { className: 'card', style: 'padding:14px 16px;' }, [
+        Utils.el('div', { className: 'toolbar', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h2', { className: 'card-title', text: 'Personal Analytics' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'All metrics calculated strictly from real logged rows.' }),
+          ]),
+          Utils.el('div', { className: 'toolbar-group' }, [
+            seg,
+            Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: loadData }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+          ]),
+        ]),
+      ]));
+
+      bodyEl = Utils.el('div', { className: 'stack' });
+      wrap.appendChild(bodyEl);
+      root.appendChild(wrap);
+      loadData();
+    }
+
+    function loadData() {
+      ChartsHelper.destroyAll();
+      Utils.clearNode(bodyEl);
+      bodyEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Computing analytics...']));
+
+      Api.call('analytics.getReport', { days: activeDays })
+        .then(function (d) {
+          if (Store.get('activeRoute') !== 'analytics') return;
+          draw(d);
+        })
+        .catch(function (err) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function draw(d) {
+      Utils.clearNode(bodyEl);
+
+      // KPI Strip
+      bodyEl.appendChild(Utils.el('div', { className: 'kpi-strip' }, [
+        Utils.el('div', { className: 'kpi-tile green' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Total (' + d.days + 'd)' }),
+          Utils.el('div', { className: 'stat-value', text: Utils.formatMinutes(d.total_minutes) }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: d.active_days + '/' + d.days + ' active days' }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile cyan' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Daily Average' }),
+          Utils.el('div', { className: 'stat-value', text: Utils.formatMinutes(d.daily_avg_minutes) }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: 'Avg rating: ' + (d.avg_rating !== null ? d.avg_rating + '/5' : '—') }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile blue' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Task Completion' }),
+          Utils.el('div', { className: 'stat-value', text: d.task_completion_pct + '%' }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: d.tasks_done + '/' + d.tasks_total + ' done' }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile warn' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Streak (Now/Best)' }),
+          Utils.el('div', { className: 'stat-value', text: d.streaks.current + 'd / ' + d.streaks.longest + 'd' }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: d.period_start + ' → ' + d.period_end }),
+        ]),
+      ]));
+
+      // Charts Row 1
+      const trendWrap = Utils.el('div', { className: 'chart-canvas-wrap' });
+      const catWrap = Utils.el('div', { className: 'chart-canvas-wrap' });
+      const row1 = Utils.el('div', { className: 'grid-2' }, [
+        Utils.el('div', { className: 'card chart-card' }, [
+          Utils.el('div', { className: 'card-header' }, [Utils.el('h3', { className: 'card-title', text: 'Daily Focus Trend' })]),
+          trendWrap,
+        ]),
+        Utils.el('div', { className: 'card chart-card' }, [
+          Utils.el('div', { className: 'card-header' }, [Utils.el('h3', { className: 'card-title', text: 'Time by Category' })]),
+          catWrap,
+        ]),
+      ]);
+      bodyEl.appendChild(row1);
+
+      // Charts Row 2
+      const typeWrap = Utils.el('div', { className: 'chart-canvas-wrap' });
+      const focusWrap = Utils.el('div', { className: 'chart-canvas-wrap' });
+      const row2 = Utils.el('div', { className: 'grid-2' }, [
+        Utils.el('div', { className: 'card chart-card' }, [
+          Utils.el('div', { className: 'card-header' }, [Utils.el('h3', { className: 'card-title', text: 'Activity Type Breakdown' })]),
+          typeWrap,
+        ]),
+        Utils.el('div', { className: 'card chart-card' }, [
+          Utils.el('div', { className: 'card-header' }, [
+            Utils.el('h3', { className: 'card-title', text: 'Focus Level Distribution' }),
+            Utils.el('span', { className: 'badge badge-cyan mono', text: 'Code ' + Utils.formatMinutes(d.coding_vs_learning.coding) + ' · Study ' + Utils.formatMinutes(d.coding_vs_learning.learning) }),
+          ]),
+          focusWrap,
+        ]),
+      ]);
+      bodyEl.appendChild(row2);
+
+      ChartsHelper.lineChart(trendWrap, d.daily_series, { emptyText: 'No activity minutes logged in this window.' });
+      ChartsHelper.doughnutChart(catWrap, d.by_category, { emptyText: 'Assign categories to logged activities to see distribution.' });
+      ChartsHelper.barChart(typeWrap, d.by_type, { horizontal: true, color: 'rgba(6, 182, 212, 0.78)', borderColor: '#22d3ee', emptyText: 'No activity types logged yet.' });
+      ChartsHelper.doughnutChart(focusWrap, d.by_focus, { emptyText: 'Tag activities with deep / moderate / shallow focus.' });
+    }
+
+    return { render: render };
+  })();
+</script>

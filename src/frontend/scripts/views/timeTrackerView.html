@@ -1,0 +1,371 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 3: Interactive Time Tracker (Stopwatch & Pomodoro)
+   *
+   * Server-persisted active timer survives refreshes and mobile/desktop switches.
+   */
+  window.TimeTrackerView = (function () {
+    const RING_RADIUS = 96;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+    const POMO_PRESETS = [15, 25, 45, 60, 90];
+
+    let selectedMode = 'pomodoro';
+    let pomoMinutes = 25;
+    let tickInterval = null;
+    let viewRoot = null;
+    let digitsEl = null;
+    let ringProgressEl = null;
+    let subLabelEl = null;
+    let baseElapsed = 0;
+    let fetchedAtMs = 0;
+
+    function stopLocalTick() {
+      if (tickInterval) {
+        window.clearInterval(tickInterval);
+        tickInterval = null;
+      }
+    }
+
+    function render(root) {
+      stopLocalTick();
+      viewRoot = root;
+      Utils.clearNode(root);
+      const wrap = Utils.el('div', { className: 'stack' });
+      wrap.appendChild(Utils.el('div', {
+        className: 'card',
+        style: 'display:flex;align-items:center;gap:10px;color:var(--text-secondary);',
+      }, [Utils.el('span', { className: 'spinner' }), 'Syncing timer state...']));
+      root.appendChild(wrap);
+
+      Api.call('timer.getState', {})
+        .then(function (state) {
+          Store.set('timerState', state);
+          if (!state.active_session && state.default_pomodoro_minutes) {
+            pomoMinutes = state.default_pomodoro_minutes;
+          }
+          draw(state);
+        })
+        .catch(function (err) {
+          Utils.clearNode(root);
+          root.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function draw(state) {
+      stopLocalTick();
+      if (!viewRoot || Store.get('activeRoute') !== 'time-tracker') return;
+      Utils.clearNode(viewRoot);
+
+      const wrap = Utils.el('div', { className: 'stack' });
+      const active = state.active_session;
+      const prefill = Store.get('prefillTimerTask');
+
+      // KPI Strip
+      wrap.appendChild(Utils.el('div', { className: 'kpi-strip' }, [
+        Utils.el('div', { className: 'kpi-tile green' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Tracked Today' }),
+          Utils.el('div', { className: 'stat-value', text: Utils.formatMinutes(state.today_minutes) }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile cyan' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Sessions Today' }),
+          Utils.el('div', { className: 'stat-value', text: String(state.completed_today || 0) }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile blue' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Default Focus' }),
+          Utils.el('div', { className: 'stat-value', text: (state.default_pomodoro_minutes || 25) + 'm' }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile ' + (active ? (active.status === 'paused' ? 'warn' : 'green') : 'cyan') }, [
+          Utils.el('div', { className: 'stat-label', text: 'Timer Status' }),
+          Utils.el('div', { className: 'stat-value', text: active ? active.status.toUpperCase() : 'IDLE' }),
+        ]),
+      ]));
+
+      // Hero Timer Card
+      const hero = Utils.el('div', { className: 'card timer-hero' });
+
+      // Mode Toggle (only editable when idle)
+      if (!active) {
+        const modeSeg = Utils.el('div', { className: 'segmented' });
+        [
+          { id: 'pomodoro', label: 'Pomodoro' },
+          { id: 'stopwatch', label: 'Stopwatch' },
+        ].forEach(function (m) {
+          modeSeg.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'seg-btn' + (selectedMode === m.id ? ' active' : ''),
+            text: m.label,
+            onClick: function () {
+              selectedMode = m.id;
+              draw(state);
+            },
+          }));
+        });
+        hero.appendChild(modeSeg);
+      } else {
+        hero.appendChild(Utils.el('span', {
+          className: 'badge ' + (active.status === 'paused' ? 'badge-warn' : 'badge-green'),
+          text: active.mode.toUpperCase() + ' · ' + active.status.toUpperCase(),
+        }));
+      }
+
+      // Circular SVG Progress Ring
+      const ringWrap = Utils.el('div', { className: 'timer-ring-wrap' });
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'timer-ring-svg');
+      svg.setAttribute('viewBox', '0 0 224 224');
+
+      const track = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      track.setAttribute('class', 'timer-ring-track');
+      track.setAttribute('cx', '112');
+      track.setAttribute('cy', '112');
+      track.setAttribute('r', String(RING_RADIUS));
+
+      ringProgressEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      const ringMode = active ? active.mode : selectedMode;
+      ringProgressEl.setAttribute('class', 'timer-ring-progress ' + (active && active.status === 'paused' ? 'paused' : ringMode));
+      ringProgressEl.setAttribute('cx', '112');
+      ringProgressEl.setAttribute('cy', '112');
+      ringProgressEl.setAttribute('r', String(RING_RADIUS));
+      ringProgressEl.setAttribute('stroke-dasharray', String(RING_CIRCUMFERENCE));
+      ringProgressEl.setAttribute('stroke-dashoffset', '0');
+
+      svg.appendChild(track);
+      svg.appendChild(ringProgressEl);
+      ringWrap.appendChild(svg);
+
+      digitsEl = Utils.el('div', { className: 'timer-digits', text: '00:00:00' });
+      subLabelEl = Utils.el('div', { className: 'timer-sub', text: active ? active.title : (selectedMode === 'pomodoro' ? pomoMinutes + 'm focus block' : 'Ready to track') });
+      ringWrap.appendChild(Utils.el('div', { className: 'timer-display' }, [digitsEl, subLabelEl]));
+      hero.appendChild(ringWrap);
+
+      if (active) {
+        baseElapsed = Number(active.elapsed_seconds) || 0;
+        fetchedAtMs = Date.now();
+        updateDial(active);
+        if (active.status === 'running') {
+          tickInterval = window.setInterval(function () { updateDial(active); }, 1000);
+        }
+
+        const logCheck = Utils.el('input', { type: 'checkbox', checked: true });
+        hero.appendChild(Utils.el('label', {
+          style: 'display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer;',
+        }, [logCheck, 'Auto-log this session to Activity Manager when completed']));
+
+        const controls = Utils.el('div', { className: 'timer-controls' });
+        if (active.status === 'running') {
+          controls.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'btn',
+            onClick: function () { runAction('timer.pause', { id: active.id }, 'Timer paused.'); },
+          }, [Utils.iconSvg('pause', 15), 'Pause']));
+        } else {
+          controls.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-primary',
+            onClick: function () { runAction('timer.resume', { id: active.id }, 'Timer resumed.'); },
+          }, [Utils.iconSvg('play', 15), 'Resume']));
+        }
+        controls.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-primary',
+          onClick: function () {
+            runAction('timer.complete', { id: active.id, log_activity: logCheck.checked }, 'Session completed!');
+          },
+        }, [Utils.iconSvg('checkSimple', 15), 'Complete & Save']));
+        controls.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-danger',
+          onClick: function () {
+            runAction('timer.discard', { id: active.id }, 'Session discarded.');
+          },
+        }, [Utils.iconSvg('trash', 15), 'Discard']));
+        hero.appendChild(controls);
+      } else {
+        // Preset pills for Pomodoro
+        if (selectedMode === 'pomodoro') {
+          const presetRow = Utils.el('div', { className: 'chip-row', style: 'justify-content:center;' });
+          POMO_PRESETS.forEach(function (m) {
+            presetRow.appendChild(Utils.el('button', {
+              type: 'button',
+              className: 'chip cyan' + (pomoMinutes === m ? ' active' : ''),
+              text: m + 'm',
+              onClick: function () {
+                pomoMinutes = m;
+                digitsEl.textContent = Utils.formatHms(m * 60);
+                subLabelEl.textContent = m + 'm focus block';
+                presetRow.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+                this.classList.add('active');
+              },
+            }));
+          });
+          hero.appendChild(presetRow);
+          digitsEl.textContent = Utils.formatHms(pomoMinutes * 60);
+        }
+
+        const titleInput = Utils.el('input', {
+          type: 'text',
+          className: 'input',
+          placeholder: 'What are you focusing on?',
+          style: 'max-width:400px;text-align:center;',
+          value: prefill ? prefill.title : '',
+        });
+        hero.appendChild(titleInput);
+
+        if (prefill) {
+          hero.appendChild(Utils.el('span', { className: 'badge badge-cyan', text: 'Linked task: ' + prefill.title }));
+        }
+
+        const controls = Utils.el('div', { className: 'timer-controls' }, [
+          Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-primary',
+            style: 'min-width:160px;',
+            onClick: function () {
+              const title = titleInput.value.trim();
+              if (!title) {
+                Toast.warn('Enter a focus session title first.');
+                titleInput.focus();
+                return;
+              }
+              const payload = {
+                title: title,
+                mode: selectedMode,
+                task_id: prefill ? prefill.id : '',
+                category_id: prefill ? prefill.category_id : '',
+              };
+              Store.set('prefillTimerTask', null);
+              runAction('timer.start', payload, 'Timer started!');
+            },
+          }, [Utils.iconSvg('play', 16), 'Start Focus']),
+          Utils.el('button', {
+            type: 'button',
+            className: 'btn',
+            onClick: openManualModal,
+          }, [Utils.iconSvg('plus', 15), 'Manual Entry']),
+        ]);
+        hero.appendChild(controls);
+      }
+
+      wrap.appendChild(hero);
+
+      // Recent Completed Sessions
+      const recentCard = Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'card-header' }, [
+          Utils.el('h2', { className: 'card-title', text: 'Recent Sessions' }),
+          Utils.el('span', { className: 'badge mono', text: (state.recent_sessions || []).length + ' shown' }),
+        ]),
+      ]);
+
+      const recent = state.recent_sessions || [];
+      if (recent.length === 0) {
+        recentCard.appendChild(Utils.el('div', { className: 'empty-state' }, [
+          Utils.el('div', { className: 'empty-state-icon' }, [Utils.iconSvg('clock', 20)]),
+          Utils.el('h3', { text: 'No completed sessions yet' }),
+          Utils.el('p', { text: 'Start a Pomodoro or Stopwatch above — it stays synced with Google Sheets even if you refresh.' }),
+        ]));
+      } else {
+        const list = Utils.el('div', { className: 'item-list' });
+        recent.forEach(function (s) {
+          list.appendChild(Utils.el('div', { className: 'item-card' }, [
+            Utils.el('div', { className: 'item-card-top' }, [
+              Utils.el('div', {}, [
+                Utils.el('div', { className: 'item-card-title', text: s.title }),
+                Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: Utils.formatShortTs(s.started_at) }),
+              ]),
+              Utils.el('div', { className: 'toolbar-group' }, [
+                Utils.el('span', { className: 'badge ' + (s.status === 'completed' ? 'badge-green' : 'badge-warn'), text: s.status.toUpperCase() }),
+                Utils.el('span', { className: 'mono', style: 'font-weight:700;color:var(--accent-cyan);', text: Utils.formatMinutes(s.duration_minutes) }),
+              ]),
+            ]),
+          ]));
+        });
+        recentCard.appendChild(list);
+      }
+
+      wrap.appendChild(recentCard);
+      viewRoot.appendChild(wrap);
+    }
+
+    function updateDial(active) {
+      if (!digitsEl || !ringProgressEl) return;
+      const elapsed = active.status === 'running'
+        ? baseElapsed + Math.floor((Date.now() - fetchedAtMs) / 1000)
+        : baseElapsed;
+
+      if (active.mode === 'pomodoro') {
+        const targetSec = Math.max(60, pomoMinutes * 60);
+        const remaining = Math.max(0, targetSec - elapsed);
+        digitsEl.textContent = Utils.formatHms(remaining);
+        const ratio = Math.min(1, elapsed / targetSec);
+        ringProgressEl.setAttribute('stroke-dashoffset', String(RING_CIRCUMFERENCE * (1 - ratio)));
+        if (remaining === 0 && subLabelEl) subLabelEl.textContent = 'Target reached! Save when ready.';
+      } else {
+        digitsEl.textContent = Utils.formatHms(elapsed);
+        const cycle = (elapsed % 3600) / 3600;
+        ringProgressEl.setAttribute('stroke-dashoffset', String(RING_CIRCUMFERENCE * (1 - cycle)));
+      }
+    }
+
+    function runAction(action, payload, okMsg) {
+      Api.call(action, payload)
+        .then(function () {
+          Toast.success(okMsg);
+          return Api.call('timer.getState', {});
+        })
+        .then(function (state) {
+          Store.set('timerState', state);
+          draw(state);
+        })
+        .catch(function (err) {
+          Toast.error(err.message || 'Timer action failed.');
+        });
+    }
+
+    function openManualModal() {
+      const titleInput = Utils.el('input', { type: 'text', className: 'input', placeholder: 'e.g., Reviewed architecture notes' });
+      const durInput = Utils.el('input', { type: 'number', className: 'input mono', min: '1', max: '1440', value: '45' });
+      const notesInput = Utils.el('textarea', { className: 'textarea', placeholder: 'Optional wrap-up note...' });
+      const logCheck = Utils.el('input', { type: 'checkbox', checked: true });
+
+      const form = Utils.el('form', { className: 'form-grid' }, [
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Session Title *' }), titleInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Duration (minutes) *' }), durInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Notes' }), notesInput]),
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('label', { style: 'display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);' }, [logCheck, 'Also log as an Activity record']),
+        ]),
+      ]);
+
+      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: 'Log Session' });
+      saveBtn.addEventListener('click', function () {
+        saveBtn.disabled = true;
+        Api.call('timer.logManual', {
+          title: titleInput.value.trim(),
+          duration_minutes: durInput.value,
+          notes: notesInput.value.trim(),
+          log_activity: logCheck.checked,
+        })
+          .then(function () {
+            Modal.close();
+            Toast.success('Manual session logged.');
+            render(viewRoot);
+          })
+          .catch(function (err) {
+            saveBtn.disabled = false;
+            Toast.error(err.message);
+          });
+      });
+
+      Modal.open({
+        title: 'Log Manual Time Session',
+        content: form,
+        actions: [
+          Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }),
+          saveBtn,
+        ],
+      });
+    }
+
+    return { render: render };
+  })();
+</script>

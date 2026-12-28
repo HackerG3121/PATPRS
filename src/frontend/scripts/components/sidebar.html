@@ -1,0 +1,64 @@
+<script>
+  /**
+   * PATPRS 2.0 — Sidebar & Responsive Mobile Drawer Component
+   */
+  window.SidebarComponent = (function () {
+    const buttonMap = {};
+
+    function mount(containerEl) {
+      if (!containerEl) return;
+      Utils.clearNode(containerEl);
+
+      const sections = [];
+      const seen = {};
+      AppRouter.ROUTES.forEach(function (r) {
+        if (!seen[r.section]) {
+          seen[r.section] = [];
+          sections.push(r.section);
+        }
+        seen[r.section].push(r);
+      });
+
+      sections.forEach(function (sectionName) {
+        containerEl.appendChild(Utils.el('div', {
+          className: 'nav-section-title',
+          text: sectionName,
+        }));
+
+        seen[sectionName].forEach(function (route) {
+          const btn = Utils.el('button', {
+            type: 'button',
+            className: 'nav-item',
+            title: route.title,
+            onClick: function () { AppRouter.navigate(route.id); },
+          }, [
+            Utils.el('span', { className: 'nav-icon' }, [Utils.iconSvg(route.icon, 16)]),
+            Utils.el('span', { className: 'nav-label', text: route.title }),
+            Utils.el('span', {
+              className: 'nav-phase-dot' + (route.live ? ' live' : ''),
+              text: route.live ? 'LIVE' : 'P' + route.phase,
+            }),
+          ]);
+          buttonMap[route.id] = btn;
+          containerEl.appendChild(btn);
+        });
+      });
+
+      updateActive(Store.get('activeRoute'));
+    }
+
+    function updateActive(activeId) {
+      Object.keys(buttonMap).forEach(function (id) {
+        if (id === activeId) {
+          buttonMap[id].classList.add('active');
+          buttonMap[id].setAttribute('aria-current', 'page');
+        } else {
+          buttonMap[id].classList.remove('active');
+          buttonMap[id].removeAttribute('aria-current');
+        }
+      });
+    }
+
+    return { mount: mount, updateActive: updateActive };
+  })();
+</script>

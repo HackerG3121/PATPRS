@@ -1,0 +1,89 @@
+<script>
+  /**
+   * PATPRS 2.0 — Global Search Command Palette (Ctrl+K / Cmd+K)
+   */
+  window.CommandPalette = (function () {
+    let debounceTimer = null;
+
+    function open() {
+      const input = Utils.el('input', {
+        type: 'search',
+        className: 'input',
+        placeholder: 'Search activities, tasks, projects, goals, notes...',
+        autofocus: true,
+      });
+      const resultsBox = Utils.el('div', { className: 'stack', style: 'margin-top:12px;gap:8px;' }, [
+        Utils.el('div', { style: 'font-size:12px;color:var(--text-muted);text-align:center;padding:12px;', text: 'Type to search across all 8 data modules (ESC to close).' }),
+      ]);
+
+      input.addEventListener('input', function () {
+        const q = input.value.trim();
+        window.clearTimeout(debounceTimer);
+        if (!q) {
+          Utils.clearNode(resultsBox);
+          resultsBox.appendChild(Utils.el('div', { style: 'font-size:12px;color:var(--text-muted);text-align:center;padding:12px;', text: 'Type a keyword or tag...' }));
+          return;
+        }
+        debounceTimer = window.setTimeout(function () {
+          Utils.clearNode(resultsBox);
+          resultsBox.appendChild(Utils.el('div', { style: 'display:flex;gap:8px;align-items:center;font-size:12px;color:var(--text-secondary);padding:8px;' }, [Utils.el('span', { className: 'spinner' }), 'Searching...']));
+
+          Api.call('search.query', { query: q, limit: 25 })
+            .then(function (data) {
+              Utils.clearNode(resultsBox);
+              const items = data.results || [];
+              if (items.length === 0) {
+                resultsBox.appendChild(Utils.el('div', { style: 'font-size:13px;color:var(--text-muted);text-align:center;padding:18px;', text: 'No matches for "' + q + '".' }));
+                return;
+              }
+              items.forEach(function (r) {
+                resultsBox.appendChild(Utils.el('button', {
+                  type: 'button',
+                  className: 'search-result-item',
+                  onClick: function () {
+                    Modal.close();
+                    AppRouter.navigate(r.route);
+                  },
+                }, [
+                  Utils.el('div', { style: 'min-width:0;' }, [
+                    Utils.el('div', { style: 'font-weight:600;font-size:13px;', text: r.title }),
+                    r.snippet ? Utils.el('div', { style: 'font-size:11px;color:var(--text-secondary);margin-top:2px;', text: r.snippet }) : null,
+                  ]),
+                  Utils.el('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;' }, [
+                    Utils.el('span', { className: 'badge badge-cyan', text: r.module }),
+                    r.meta ? Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: r.meta }) : null,
+                  ]),
+                ]));
+              });
+            })
+            .catch(function (err) {
+              Utils.clearNode(resultsBox);
+              resultsBox.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+            });
+        }, 200);
+      });
+
+      const content = Utils.el('div', {}, [input, resultsBox]);
+      Modal.open({
+        title: 'Global Search (Ctrl+K)',
+        content: content,
+        actions: [
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Full Search Page', onClick: function () { Modal.close(); AppRouter.navigate('search'); } }),
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', text: 'Close', onClick: Modal.close }),
+        ],
+      });
+      window.setTimeout(function () { input.focus(); }, 40);
+    }
+
+    function bindShortcut() {
+      document.addEventListener('keydown', function (ev) {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+          ev.preventDefault();
+          open();
+        }
+      });
+    }
+
+    return { open: open, bindShortcut: bindShortcut };
+  })();
+</script>
