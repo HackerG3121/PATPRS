@@ -1,0 +1,233 @@
+<script>
+  /**
+   * PATPRS 2.0 — Modules 13 & 14: Google & GitHub Integration Hub (Read-Only, On-Demand)
+   */
+  window.IntegrationsView = (function () {
+    let bodyEl = null;
+
+    function render(root) {
+      Utils.clearNode(root);
+      bodyEl = Utils.el('div', { className: 'stack' });
+      root.appendChild(bodyEl);
+      loadOverview();
+    }
+
+    function loadOverview() {
+      Utils.clearNode(bodyEl);
+      bodyEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Loading integration status...']));
+
+      Api.call('integrations.overview', {})
+        .then(function (data) {
+          if (Store.get('activeRoute') !== 'integrations') return;
+          draw(data);
+        })
+        .catch(function (err) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function draw(data) {
+      Utils.clearNode(bodyEl);
+
+      bodyEl.appendChild(Utils.el('div', { className: 'callout ok' }, [
+        Utils.iconSvg('shield', 18),
+        Utils.el('div', {}, [
+          Utils.el('strong', { text: 'Read-Only & On-Demand Only: ' }),
+          Utils.el('span', { text: 'No background sync triggers exist. Google Calendar/Tasks use read-only scopes, and GitHub tokens live strictly in PropertiesService.getUserProperties().' }),
+        ]),
+      ]));
+
+      const grid = Utils.el('div', { className: 'grid-2' });
+
+      // GitHub Card
+      const gh = data.github || {};
+      const ghActions = Utils.el('div', { className: 'toolbar-group' });
+      if (gh.connected) {
+        ghActions.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-sm',
+          text: 'Sync Now',
+          onClick: function () {
+            Api.call('integrations.githubSyncNow', {})
+              .then(function (r) {
+                Toast.info(r.summary || r.note || 'Done.');
+                loadOverview();
+              })
+              .catch(function (err) { Toast.error(err.message); });
+          },
+        }));
+        ghActions.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-danger btn-sm',
+          text: 'Disconnect',
+          onClick: function () {
+            Api.call('integrations.githubDisconnect', {})
+              .then(function () { Toast.success('GitHub token wiped from UserProperties.'); loadOverview(); })
+              .catch(function (err) { Toast.error(err.message); });
+          },
+        }));
+      } else {
+        ghActions.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-sm',
+          text: 'Connect Read-Only PAT',
+          onClick: openGithubModal,
+        }));
+      }
+
+      grid.appendChild(Utils.el('div', { className: 'card stack', style: 'gap:12px;' }, [
+        Utils.el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h3', { className: 'card-title', text: 'GitHub Activity Sync' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'Commits, PRs, and issues → Activities (no fake duration).' }),
+          ]),
+          Utils.el('span', { className: 'badge ' + (gh.connected ? 'badge-green' : 'badge-warn'), text: gh.connected ? 'CONNECTED' : 'NOT LINKED' }),
+        ]),
+        Utils.el('div', { className: 'item-card-meta' }, [
+          Utils.el('span', { className: 'badge badge-cyan', text: 'READ-ONLY' }),
+          gh.token_masked ? Utils.el('span', { className: 'badge mono', text: 'PAT ' + gh.token_masked }) : null,
+          gh.account_label ? Utils.el('span', { className: 'badge mono', text: '@' + gh.account_label }) : null,
+        ]),
+        Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: 'Last sync: ' + (gh.last_sync_at ? Utils.formatShortTs(gh.last_sync_at) : 'Never') }),
+        ghActions,
+      ]));
+
+      // Google Calendar Card
+      const gcal = data.google_calendar || {};
+      const lookbackSel = Utils.el('select', { className: 'select', style: 'width:auto;min-height:34px;padding:4px 8px;font-size:12px;' }, [
+        Utils.el('option', { value: '7', text: 'Last 7d' }),
+        Utils.el('option', { value: '14', text: 'Last 14d' }),
+        Utils.el('option', { value: '30', text: 'Last 30d' }),
+      ]);
+      grid.appendChild(Utils.el('div', { className: 'card stack', style: 'gap:12px;' }, [
+        Utils.el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h3', { className: 'card-title', text: 'Google Calendar' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'Timed events → Activities (deduplicated via external_id).' }),
+          ]),
+          Utils.el('span', { className: 'badge badge-cyan', text: 'READ-ONLY' }),
+        ]),
+        Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: 'Last sync: ' + (gcal.last_sync_at ? Utils.formatShortTs(gcal.last_sync_at) : 'Never') }),
+        Utils.el('div', { className: 'toolbar-group' }, [
+          lookbackSel,
+          Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-primary btn-sm',
+            text: 'Sync Calendar Now',
+            onClick: function () {
+              Api.call('integrations.googleCalendarSync', { lookback_days: Number(lookbackSel.value) })
+                .then(function (r) { Toast.info(r.summary || r.note || 'Done.'); loadOverview(); })
+                .catch(function (err) { Toast.error(err.message); });
+            },
+          }),
+        ]),
+      ]));
+
+      // Google Tasks Card
+      const gtask = data.google_tasks || {};
+      grid.appendChild(Utils.el('div', { className: 'card stack', style: 'gap:12px;' }, [
+        Utils.el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h3', { className: 'card-title', text: 'Google Tasks' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'Imports tasks read-only into Task Manager (no duplicates).' }),
+          ]),
+          Utils.el('span', { className: 'badge badge-cyan', text: 'READ-ONLY' }),
+        ]),
+        Utils.el('div', { className: 'mono', style: 'font-size:11px;color:var(--text-muted);', text: 'Last sync: ' + (gtask.last_sync_at ? Utils.formatShortTs(gtask.last_sync_at) : 'Never') }),
+        Utils.el('div', {}, [
+          Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-primary btn-sm',
+            text: 'Sync Tasks Now',
+            onClick: function () {
+              Api.call('integrations.googleTasksSync', {})
+                .then(function (r) { Toast.info(r.summary || r.note || 'Done.'); loadOverview(); })
+                .catch(function (err) { Toast.error(err.message); });
+            },
+          }),
+        ]),
+      ]));
+
+      // Future Windows & Android Agents Card
+      grid.appendChild(Utils.el('div', { className: 'card stack', style: 'gap:12px;' }, [
+        Utils.el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h3', { className: 'card-title', text: 'Windows & Android Agents' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'Schema ready (`device_id`, `source`, `external_id`).' }),
+          ]),
+          Utils.el('span', { className: 'badge', text: 'DISABLED (MVP)' }),
+        ]),
+        Utils.el('p', { style: 'font-size:12px;color:var(--text-secondary);margin:0;', text: 'Future Phases 9 & 10 will plug desktop and Android tracking clients in cleanly without changing your Google Sheets schema. `doPost()` stays locked off in v2.0.' }),
+      ]));
+
+      bodyEl.appendChild(grid);
+
+      // Sync History Table
+      bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'card-header' }, [
+          Utils.el('h3', { className: 'card-title', text: 'Sync & Operations Log' }),
+          Utils.el('button', { type: 'button', className: 'btn btn-sm', onClick: loadOverview }, [Utils.iconSvg('refresh', 14), 'Refresh']),
+        ]),
+        DataTable.render({
+          emptyIcon: 'link',
+          emptyTitle: 'No sync runs yet',
+          emptyMessage: 'Sync runs are logged here whenever you click "Sync Now".',
+          rows: data.sync_logs || [],
+          columns: [
+            { label: 'Time', render: function (r) { return Utils.el('span', { className: 'mono', style: 'font-size:12px;', text: Utils.formatShortTs(r.created_at) }); } },
+            { label: 'Operation', render: function (r) { return Utils.el('span', { className: 'mono', style: 'font-size:12px;', text: r.operation }); } },
+            {
+              label: 'Status',
+              render: function (r) {
+                const cls = r.status === 'success' ? 'badge-green' : (r.status === 'failed' ? 'badge-danger' : 'badge-cyan');
+                return Utils.el('span', { className: 'badge ' + cls, text: String(r.status || '').toUpperCase() });
+              },
+            },
+            { label: 'Summary', key: 'summary' },
+          ],
+        }),
+      ]));
+    }
+
+    function openGithubModal() {
+      const userInput = Utils.el('input', { type: 'text', className: 'input mono', placeholder: 'HackerG3121' });
+      const tokInput = Utils.el('input', { type: 'password', className: 'input mono', placeholder: 'github_pat_...', autocomplete: 'off' });
+
+      const form = Utils.el('form', { className: 'form-grid' }, [
+        Utils.el('div', { className: 'form-group full' }, [
+          Utils.el('div', { className: 'callout info' }, [
+            Utils.el('span', { text: 'Use a Fine-Grained Read-Only GitHub PAT (Metadata, Contents, Issues, PRs = Read). It is saved privately inside UserProperties and never written to Sheets.' }),
+          ]),
+        ]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'GitHub Username (optional)' }), userInput]),
+        Utils.el('div', { className: 'form-group full' }, [Utils.el('label', { className: 'form-label', text: 'Read-Only Personal Access Token *' }), tokInput]),
+      ]);
+
+      const saveBtn = Utils.el('button', { type: 'button', className: 'btn btn-primary', text: 'Store Securely' });
+      saveBtn.addEventListener('click', function () {
+        const token = tokInput.value.trim();
+        tokInput.value = ''; // Wipe from DOM immediately
+        saveBtn.disabled = true;
+        Api.call('integrations.githubSaveToken', { username: userInput.value.trim(), token: token })
+          .then(function () {
+            Modal.close();
+            Toast.success('GitHub PAT stored safely in UserProperties.');
+            loadOverview();
+          })
+          .catch(function (err) {
+            saveBtn.disabled = false;
+            Toast.error(err.message);
+          });
+      });
+
+      Modal.open({
+        title: 'Connect GitHub (Read-Only)',
+        content: form,
+        actions: [Utils.el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: Modal.close }), saveBtn],
+      });
+    }
+
+    return { render: render };
+  })();
+</script>

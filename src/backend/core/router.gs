@@ -137,6 +137,14 @@ const Router = {
       'automation.enableWeekly': function () { return WeeklyReportTrigger.install(); },
       'automation.disableWeekly': function () { return WeeklyReportTrigger.remove(); },
 
+      // Modules 13 & 14: On-Demand Read-Only Google & GitHub Integrations
+      'integrations.overview': function () { return GithubSyncService.getOverview(); },
+      'integrations.googleCalendarSync': function (p) { return GoogleSyncService.syncCalendar(p); },
+      'integrations.googleTasksSync': function () { return GoogleSyncService.syncTasks(); },
+      'integrations.githubSaveToken': function (p) { return GithubSyncService.saveToken(p); },
+      'integrations.githubDisconnect': function () { return GithubSyncService.disconnect(); },
+      'integrations.githubSyncNow': function () { return GithubSyncService.syncNow(); },
+
       // Module 18: Global Search
       'search.query': function (p) { return SearchService.search(p); },
 

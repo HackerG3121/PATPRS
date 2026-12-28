@@ -93,6 +93,7 @@ const scriptProps = {
   PATPRS_SPREADSHEET_ID: 'LOCAL_IN_MEMORY_DEV_SHEET',
   PATPRS_ENV_NAME: 'DEV',
 };
+const userProps = {};
 const memCache = new Map();
 
 function formatIstNaive(dateObj) {
@@ -122,6 +123,11 @@ const sandbox = {
     getScriptProperties: () => ({
       getProperty: (k) => (scriptProps[k] !== undefined ? scriptProps[k] : null),
       setProperty: (k, v) => { scriptProps[k] = String(v); },
+    }),
+    getUserProperties: () => ({
+      getProperty: (k) => (userProps[k] !== undefined ? userProps[k] : null),
+      setProperty: (k, v) => { userProps[k] = String(v); },
+      deleteProperty: (k) => { delete userProps[k]; },
     }),
   },
   SpreadsheetApp: {
@@ -179,6 +185,9 @@ const backendFiles = [
   'backend/services/analyticsService.gs',
   'backend/services/reportService.gs',
   'backend/automation/weeklyReportTrigger.gs',
+  'backend/integrations/googleSyncService.gs',
+  'backend/integrations/githubSyncService.gs',
+  'backend/integrations/futureIngestStub.gs',
   'backend/services/categoryService.gs',
   'backend/services/settingsService.gs',
   'backend/core/router.gs',
