@@ -67,6 +67,12 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#0A0E14"))
         }
 
+        // Open synced Live Google Sheets Web App by default (real Google login in Chrome),
+        // keeping the full 19-module Local Offline app one tap away via "LOCAL ▾".
+        if (prefs.getBoolean("cloud_mode_v2", true) && !intent.getBooleanExtra("force_local", false)) {
+            openCloudInTrustedBrowser()
+        }
+
         webView = WebView(this).apply {
             setBackgroundColor(Color.parseColor("#0A0E14"))
             layoutParams = FrameLayout.LayoutParams(
@@ -176,38 +182,60 @@ class MainActivity : AppCompatActivity() {
         loadCurrentMode()
     }
 
-    private fun isCloudMode(): Boolean = prefs.getBoolean("cloud_mode", false)
+    private fun isCloudMode(): Boolean = prefs.getBoolean("cloud_mode_v2", true)
+
+    /**
+     * Opens the private Google Apps Script Web App in the phone's trusted browser (Chrome)
+     * so Google Sign-In works cleanly without WebView disallowed_useragent errors,
+     * keeping phone and laptop 100% synced to the exact same Google Sheet.
+     */
+    private fun openCloudInTrustedBrowser() {
+        val url = prefs.getString("cloud_url", DEFAULT_CLOUD_URL) ?: DEFAULT_CLOUD_URL
+        try {
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(browserIntent)
+            Toast.makeText(
+                this,
+                "Opening synced PATPRS Cloud (same Google Sheet as laptop)",
+                Toast.LENGTH_SHORT
+            ).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "No browser found: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
 
     private fun loadCurrentMode() {
-        if (isCloudMode()) {
-            modePill.text = "CLOUD ▾"
-            modePill.setTextColor(Color.parseColor("#10B981"))
-            val url = prefs.getString("cloud_url", DEFAULT_CLOUD_URL) ?: DEFAULT_CLOUD_URL
-            webView.loadUrl(url)
-        } else {
-            modePill.text = "LOCAL ▾"
-            modePill.setTextColor(Color.parseColor("#22D3EE"))
-            webView.loadUrl(LOCAL_BUNDLE_URL)
-        }
+        modePill.text = if (isCloudMode()) "CLOUD ▾" else "LOCAL ▾"
+        modePill.setTextColor(
+            Color.parseColor(if (isCloudMode()) "#10B981" else "#22D3EE")
+        )
+        // WebView stays loaded with the fast offline 19-module app as fallback/offline companion
+        webView.loadUrl(LOCAL_BUNDLE_URL)
     }
 
     private fun showModeDialog() {
         val items = arrayOf(
-            "Local Offline App (All 19 Modules)",
-            "Live Google Sheets Web App",
-            "Reload Current View"
+            "Open Live Google Sheets Sync (Recommended — Same as Laptop)",
+            "Use Local Offline Mode (On-Device Only)",
+            "Reload Offline View"
         )
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("PATPRS 2.0 Mode")
+            .setTitle("PATPRS 2.0 Sync Mode")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> {
-                        prefs.edit().putBoolean("cloud_mode", false).apply()
-                        loadCurrentMode()
+                        prefs.edit().putBoolean("cloud_mode_v2", true).apply()
+                        modePill.text = "CLOUD ▾"
+                        modePill.setTextColor(Color.parseColor("#10B981"))
+                        openCloudInTrustedBrowser()
                     }
                     1 -> {
-                        prefs.edit().putBoolean("cloud_mode", true).apply()
-                        loadCurrentMode()
+                        prefs.edit().putBoolean("cloud_mode_v2", false).apply()
+                        modePill.text = "LOCAL ▾"
+                        modePill.setTextColor(Color.parseColor("#22D3EE"))
+                        webView.loadUrl(LOCAL_BUNDLE_URL)
                     }
                     2 -> webView.reload()
                 }
