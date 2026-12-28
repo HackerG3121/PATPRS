@@ -1,0 +1,223 @@
+<script>
+  /**
+   * PATPRS 2.0 — Module 12: Weekly Reports & Single Automation Control View
+   */
+  window.ReportsView = (function () {
+    let previewMode = 'rolling_7d'; // 'rolling_7d' | 'last_week'
+    let bodyEl = null;
+
+    function render(root) {
+      ChartsHelper.destroyAll();
+      Utils.clearNode(root);
+      const wrap = Utils.el('div', { className: 'stack' });
+
+      const modeSeg = Utils.el('div', { className: 'segmented' });
+      [
+        { id: 'rolling_7d', label: 'Last 7 Days' },
+        { id: 'last_week', label: 'Prev Mon–Sun' },
+      ].forEach(function (m) {
+        modeSeg.appendChild(Utils.el('button', {
+          type: 'button',
+          className: 'seg-btn' + (previewMode === m.id ? ' active' : ''),
+          text: m.label,
+          onClick: function () {
+            previewMode = m.id;
+            modeSeg.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
+            this.classList.add('active');
+            loadAll();
+          },
+        }));
+      });
+
+      const sendBtn = Utils.el('button', {
+        type: 'button',
+        className: 'btn btn-primary btn-sm',
+      }, [Utils.iconSvg('mail', 14), 'Send Report Now']);
+      sendBtn.addEventListener('click', function () {
+        sendBtn.disabled = true;
+        Api.call('reports.sendNow', { mode: previewMode })
+          .then(function (res) {
+            sendBtn.disabled = false;
+            if (res.status === 'sent') Toast.success('Weekly report email sent!');
+            else if (res.status === 'generated') Toast.info(res.note || 'Preview logged in reports_log (deploy in GAS to email via Gmail).');
+            else Toast.error(res.note || 'Report delivery failed.');
+            loadAll();
+          })
+          .catch(function (err) {
+            sendBtn.disabled = false;
+            Toast.error(err.message);
+          });
+      });
+
+      wrap.appendChild(Utils.el('div', { className: 'card', style: 'padding:14px 16px;' }, [
+        Utils.el('div', { className: 'toolbar', style: 'margin-bottom:0;' }, [
+          Utils.el('div', {}, [
+            Utils.el('h2', { className: 'card-title', text: 'Weekly Reports' }),
+            Utils.el('p', { className: 'card-subtitle', text: 'Inline native GAS PNG charts emailed Mondays at 8:00 AM IST.' }),
+          ]),
+          Utils.el('div', { className: 'toolbar-group' }, [modeSeg, sendBtn]),
+        ]),
+      ]));
+
+      bodyEl = Utils.el('div', { className: 'stack' });
+      wrap.appendChild(bodyEl);
+      root.appendChild(wrap);
+      loadAll();
+    }
+
+    function loadAll() {
+      ChartsHelper.destroyAll();
+      Utils.clearNode(bodyEl);
+      bodyEl.appendChild(Utils.el('div', { className: 'card', style: 'display:flex;gap:10px;align-items:center;color:var(--text-secondary);' }, [Utils.el('span', { className: 'spinner' }), 'Building report preview...']));
+
+      Promise.all([
+        Api.call('reports.preview', { mode: previewMode }),
+        Api.call('automation.audit', {}),
+        Api.call('reports.history', {}),
+      ])
+        .then(function (res) {
+          if (Store.get('activeRoute') !== 'reports') return;
+          draw(res[0], res[1], res[2].items || []);
+        })
+        .catch(function (err) {
+          Utils.clearNode(bodyEl);
+          bodyEl.appendChild(Utils.el('div', { className: 'callout warn' }, [Utils.el('span', { text: err.message })]));
+        });
+    }
+
+    function draw(report, audit, history) {
+      Utils.clearNode(bodyEl);
+      const m = report.metrics;
+
+      // Single-Automation Trigger Control Card
+      const triggerActions = Utils.el('div', { className: 'toolbar-group' });
+      if (audit.runtime_available) {
+        if (audit.weekly_report_installed) {
+          triggerActions.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-danger btn-sm',
+            text: 'Disable Monday Trigger',
+            onClick: function () {
+              Api.call('automation.disableWeekly', {})
+                .then(function () { Toast.success('Weekly trigger removed.'); loadAll(); })
+                .catch(function (err) { Toast.error(err.message); });
+            },
+          }));
+        } else {
+          triggerActions.appendChild(Utils.el('button', {
+            type: 'button',
+            className: 'btn btn-primary btn-sm',
+            text: 'Enable Monday 8 AM IST',
+            onClick: function () {
+              Api.call('automation.enableWeekly', {})
+                .then(function () { Toast.success('Single Monday 8:00 AM IST trigger installed.'); loadAll(); })
+                .catch(function (err) { Toast.error(err.message); });
+            },
+          }));
+        }
+      }
+
+      bodyEl.appendChild(Utils.el('div', { className: 'callout ' + (audit.weekly_report_installed ? 'ok' : 'info'), style: 'justify-content:space-between;align-items:center;flex-wrap:wrap;' }, [
+        Utils.el('div', {}, [
+          Utils.el('strong', { text: 'Single-Automation Audit: ' }),
+          Utils.el('span', {
+            text: audit.runtime_available
+              ? (audit.weekly_report_installed ? 'Active (1/1 allowed trigger: Monday 8:00 AM Asia/Kolkata).' : 'Not enabled yet (0 active triggers).')
+              : 'Local preview mode — trigger installs inside Google Apps Script only.',
+          }),
+          (audit.unexpected_triggers && audit.unexpected_triggers.length > 0)
+            ? Utils.el('div', { style: 'color:#fca5a5;font-size:12px;margin-top:4px;', text: 'Warning: ' + audit.unexpected_triggers.length + ' unexpected trigger(s) detected!' })
+            : null,
+        ]),
+        triggerActions,
+      ]));
+
+      // Report Preview KPIs
+      const deltaPrefix = m.delta_minutes >= 0 ? '+' : '';
+      bodyEl.appendChild(Utils.el('div', { className: 'kpi-strip' }, [
+        Utils.el('div', { className: 'kpi-tile green' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Report Window Total' }),
+          Utils.el('div', { className: 'stat-value', text: Utils.formatMinutes(m.total_minutes) }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: deltaPrefix + m.delta_minutes + 'm vs prior week' }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile cyan' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Sessions' }),
+          Utils.el('div', { className: 'stat-value', text: String(m.sessions_count) }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: 'Deep: ' + Utils.formatMinutes(m.deep_minutes) }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile blue' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Tasks Completed' }),
+          Utils.el('div', { className: 'stat-value', text: String(m.tasks_completed) }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: m.overdue_tasks + ' overdue now' }),
+        ]),
+        Utils.el('div', { className: 'kpi-tile warn' }, [
+          Utils.el('div', { className: 'stat-label', text: 'Streak & Wins' }),
+          Utils.el('div', { className: 'stat-value', text: m.streaks.current + 'd' }),
+          Utils.el('span', { className: 'mono', style: 'font-size:10px;color:var(--text-muted);', text: m.achievements_count + ' achievements' }),
+        ]),
+      ]));
+
+      // Charts Preview
+      const chartWrap = Utils.el('div', { className: 'chart-canvas-wrap' });
+      const catWrap = Utils.el('div', { className: 'chart-canvas-wrap' });
+      bodyEl.appendChild(Utils.el('div', { className: 'grid-2' }, [
+        Utils.el('div', { className: 'card chart-card' }, [
+          Utils.el('div', { className: 'card-header' }, [
+            Utils.el('h3', { className: 'card-title', text: 'Daily Focus (' + m.period_start + ' → ' + m.period_end + ')' }),
+          ]),
+          chartWrap,
+        ]),
+        Utils.el('div', { className: 'card chart-card' }, [
+          Utils.el('div', { className: 'card-header' }, [Utils.el('h3', { className: 'card-title', text: 'Category Split' })]),
+          catWrap,
+        ]),
+      ]));
+      ChartsHelper.barChart(chartWrap, m.daily_series, { emptyText: 'No activities logged in this report window.' });
+      ChartsHelper.doughnutChart(catWrap, m.by_category, { emptyText: 'No categorized time in this window.' });
+
+      // Rule-Based Suggestions
+      const sugList = Utils.el('div', { className: 'stack', style: 'gap:8px;' });
+      (report.suggestions || []).forEach(function (s) {
+        const cls = s.severity === 'warn' ? 'warn' : (s.severity === 'ok' ? 'ok' : 'info');
+        sugList.appendChild(Utils.el('div', { className: 'callout ' + cls }, [
+          Utils.el('div', {}, [
+            Utils.el('strong', { text: s.title + ': ' }),
+            Utils.el('span', { text: s.detail }),
+          ]),
+        ]));
+      });
+      bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'card-header' }, [
+          Utils.el('h3', { className: 'card-title', text: 'Rule-Based Improvement Suggestions' }),
+          Utils.el('span', { className: 'badge badge-cyan', text: 'REAL DATA ONLY' }),
+        ]),
+        sugList,
+      ]));
+
+      // History Log
+      bodyEl.appendChild(Utils.el('div', { className: 'card' }, [
+        Utils.el('div', { className: 'card-header' }, [Utils.el('h3', { className: 'card-title', text: 'Report Delivery History' })]),
+        DataTable.render({
+          emptyIcon: 'mail',
+          emptyTitle: 'No reports generated yet',
+          emptyMessage: 'Click "Send Report Now" to test report generation and logging.',
+          rows: history,
+          columns: [
+            { label: 'Created', render: function (r) { return Utils.el('span', { className: 'mono', style: 'font-size:12px;', text: Utils.formatShortTs(r.created_at) }); } },
+            { label: 'Period', render: function (r) { return Utils.el('span', { className: 'mono', style: 'font-size:12px;', text: r.period_start + ' → ' + r.period_end }); } },
+            { label: 'Recipient', render: function (r) { return Utils.el('span', { className: 'mono', text: r.recipient_masked || '—' }); } },
+            {
+              label: 'Status',
+              render: function (r) {
+                const cls = r.status === 'sent' ? 'badge-green' : (r.status === 'failed' ? 'badge-danger' : 'badge-cyan');
+                return Utils.el('span', { className: 'badge ' + cls, text: String(r.status || '').toUpperCase() });
+              },
+            },
+          ],
+        }),
+      ]));
+    }
+
+    return { render: render };
+  })();
+</script>

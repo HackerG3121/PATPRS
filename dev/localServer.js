@@ -177,6 +177,8 @@ const backendFiles = [
   'backend/services/searchService.gs',
   'backend/services/dashboardService.gs',
   'backend/services/analyticsService.gs',
+  'backend/services/reportService.gs',
+  'backend/automation/weeklyReportTrigger.gs',
   'backend/services/categoryService.gs',
   'backend/services/settingsService.gs',
   'backend/core/router.gs',

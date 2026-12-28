@@ -129,6 +129,14 @@ const Router = {
       'achievements.update': function (p) { return AchievementService.update(p); },
       'achievements.toggleArchive': function (p) { return AchievementService.toggleArchive(p); },
 
+      // Module 12: Weekly Reports & Single Monday 8:00 AM IST Automation
+      'reports.preview': function (p) { return ReportService.buildReportData(p.mode); },
+      'reports.sendNow': function (p) { return ReportService.sendWeeklyReport(p); },
+      'reports.history': function () { return ReportService.listHistory(); },
+      'automation.audit': function () { return WeeklyReportTrigger.audit(); },
+      'automation.enableWeekly': function () { return WeeklyReportTrigger.install(); },
+      'automation.disableWeekly': function () { return WeeklyReportTrigger.remove(); },
+
       // Module 18: Global Search
       'search.query': function (p) { return SearchService.search(p); },
 

@@ -17,7 +17,7 @@
       { id: 'knowledge', title: 'Knowledge Base', section: 'Insights', icon: 'file', phase: 4, live: true },
       { id: 'achievements', title: 'Achievements', section: 'Insights', icon: 'award', phase: 4, live: true },
       { id: 'analytics', title: 'Analytics', section: 'Insights', icon: 'bar', phase: 5, live: true },
-      { id: 'reports', title: 'Reports', section: 'Insights', icon: 'mail', phase: 6, live: false },
+      { id: 'reports', title: 'Reports', section: 'Insights', icon: 'mail', phase: 6, live: true },
 
       { id: 'integrations', title: 'Integrations', section: 'System', icon: 'link', phase: 7, live: false },
       { id: 'backup', title: 'Backup & Data', section: 'System', icon: 'database', phase: 8, live: false },
@@ -49,6 +49,8 @@
         DashboardView.render(root);
       } else if (route.id === 'analytics' && window.AnalyticsView) {
         AnalyticsView.render(root);
+      } else if (route.id === 'reports' && window.ReportsView) {
+        ReportsView.render(root);
       } else if (route.id === 'activities' && window.ActivitiesView) {
         ActivitiesView.render(root);
       } else if (route.id === 'time-tracker' && window.TimeTrackerView) {
