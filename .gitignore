@@ -20,6 +20,12 @@ exports/
 node_modules/
 dist/
 build/
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+*.apk
+*.aab
 
 # Logs & temp files
 *.log

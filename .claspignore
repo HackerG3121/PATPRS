@@ -8,5 +8,6 @@
 **/exports/**
 **/node_modules/**
 **/dev/**
+**/android/**
 .clasprc.json
 .clasp.json

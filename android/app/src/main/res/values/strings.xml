@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PATPRS 2.0</string>
+    <string name="mode_offline">Local Offline Mode (All 19 Modules)</string>
+    <string name="mode_cloud">Live Google Sheets Web App</string>
+    <string name="switch_mode">Switch Mode</string>
+    <string name="reload">Reload</string>
+</resources>

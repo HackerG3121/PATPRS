@@ -51,6 +51,20 @@ Open **http://localhost:3000** (in-memory mock Google Sheet; excluded from Apps 
 
 ---
 
+## Android App (`android/` — Dual-Mode: Offline + Live Cloud)
+Builds a standalone Android APK containing **all 19 modules** backed by persistent on-device `localStorage` **plus** a top-right **`LOCAL ▾` / `CLOUD ▾`** switcher to load your live Google Sheets Web App anytime.
+
+1. Refresh the offline bundle after any web edit:
+   ```powershell
+   node dev/buildAndroidAssets.js
+   ```
+2. Open `d:\Projects\PATPRS\android` in **Android Studio** (or build via Gradle `assembleDebug`).
+   - Built APK path: `android/app/build/outputs/apk/debug/app-debug.apk`
+   - Includes native file picker (Restore/Import), native Share sheet (Backup/CSV export), dark status/nav bars, and custom `>_` launcher icon.
+   - Excluded from Google Apps Script deployment via `.claspignore`.
+
+---
+
 ## Deploying to Google Apps Script (When You Approve)
 1. Create a Google Sheet named `PATPRS 2.0 - DEV` (test there before `PROD`).
 2. Open **Extensions → Apps Script**.
