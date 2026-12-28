@@ -61,7 +61,7 @@
             return s[k] ? s[k].raw_value : fallback;
           };
 
-          const displayName = Utils.el('input', { className: 'input', value: getVal('display_name', 'Operator'), maxLength: '60' });
+          const displayName = Utils.el('input', { className: 'input', value: getVal('display_name', 'HackerG'), maxLength: '60' });
           const timezone = Utils.el('select', { className: 'select' }, [
             Utils.el('option', { value: 'Asia/Kolkata', text: 'Asia/Kolkata (IST, UTC+05:30)', selected: getVal('timezone', 'Asia/Kolkata') === 'Asia/Kolkata' }),
             Utils.el('option', { value: 'UTC', text: 'UTC', selected: getVal('timezone', 'Asia/Kolkata') === 'UTC' }),

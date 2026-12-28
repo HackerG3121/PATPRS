@@ -252,7 +252,7 @@ const Constants = {
     },
     {
       key: 'display_name',
-      value: 'Operator',
+      value: 'HackerG',
       value_type: 'string',
       description: 'Name displayed in the dashboard greeting.',
     },

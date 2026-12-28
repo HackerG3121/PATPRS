@@ -110,7 +110,7 @@ const DashboardService = {
 
     const displayNameRow = Repository.findById(Constants.TABLES.SETTINGS, 'display_name');
     const targetRow = Repository.findById(Constants.TABLES.SETTINGS, 'daily_focus_target_mins');
-    const displayName = displayNameRow && displayNameRow.value ? String(displayNameRow.value) : 'Operator';
+    const displayName = displayNameRow && displayNameRow.value ? String(displayNameRow.value) : 'HackerG';
     const dailyTargetMins = targetRow ? Math.max(15, Number(targetRow.value) || 240) : 240;
 
     let todayMinutes = 0;
