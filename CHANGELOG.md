@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to **PATPRS** are documented here.
+
+## [v3.0.5] - 2026-12-29
+### Added
+- Automated **GitHub Actions** CI (`ci.yml`) running automated QA verification on every push and pull request.
+- Automated **GitHub Releases** workflow (`release.yml`) packaging and attaching Android APK and Windows App zip assets automatically on version tags.
+- Standard repository community files: `LICENSE` (MIT), `CONTRIBUTING.md`, `SECURITY.md`, issue templates, and pull request template.
+- Termux-style download badges and direct download links in `README.md`.
+
+## [v3.0.4] - 2026-12-29
+### Added
+- Final restructured layout: `web-app/`, `windows-app/`, and `android-app/`.
+- Ready-to-install `android-app/PATPRS-v3-final.apk` (`com.hackerg.patprs.v3`, works without Developer Mode).
+- Native Windows desktop launcher with System Tray, custom `patprs.ico`, and Desktop/Start Menu shortcuts.
+- Packaged portable Windows release zip (`releases/PATPRS-v3.0.4-windows.zip`).
+### Fixed
+- Google **AccountChooser** routing for multi-account safety on Android and Windows.
+- Auto sign-in flow when running inside the Google Apps Script Web App (`executeAs: USER_ACCESSING`).
+- Removed deprecated WebView `databaseEnabled` warning (`0` Kotlin warnings).
+
+## [v3.0.3] - 2026-12-28
+### Added
+- **Desktop Monitor** module with privacy blocklist, keyword-to-category mapping, deduplicated import, and live laptop sync endpoint (`/api/desktop-sessions`).
+- Pure PowerShell Windows companion (`windows-app/desktop-monitor/monitor.ps1`, `start-monitor.bat`).
+
+## [v3.0.2] - 2026-12-28
+### Changed
+- Simplified theme selector to **Dark / Light** only, including directly on the Sign-In screen.
+- Replaced text glyph with custom emerald/cyan **shield-pulse** SVG/vector logo across Web, Windows, and Android.
+
+## [v3.0.1] - 2026-12-28
+### Changed
+- Streamlined Sign-In screen to only **Sign in with Google** and **Try Offline** (removed OAuth Client ID setup prompts).
+- Connected standalone Google Apps Script backend (`executeAs: USER_ACCESSING`, least-privilege `drive.file` scope).
+
+## [v3.0.0] - 2026-12-28
+### Added
+- Complete v3 ground-up rebuild with all 19 productivity modules and Notion-style Knowledge Base.
+- Strict per-user account isolation (`patprs_u_<subId>_db` local cache + private Google Drive JSON file per user).
+- Multi-device `updated_at` timestamp merge, formula-injection guards, redacted logs, and zero `innerHTML` rendering.

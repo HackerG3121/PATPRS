@@ -2,9 +2,10 @@
 
 **Personal Activity Tracking & Progress Reporting System**
 
-[![Release](https://img.shields.io/badge/release-v3.0.4-10b981?style=flat-square)](https://github.com/HackerG3121/PATPRS/releases)
+[![Release](https://img.shields.io/github/v/release/HackerG3121/PATPRS?label=release&color=10b981&style=flat-square)](https://github.com/HackerG3121/PATPRS/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/HackerG3121/PATPRS/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/HackerG3121/PATPRS/actions)
 [![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20Android-06b6d4?style=flat-square)](#download)
-[![License](https://img.shields.io/badge/privacy-per--user%20Google%20Drive-3b82f6?style=flat-square)](#why-patprs)
+[![License](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
 
 ---
 
