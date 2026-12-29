@@ -2,6 +2,14 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.2.0] - 2026-12-29
+### Added
+- **Native Android Google Sign-In** (`play-services-auth:21.3.0`) — native Gmail picker right over the app with background `GoogleAuthUtil` Drive token refresh (`drive.file` scope).
+- Dynamic Google Identity Services loader (`loadGisScript`) and `clearAllGoogleState()` reset helper in `auth.js`.
+- **Privacy Policy** (`privacy.html`) and **Terms of Service** (`terms.html`) linked from Sign-In card.
+- PNG app logo kit under `assets/` (`120x120`, `256x256`, `512x512`, `patprs-logo.svg`).
+- Automated **GitHub Pages** deployment workflow (`.github/workflows/pages.yml`).
+
 ## [v3.1.1] - 2026-12-29
 ### Added
 - Full **Android landscape mode** (`android:screenOrientation="fullSensor"`, state-preserving `configChanges`, responsive landscape CSS, `"orientation": "any"`).

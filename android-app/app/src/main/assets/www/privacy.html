@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — PATPRS</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body>
+  <main style="max-width:780px;margin:0 auto;padding:32px 20px 64px;" class="stack">
+    <div class="card stack" style="gap:14px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="assets/logo.svg" alt="PATPRS Logo" width="40" height="40">
+        <div>
+          <h1 style="margin:0;font-size:22px;">Privacy Policy — PATPRS</h1>
+          <p class="card-subtitle">Effective Date: December 29, 2026</p>
+        </div>
+      </div>
+
+      <p>PATPRS (Personal Activity Tracking &amp; Progress Reporting System) is designed so your personal productivity data belongs strictly to you.</p>
+
+      <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">1. Data We Access</h2>
+      <p>If you choose <strong>Sign in with Google</strong>, PATPRS requests:</p>
+      <ul style="margin:0;padding-left:20px;line-height:1.7;color:var(--text-secondary);">
+        <li><code>openid</code>, <code>email</code>, and <code>profile</code> — to identify your account and isolate your workspace cache on your device.</li>
+        <li><code>https://www.googleapis.com/auth/drive.file</code> — to create and update only PATPRS’s own database file (<code>PATPRS Data/patprs_v3_database.json</code>) inside <strong>your own Google Drive</strong>. PATPRS cannot read or modify any other files in your Drive.</li>
+      </ul>
+
+      <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">2. Where Your Data Is Stored</h2>
+      <ul style="margin:0;padding-left:20px;line-height:1.7;color:var(--text-secondary);">
+        <li><strong>Local Database Mode:</strong> Data is stored exclusively on your device’s local storage and never transmitted anywhere.</li>
+        <li><strong>Google Sign-In Mode:</strong> Data is cached locally under your account ID and synced directly between your device and your own Google Drive. PATPRS does not operate a central user database and does not sell, share, or monetize your data.</li>
+      </ul>
+
+      <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">3. Optional Integrations &amp; Desktop Monitor</h2>
+      <p>Optional GitHub sync tokens are stored only locally on your device and excluded from cloud backups. The optional Windows Desktop Monitor runs locally only when started by you, captures no keystrokes or screenshots, skips excluded privacy keywords, and uploads nothing without your action.</p>
+
+      <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">4. Revoking Access &amp; Deleting Data</h2>
+      <p>You can sign out anytime inside <strong>Settings</strong>, delete <code>PATPRS Data/patprs_v3_database.json</code> directly from your Google Drive, and revoke PATPRS access anytime from your Google Account permissions page.</p>
+
+      <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">5. Google API Limited Use</h2>
+      <p>PATPRS’s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.</p>
+
+      <div style="padding-top:10px;border-top:1px solid var(--border-subtle);display:flex;gap:14px;flex-wrap:wrap;">
+        <a href="index.html" class="btn btn-sm btn-primary">← Back to PATPRS</a>
+        <a href="terms.html" class="btn btn-sm">Terms of Service</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

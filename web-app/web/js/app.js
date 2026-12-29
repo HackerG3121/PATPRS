@@ -166,6 +166,11 @@
       statusBox,
       themeWrap,
       el('div', { className: 'form-hint', text: 'You stay signed in on this device until you explicitly sign out in Settings.' }),
+      el('div', { className: 'form-hint', style: 'display:flex;justify-content:center;gap:12px;' }, [
+        el('a', { href: 'privacy.html', style: 'color:var(--accent-cyan);text-decoration:none;', text: 'Privacy Policy' }),
+        el('span', { text: '·' }),
+        el('a', { href: 'terms.html', style: 'color:var(--accent-cyan);text-decoration:none;', text: 'Terms of Service' }),
+      ]),
     ]);
 
     root.appendChild(el('div', { className: 'auth-screen' }, card));

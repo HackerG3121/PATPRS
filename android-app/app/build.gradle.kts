@@ -10,8 +10,8 @@ android {
         applicationId = "com.hackerg.patprs.v3"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "3.1.1"
+        versionCode = 3
+        versionName = "3.2.0"
     }
 
     buildTypes {
@@ -34,4 +34,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
 }

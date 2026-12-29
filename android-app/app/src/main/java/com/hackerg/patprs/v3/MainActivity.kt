@@ -1,5 +1,6 @@
 package com.hackerg.patprs.v3
 
+import android.accounts.Account
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -14,11 +15,29 @@ import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.gms.auth.GoogleAuthUtil
+import com.google.android.gms.auth.UserRecoverableAuthException
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.Scope
+import org.json.JSONObject
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        private const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
+        private const val OAUTH_DRIVE_SCOPE = "oauth2:$DRIVE_FILE_SCOPE"
+    }
+
     private lateinit var webView: WebView
+    private lateinit var googleSignInClient: GoogleSignInClient
+    private val bgExecutor = Executors.newSingleThreadExecutor()
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingAccount: GoogleSignInAccount? = null
 
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -34,6 +53,84 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val googleSignInLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        try {
+            val account = task.getResult(ApiException::class.java)
+            if (account != null && !account.email.isNullOrBlank()) {
+                pendingAccount = account
+                fetchDriveTokenInBackground(account, isRefresh = false)
+            } else {
+                sendAuthCallback(JSONObject().put("error", "No Google account was returned."))
+            }
+        } catch (e: ApiException) {
+            val msg = when (e.statusCode) {
+                12501 -> "Google sign-in was cancelled."
+                10 -> "Google Sign-In not linked in Cloud Console yet (add Android OAuth Client ID for com.hackerg.patprs.v3 and SHA-1 fingerprint)."
+                7 -> "Network error. Check your internet connection and try again."
+                else -> "Google sign-in failed (code ${e.statusCode})."
+            }
+            sendAuthCallback(JSONObject().put("error", msg).put("code", e.statusCode))
+        }
+    }
+
+    private val driveConsentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val account = pendingAccount
+        if (result.resultCode == RESULT_OK && account != null) {
+            fetchDriveTokenInBackground(account, isRefresh = false)
+        } else {
+            sendAuthCallback(JSONObject().put("error", "Google Drive permission was not granted."))
+        }
+    }
+
+    private fun fetchDriveTokenInBackground(account: GoogleSignInAccount, isRefresh: Boolean) {
+        val email = account.email ?: return
+        bgExecutor.execute {
+            try {
+                val androidAccount = Account(email, "com.google")
+                val token = GoogleAuthUtil.getToken(this, androidAccount, OAUTH_DRIVE_SCOPE)
+                val payload = JSONObject()
+                    .put("sub", account.id ?: email)
+                    .put("email", email)
+                    .put("name", account.displayName ?: email.substringBefore("@"))
+                    .put("picture", account.photoUrl?.toString() ?: "")
+                    .put("accessToken", token)
+                    .put("expiresIn", 3000)
+                if (isRefresh) {
+                    sendTokenCallback(payload)
+                } else {
+                    sendAuthCallback(payload)
+                }
+            } catch (recoverable: UserRecoverableAuthException) {
+                val intent = recoverable.intent
+                if (intent != null && !isRefresh) {
+                    pendingAccount = account
+                    runOnUiThread { driveConsentLauncher.launch(intent) }
+                } else {
+                    val err = JSONObject().put("error", "Google Drive access needs one-time approval.")
+                    if (isRefresh) sendTokenCallback(err) else sendAuthCallback(err)
+                }
+            } catch (e: Exception) {
+                val err = JSONObject().put("error", e.message ?: "Failed to obtain Google Drive token.")
+                if (isRefresh) sendTokenCallback(err) else sendAuthCallback(err)
+            }
+        }
+    }
+
+    private fun sendAuthCallback(json: JSONObject) {
+        val js = "window.__patprsNativeAuthCallback && window.__patprsNativeAuthCallback(${json});"
+        runOnUiThread { webView.evaluateJavascript(js, null) }
+    }
+
+    private fun sendTokenCallback(json: JSONObject) {
+        val js = "window.__patprsNativeTokenCallback && window.__patprsNativeTokenCallback(${json});"
+        runOnUiThread { webView.evaluateJavascript(js, null) }
+    }
+
     inner class NativeBridge {
         @JavascriptInterface
         fun saveFile(filename: String, mime: String, content: String) {
@@ -46,11 +143,46 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent.createChooser(share, "Export $filename"))
             }
         }
+
+        @JavascriptInterface
+        fun startNativeGoogleSignIn() {
+            runOnUiThread {
+                // Force the account picker sheet so user chooses whichever Gmail they want
+                googleSignInClient.signOut().addOnCompleteListener {
+                    googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun refreshNativeGoogleToken(email: String) {
+            val last = GoogleSignIn.getLastSignedInAccount(this@MainActivity)
+            if (last != null && last.email.equals(email, ignoreCase = true)) {
+                fetchDriveTokenInBackground(last, isRefresh = true)
+            } else {
+                sendTokenCallback(JSONObject().put("error", "Please reconnect your Google account."))
+            }
+        }
+
+        @JavascriptInterface
+        fun nativeGoogleSignOut() {
+            runOnUiThread {
+                googleSignInClient.signOut()
+                pendingAccount = null
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestEmail()
+            .requestProfile()
+            .requestScopes(Scope(DRIVE_FILE_SCOPE))
+            .build()
+        googleSignInClient = GoogleSignIn.getClient(this, gso)
 
         webView = WebView(this)
         setContentView(webView)
@@ -117,6 +249,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        bgExecutor.shutdownNow()
         webView.destroy()
         super.onDestroy()
     }

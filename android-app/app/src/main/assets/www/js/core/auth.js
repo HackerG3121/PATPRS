@@ -129,6 +129,47 @@ window.PATPRS.Auth = (function () {
     return Boolean(window.google && window.google.accounts && window.google.accounts.oauth2);
   }
 
+  function loadGisScript() {
+    if (ensureGisReady()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+      if (!existing) {
+        existing = document.createElement('script');
+        existing.src = 'https://accounts.google.com/gsi/client';
+        existing.async = true;
+        existing.defer = true;
+        document.head.appendChild(existing);
+      }
+      const start = Date.now();
+      const timer = setInterval(() => {
+        if (ensureGisReady()) {
+          clearInterval(timer);
+          resolve(true);
+        } else if (Date.now() - start > 6000) {
+          clearInterval(timer);
+          resolve(false);
+        }
+      }, 150);
+    });
+  }
+
+  function clearAllGoogleState() {
+    if (accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+      try { window.google.accounts.oauth2.revoke(accessToken, () => {}); } catch (_) {}
+    }
+    currentUser = null;
+    accessToken = null;
+    tokenExpiresAt = 0;
+    tokenClient = null;
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(CLIENT_ID_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+    } catch (_) {}
+    notify();
+  }
+
   function fetchGoogleProfile(token) {
     return fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
       headers: { Authorization: 'Bearer ' + token },
@@ -138,15 +179,50 @@ window.PATPRS.Auth = (function () {
     });
   }
 
+  function isNativeAndroidAuth() {
+    return Boolean(window.PATPRS_NATIVE && typeof window.PATPRS_NATIVE.startNativeGoogleSignIn === 'function');
+  }
+
   function signInWithGoogle(options) {
     const opts = options || {};
-    return new Promise((resolve, reject) => {
+
+    // 1. Native Android Google Account Picker (returns directly back inside PATPRS app!)
+    if (isNativeAndroidAuth()) {
+      return new Promise((resolve, reject) => {
+        window.__patprsNativeAuthCallback = (resp) => {
+          window.__patprsNativeAuthCallback = null;
+          if (!resp || resp.error) {
+            reject(new Error((resp && resp.error) || 'Google sign-in was cancelled.'));
+            return;
+          }
+          const user = {
+            sub: String(resp.sub || resp.email),
+            name: resp.name || String(resp.email).split('@')[0],
+            email: String(resp.email),
+            picture: resp.picture || '',
+            mode: 'google',
+            signedInAt: new Date().toISOString(),
+          };
+          saveSession(user, resp.accessToken || null, resp.expiresIn || 3000);
+          resolve(user);
+        };
+        try {
+          window.PATPRS_NATIVE.startNativeGoogleSignIn();
+        } catch (err) {
+          window.__patprsNativeAuthCallback = null;
+          reject(err);
+        }
+      });
+    }
+
+    // 2. Web / Windows Desktop app (Google Identity Services OAuth 2.0)
+    return loadGisScript().then((gisOk) => new Promise((resolve, reject) => {
       if (!hasValidClientId()) {
-        reject(new Error('Google Sign-In is ready once your server Client ID is added in config.js. You can use Local Database right now.'));
+        reject(new Error('Google OAuth Client ID is not configured yet in web-app/web/config.js. Create a fresh Client ID in Google Cloud Console first, or use Local Database.'));
         return;
       }
-      if (!ensureGisReady()) {
-        reject(new Error('Google Sign-In could not load. Check your internet connection and try again.'));
+      if (!gisOk) {
+        reject(new Error('Google Sign-In library could not load. Check your internet connection and try again.'));
         return;
       }
       try {
@@ -186,11 +262,25 @@ window.PATPRS.Auth = (function () {
       } catch (err) {
         reject(err);
       }
-    });
+    }));
   }
 
   function refreshGoogleToken(silent) {
     if (!isGoogleMode()) return Promise.reject(new Error('Not signed in with Google.'));
+    if (isNativeAndroidAuth() && typeof window.PATPRS_NATIVE.refreshNativeGoogleToken === 'function') {
+      return new Promise((resolve, reject) => {
+        window.__patprsNativeTokenCallback = (resp) => {
+          window.__patprsNativeTokenCallback = null;
+          if (!resp || resp.error || !resp.accessToken) {
+            reject(new Error((resp && resp.error) || 'Could not refresh Google Drive token.'));
+            return;
+          }
+          saveSession(currentUser, resp.accessToken, resp.expiresIn || 3000);
+          resolve(currentUser);
+        };
+        window.PATPRS_NATIVE.refreshNativeGoogleToken(currentUser.email);
+      });
+    }
     return signInWithGoogle({
       prompt: silent ? '' : 'select_account',
       hint: currentUser.email,
@@ -220,6 +310,9 @@ window.PATPRS.Auth = (function () {
   }
 
   function signOut() {
+    if (isNativeAndroidAuth() && typeof window.PATPRS_NATIVE.nativeGoogleSignOut === 'function') {
+      try { window.PATPRS_NATIVE.nativeGoogleSignOut(); } catch (_) {}
+    }
     if (accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
       try { window.google.accounts.oauth2.revoke(accessToken, () => {}); } catch (_) {}
     }
@@ -249,6 +342,7 @@ window.PATPRS.Auth = (function () {
     refreshGoogleToken,
     signInLocalPreview,
     signOut,
+    clearAllGoogleState,
     onChange,
   };
 })();
