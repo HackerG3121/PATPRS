@@ -11,7 +11,7 @@ $WebDir = Join-Path $BaseDir 'web-app\web'
 $MonitorDir = Join-Path $WinDir 'desktop-monitor'
 $MonitorScript = Join-Path $MonitorDir 'monitor.ps1'
 $IconPath = Join-Path $WinDir 'patprs.ico'
-$ServerUrl = 'http://localhost:3100/'
+$ServerUrl = 'https://hackerg3121.github.io/PATPRS/'
 $LocalUrl = 'http://localhost:3100/'
 
 $createdNew = $false
@@ -130,8 +130,8 @@ function New-StyledBtn([string]$Text, $Bg, $Fg, [int]$Top, [int]$Height, [bool]$
   return $b
 }
 
-$btnGoogle = New-StyledBtn 'Open Self-Hosted Web App' ([System.Drawing.Color]::White) ([System.Drawing.Color]::FromArgb(255, 15, 23, 42)) 190 46 $true
-$btnGoogle.Add_Click({ Ensure-LocalServer; Open-AppWindow $ServerUrl })
+$btnGoogle = New-StyledBtn 'Sign in with Google' ([System.Drawing.Color]::White) ([System.Drawing.Color]::FromArgb(255, 15, 23, 42)) 190 46 $true
+$btnGoogle.Add_Click({ Open-AppWindow $ServerUrl })
 $card.Controls.Add($btnGoogle)
 
 $btnOffline = New-StyledBtn 'Open Offline Workspace' $green ([System.Drawing.Color]::FromArgb(255, 5, 46, 22)) 246 44 $true
@@ -172,7 +172,7 @@ $card.Controls.Add($lnkFolder)
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 [void]$menu.Items.Add('Show Launcher', $null, { $form.Show(); $form.WindowState = 'Normal'; $form.Activate() })
 [void]$menu.Items.Add('-')
-[void]$menu.Items.Add('Open Web App', $null, { Ensure-LocalServer; Open-AppWindow $ServerUrl })
+[void]$menu.Items.Add('Sign in with Google', $null, { Open-AppWindow $ServerUrl })
 [void]$menu.Items.Add('Open Offline Workspace', $null, { Ensure-LocalServer; Open-AppWindow $LocalUrl })
 [void]$menu.Items.Add('-')
 $trayMonItem = New-Object System.Windows.Forms.ToolStripMenuItem 'Start Desktop Monitor'

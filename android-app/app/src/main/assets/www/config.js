@@ -1,13 +1,15 @@
 /**
  * PATPRS — Self-Hosted Web Configuration
  *
- * Host `web-app/web/` on ANY server (Nginx, Caddy, Apache, Node, Cloudflare Pages, etc.).
- * To enable direct Google Sign-In & per-user Google Drive sync on your domain,
- * set your public Google OAuth 2.0 Web Client ID below (Authorized JS Origin = your server URL).
- * Never put a Client Secret in frontend code.
+ * Host `web-app/web/` on ANY server (GitHub Pages, Netlify, Nginx, Caddy, Node, etc.).
+ * Public Google OAuth 2.0 Web Client ID (no Client Secret is ever stored in frontend code).
+ * Authorized JavaScript origins:
+ *   - https://hackerg3121.github.io
+ *   - https://patprs.netlify.app
+ *   - http://localhost:3100
  */
 window.PATPRS_CONFIG = {
-  GOOGLE_CLIENT_ID: '',
+  GOOGLE_CLIENT_ID: '671976837148-nn18mkfks9anmv65vvg0mhgl3htq9o5j.apps.googleusercontent.com',
   DRIVE_SCOPES: 'openid email profile https://www.googleapis.com/auth/drive.file',
   DRIVE_FOLDER_NAME: 'PATPRS Data',
   DRIVE_FILE_NAME: 'patprs_v3_database.json',

@@ -35,7 +35,7 @@ namespace PatprsDesktop
 
     public class MainForm : Form
     {
-        private const string CLOUD_URL = "http://localhost:3100/";
+        private const string CLOUD_URL = "https://hackerg3121.github.io/PATPRS/";
         private const int LOCAL_PORT = 3100;
 
         private readonly string _baseDir;

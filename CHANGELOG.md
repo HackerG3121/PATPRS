@@ -2,6 +2,12 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.2.1] - 2026-12-29
+### Added
+- Connected public **Google OAuth 2.0 Web Client ID** in `web-app/web/config.js` so **Web** (`hackerg3121.github.io`, `patprs.netlify.app`, `localhost:3100`), **Windows**, and **Android** all share the exact same Gmail + Drive sync (`My Drive / PATPRS Data / patprs_v3_database.json`).
+- Updated Windows desktop launcher (`PATPRS.exe` / `launch-patprs.ps1`) to open the live HTTPS Web App for **Sign in with Google** and `localhost:3100` for **Offline Workspace**.
+- Published fresh `releases/v3.2.1/{windows,android}/` packages.
+
 ## [v3.2.0] - 2026-12-29
 ### Added
 - **Native Android Google Sign-In** (`play-services-auth:21.3.0`) — native Gmail picker right over the app with background `GoogleAuthUtil` Drive token refresh (`drive.file` scope).
