@@ -142,7 +142,7 @@ namespace PatprsDesktop
 
             var mark = new Label
             {
-                Text = "PATPRS v3.9.1 · Built by HackerG",
+                Text = "PATPRS v3.10.1 · Built by HackerG",
                 Font = new Font("Consolas", 8f, FontStyle.Regular),
                 ForeColor = TextSecondary,
                 TextAlign = ContentAlignment.MiddleCenter,

@@ -33,7 +33,7 @@ jobs:
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           mkdir -p dist/PATPRS-Windows/windows-app dist/PATPRS-Windows/web-app/web dist/PATPRS-Windows/dev
-          cp windows-app/Install-PATPRS.bat windows-app/install.ps1 windows-app/Uninstall-PATPRS.bat windows-app/uninstall.ps1 windows-app/launch-patprs.ps1 windows-app/create-shortcut.ps1 windows-app/generate-icon.ps1 windows-app/patprs.ico windows-app/README.md dist/PATPRS-Windows/windows-app/
+          cp windows-app/Install-PATPRS.bat windows-app/install.ps1 windows-app/Repair-PATPRS.bat windows-app/repair.ps1 windows-app/Uninstall-PATPRS.bat windows-app/uninstall.ps1 windows-app/launch-patprs.ps1 windows-app/create-shortcut.ps1 windows-app/generate-icon.ps1 windows-app/patprs.ico windows-app/patprs-logo.png windows-app/README.md dist/PATPRS-Windows/windows-app/
           cp -r web-app/web/* dist/PATPRS-Windows/web-app/web/
           cp dev/localServer.js dist/PATPRS-Windows/dev/
           mkdir -p "releases/${TAG}/windows" "releases/${TAG}/android"

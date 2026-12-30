@@ -137,7 +137,7 @@ $btnOffline.Add_Click({ Ensure-LocalServer; Open-AppWindow $LocalUrl })
 $card.Controls.Add($btnOffline)
 
 $lblMark = New-Object System.Windows.Forms.Label
-$lblMark.Text = 'PATPRS v3.9.1 · Built by HackerG'
+$lblMark.Text = 'PATPRS v3.10.1 · Built by HackerG'
 $lblMark.Font = New-Object System.Drawing.Font 'Consolas', 8
 $lblMark.ForeColor = $txtSub
 $lblMark.TextAlign = 'MiddleCenter'

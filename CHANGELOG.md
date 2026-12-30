@@ -2,6 +2,15 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.10.1] - 2026-12-31
+### Added
+- **Smart Windows Installer & Repair suite (`PATPRS-Setup.exe` + ZIP):**
+  - Classic **two-column Setup Wizard UI** (brand sidebar with `patprs-logo.png`, crisp white arrow-link rows):
+    - **First run (not installed):** `→ Install Now` and `→ Customize installation` (shortcut & launch options).
+    - **Next runs (already installed):** **`Modify Setup`** with `→ Modify`, `→ Repair`, and `→ Uninstall`.
+  - Updated **Windows ZIP** (`PATPRS-v3.10.1-windows.zip`) with all 3 tools: **Setup** (`Install-PATPRS.bat` / `PATPRS-Setup.exe`), **Repair** (`Repair-PATPRS.bat` / `PATPRS-Repair.exe`), and **Uninstall** (`Uninstall-PATPRS.bat` / `PATPRS-Uninstall.exe`).
+  - Enabled **Repair** (`ModifyPath`, `NoRepair = 0`, `Publisher = HackerG`) in **Windows Settings → Apps**.
+
 ## [v3.10.0] - 2026-12-30
 ### Added
 - **Daily & Weekly Email Reports (Primary + Alternative CC Email)**:
