@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Local Static Dev Server (http://localhost:3100)
  * Completely separate from old v2 server (port 3000).
@@ -21,17 +22,6 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const reqPath = (req.url || '/').split('?')[0];
-  if (reqPath === '/api/desktop-sessions') {
-    const deskFile = path.resolve(__dirname, '..', 'windows-app', 'desktop-monitor', 'sessions.json');
-    if (!fs.existsSync(deskFile)) {
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ active: null, sessions: [] }));
-      return;
-    }
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    fs.createReadStream(deskFile).pipe(res);
-    return;
-  }
   let rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
   let fullPath = path.resolve(WEB_DIR, rel);
   if (!fullPath.startsWith(WEB_DIR)) {

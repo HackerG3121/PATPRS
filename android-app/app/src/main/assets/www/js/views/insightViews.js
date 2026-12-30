@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Insight Views: Notion-Style Knowledge Base, Achievements Timeline, Analytics, Reports
  * Strictly DOM-safe (zero HTML string injection).
@@ -550,8 +551,8 @@ window.PATPRS.Views = window.PATPRS.Views || {};
         el('div', { className: 'card chart-card' }, [el('div', { className: 'card-header' }, [el('h3', { className: 'card-title', text: 'Time by Activity Type' })]), typeWrap]),
       ]));
       body.appendChild(el('div', { className: 'card' }, [
-        el('div', { className: 'card-header' }, [el('h3', { className: 'card-title', text: '12-Week Activity Heatmap' })]),
-        UI.renderHeatmap(a.heatmap, (date) => app.navigate('activities', { exact_date: date })),
+        el('div', { className: 'card-header' }, [el('h3', { className: 'card-title', text: 'Activity Heatmap' })]),
+        UI.renderHeatmap(a.heatmap, (date) => app.navigate('activities', { exact_date: date }), { byDateAll: a.activityByDate, years: a.activityYears }),
       ]));
 
       Charts.lineChart('an-daily', lineWrap, a.daily.map((x) => x.label), a.daily.map((x) => x.minutes), {
@@ -583,16 +584,109 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     draw();
   }
 
-  // ---------- 12. Reports ----------
+  // ---------- 12. Reports (Daily & Weekly + Email Delivery) ----------
   function renderReports(root) {
-    let mode = 'rolling';
+    let mode = 'today';
     const wrap = el('div', { className: 'stack' });
-    const btnRoll = el('button', { type: 'button', className: 'seg-btn active', text: 'Rolling 7 Days' });
-    const btnPrev = el('button', { type: 'button', className: 'seg-btn', text: 'Previous Week (Mon–Sun)' });
+    const btnToday = el('button', { type: 'button', className: 'seg-btn active', text: 'Today' });
+    const btnYest = el('button', { type: 'button', className: 'seg-btn', text: 'Yesterday' });
+    const btnRoll = el('button', { type: 'button', className: 'seg-btn', text: 'Last 7 Days' });
+    const btnPrev = el('button', { type: 'button', className: 'seg-btn', text: 'Prev Week' });
     const previewCard = el('div', { className: 'card stack' });
+    const emailCard = el('div', { className: 'card stack' });
     const historyCard = el('div', { className: 'card stack' });
 
+    const emails = D.getReportEmails();
+    const primaryIn = el('input', { className: 'input', type: 'email', placeholder: 'your-email@example.com', value: emails.primary || '' });
+    const altIn = el('input', { className: 'input', type: 'email', placeholder: 'Optional second email (CC)', value: emails.alt || '' });
+
+    const saveEmailsBtn = el('button', {
+      type: 'button',
+      className: 'btn',
+      text: 'Save Emails',
+      onClick: () => {
+        try {
+          D.saveReportEmails(primaryIn.value, altIn.value);
+          UI.toast('Report email recipients saved!', 'success');
+        } catch (err) {
+          UI.toast(err.message, 'error');
+        }
+      },
+    });
+
+    const sendMailAppBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-primary',
+      text: 'Send via Email App',
+      onClick: () => {
+        try {
+          D.saveReportEmails(primaryIn.value, altIn.value);
+          const r = D.buildReport(mode);
+          const url = D.buildReportMailtoUrl(r, primaryIn.value, altIn.value);
+          window.location.href = url;
+          UI.toast('Opened your email app with report ready!', 'info');
+        } catch (err) {
+          UI.toast(err.message, 'error');
+        }
+      },
+    });
+
+    const sendGmailBtn = el('button', {
+      type: 'button',
+      className: 'btn',
+      text: 'Send via Gmail',
+      onClick: async () => {
+        sendGmailBtn.disabled = true;
+        try {
+          const r = D.buildReport(mode);
+          const res = await D.sendReportViaGmail(r, primaryIn.value, altIn.value);
+          UI.toast(`Report sent to ${res.to}${res.cc ? ' (CC: ' + res.cc + ')' : ''}!`, 'success');
+        } catch (err) {
+          UI.toast(err.message, 'error');
+        } finally {
+          sendGmailBtn.disabled = false;
+        }
+      },
+    });
+
+    const copyBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-sm',
+      text: 'Copy Report',
+      onClick: async () => {
+        const msg = D.formatReportEmail(D.buildReport(mode));
+        try {
+          await navigator.clipboard.writeText(`${msg.subject}\n\n${msg.body}`);
+          UI.toast('Report copied to clipboard!', 'success');
+        } catch (_) {
+          UI.downloadFile(`patprs_report_${D.buildReport(mode).week_start}.txt`, `${msg.subject}\n\n${msg.body}`, 'text/plain');
+          UI.toast('Report downloaded as text file.', 'info');
+        }
+      },
+    });
+
+    emailCard.appendChild(el('div', { className: 'card-header' }, [
+      el('div', {}, [
+        el('h3', { className: 'card-title', text: 'Email Daily / Weekly Report' }),
+        el('p', { className: 'card-subtitle', text: 'Send the selected Day or Week report to your primary email and an optional alternative email (CC).' }),
+      ]),
+      el('span', { className: 'badge badge-cyan', text: '2 Recipients' }),
+    ]));
+    emailCard.appendChild(el('div', { className: 'form-grid' }, [
+      UI.field('Your Email (Primary)', primaryIn, 'Auto-filled from your signed-in Google account when available.'),
+      UI.field('Alternative Email (Optional CC)', altIn, 'Receives an identical copy of the report.'),
+    ]));
+    emailCard.appendChild(el('div', { className: 'toolbar-group' }, [
+      sendMailAppBtn,
+      window.PATPRS.Auth && window.PATPRS.Auth.isGoogleMode() ? sendGmailBtn : null,
+      saveEmailsBtn,
+      copyBtn,
+    ]));
+    emailCard.appendChild(el('div', { className: 'form-hint', text: '“Send via Email App” works immediately on Web, Windows & Android with zero extra setup. “Send via Gmail” sends directly inside PATPRS once Gmail API & `gmail.send` are enabled in Google Cloud Console.' }));
+
     function draw() {
+      btnToday.classList.toggle('active', mode === 'today');
+      btnYest.classList.toggle('active', mode === 'yesterday');
       btnRoll.classList.toggle('active', mode === 'rolling');
       btnPrev.classList.toggle('active', mode === 'prev_week');
       const r = D.buildReport(mode);
@@ -600,7 +694,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       previewCard.appendChild(el('div', { className: 'card-header' }, [
         el('div', {}, [
           el('h3', { className: 'card-title', text: r.period_label }),
-          el('p', { className: 'card-subtitle', text: `${r.week_start} → ${r.week_end}` }),
+          el('p', { className: 'card-subtitle', text: r.is_daily ? r.week_start : `${r.week_start} → ${r.week_end}` }),
         ]),
         el('button', {
           type: 'button',
@@ -616,6 +710,11 @@ window.PATPRS.Views = window.PATPRS.Views || {};
         el('div', { className: 'kpi-tile blue' }, [el('span', { className: 'stat-label', text: 'Tasks Done' }), el('span', { className: 'stat-value', text: String(r.tasks_completed) })]),
         el('div', { className: 'kpi-tile warn' }, [el('span', { className: 'stat-label', text: 'Avg Focus' }), el('span', { className: 'stat-value', text: `${r.focus_avg}/5` })]),
       ]));
+      if (Array.isArray(r.top_categories) && r.top_categories.length) {
+        previewCard.appendChild(el('div', { className: 'chip-row' }, r.top_categories.map((c) =>
+          el('span', { className: 'badge badge-cyan', text: `${c.name}: ${UI.formatMinutes(c.minutes)}` })
+        )));
+      }
       previewCard.appendChild(el('div', { className: 'stack', style: 'gap:6px;' }, [
         el('div', { className: 'stat-label', text: 'Actionable Suggestions' }),
         ...r.suggestions.map((s) => el('div', { className: 'callout tip', text: s })),
@@ -625,18 +724,20 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       UI.clear(historyCard);
       historyCard.appendChild(el('h3', { className: 'card-title', text: 'Saved Report History' }));
       historyCard.appendChild(UI.dataTable([
-        { label: 'Period', render: (h) => `${h.week_start} → ${h.week_end}` },
+        { label: 'Period', render: (h) => (h.week_start === h.week_end ? h.week_start : `${h.week_start} → ${h.week_end}`) },
         { label: 'Focus', render: (h) => UI.formatMinutes(h.total_minutes) },
         { label: 'Tasks', key: 'tasks_completed' },
         { label: 'Avg Focus', render: (h) => `${h.focus_avg}/5` },
       ], history, 'No saved snapshots yet. Click "Save Report Snapshot" above.'));
     }
 
+    btnToday.addEventListener('click', () => { mode = 'today'; draw(); });
+    btnYest.addEventListener('click', () => { mode = 'yesterday'; draw(); });
     btnRoll.addEventListener('click', () => { mode = 'rolling'; draw(); });
     btnPrev.addEventListener('click', () => { mode = 'prev_week'; draw(); });
 
     wrap.appendChild(el('div', { className: 'toolbar' }, [
-      el('div', { className: 'segmented' }, [btnRoll, btnPrev]),
+      el('div', { className: 'segmented' }, [btnToday, btnYest, btnRoll, btnPrev]),
       el('button', {
         type: 'button',
         className: 'btn btn-sm',
@@ -648,6 +749,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       }),
     ]));
     wrap.appendChild(previewCard);
+    wrap.appendChild(emailCard);
     wrap.appendChild(historyCard);
     root.appendChild(wrap);
     draw();

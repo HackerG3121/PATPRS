@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS -->
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -27,6 +28,8 @@
       <ul style="margin:0;padding-left:20px;line-height:1.7;color:var(--text-secondary);">
         <li><code>openid</code>, <code>email</code>, and <code>profile</code> — to identify your account and isolate your workspace cache on your device.</li>
         <li><code>https://www.googleapis.com/auth/drive.file</code> — to create and update only PATPRS’s own database file (<code>PATPRS Data/patprs_v3_database.json</code>) inside <strong>your own Google Drive</strong>. PATPRS cannot read or modify any other files in your Drive.</li>
+        <li><code>https://www.googleapis.com/auth/calendar.events</code> (optional) — lets you view your events and meetings inside PATPRS and save new events or meetings you explicitly add from the app into your primary Google Calendar.</li>
+        <li><code>https://www.googleapis.com/auth/gmail.send</code> (optional) — sends a Daily or Weekly report directly from your Gmail account only when you explicitly click <strong>Send via Gmail</strong>. PATPRS never reads your inbox.</li>
       </ul>
 
       <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">2. Where Your Data Is Stored</h2>
@@ -35,8 +38,8 @@
         <li><strong>Google Sign-In Mode:</strong> Data is cached locally under your account ID and synced directly between your device and your own Google Drive. PATPRS does not operate a central user database and does not sell, share, or monetize your data.</li>
       </ul>
 
-      <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">3. Optional Integrations &amp; Desktop Monitor</h2>
-      <p>Optional GitHub sync tokens are stored only locally on your device and excluded from cloud backups. The optional Windows Desktop Monitor runs locally only when started by you, captures no keystrokes or screenshots, skips excluded privacy keywords, and uploads nothing without your action.</p>
+      <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">3. Optional Integrations</h2>
+      <p>Optional GitHub sync tokens are stored only locally on your device and excluded from cloud backups.</p>
 
       <h2 style="margin:8px 0 0;font-size:16px;color:var(--accent-cyan);">4. Revoking Access &amp; Deleting Data</h2>
       <p>You can sign out anytime inside <strong>Settings</strong>, delete <code>PATPRS Data/patprs_v3_database.json</code> directly from your Google Drive, and revoke PATPRS access anytime from your Google Account permissions page.</p>

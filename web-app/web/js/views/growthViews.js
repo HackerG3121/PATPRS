@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Growth Views: Projects, Goals (+ Check-Ins), Learning Tracker, Skills Tracker
  */

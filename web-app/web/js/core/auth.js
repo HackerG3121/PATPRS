@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS — Persistent Per-Device & Multi-Device Auth Engine (Zero Apps Script)
  *
@@ -16,13 +17,23 @@ window.PATPRS = window.PATPRS || {};
 window.PATPRS.Auth = (function () {
   const SESSION_KEY = 'patprs_v3_session_v1';
   const TOKEN_KEY = 'patprs_v3_access_token_v1';
+  const CAL_TOKEN_KEY = 'patprs_v3_cal_token_v1';
+  const GMAIL_TOKEN_KEY = 'patprs_v3_gmail_token_v1';
   const CLIENT_ID_KEY = 'patprs_v3_google_client_id';
   const SCOPES = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.DRIVE_SCOPES) ||
     'openid email profile https://www.googleapis.com/auth/drive.file';
+  const CALENDAR_SCOPE = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.CALENDAR_SCOPE) ||
+    'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+  const GMAIL_SEND_SCOPE = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.GMAIL_SEND_SCOPE) ||
+    'https://www.googleapis.com/auth/gmail.send';
 
   let currentUser = null;
   let accessToken = null;
   let tokenExpiresAt = 0;
+  let calToken = null;
+  let calTokenExpiresAt = 0;
+  let gmailToken = null;
+  let gmailTokenExpiresAt = 0;
   let tokenClient = null;
   const authListeners = new Set();
 
@@ -64,6 +75,23 @@ window.PATPRS.Auth = (function () {
         if (tok && tok.token && tok.expiresAt > Date.now() + 30000) {
           accessToken = tok.token;
           tokenExpiresAt = tok.expiresAt;
+        }
+      }
+      const calRaw = localStorage.getItem(CAL_TOKEN_KEY) || sessionStorage.getItem(CAL_TOKEN_KEY);
+      if (calRaw) {
+        const ct = JSON.parse(calRaw);
+        // Drop older readonly tokens so user seamlessly grants read/write `calendar.events` once
+        if (ct && ct.token && ct.scope === CALENDAR_SCOPE && ct.expiresAt > Date.now() + 30000) {
+          calToken = ct.token;
+          calTokenExpiresAt = ct.expiresAt;
+        }
+      }
+      const gmRaw = localStorage.getItem(GMAIL_TOKEN_KEY) || sessionStorage.getItem(GMAIL_TOKEN_KEY);
+      if (gmRaw) {
+        const gt = JSON.parse(gmRaw);
+        if (gt && gt.token && gt.expiresAt > Date.now() + 30000) {
+          gmailToken = gt.token;
+          gmailTokenExpiresAt = gt.expiresAt;
         }
       }
     } catch (_) {}
@@ -125,6 +153,60 @@ window.PATPRS.Auth = (function () {
     return hasLiveToken() ? accessToken : null;
   }
 
+  function saveCalendarToken(token, expiresInSec) {
+    calToken = token || null;
+    calTokenExpiresAt = token ? Date.now() + Number(expiresInSec || 3000) * 1000 : 0;
+    try {
+      if (calToken) {
+        const serialized = JSON.stringify({ token: calToken, scope: CALENDAR_SCOPE, expiresAt: calTokenExpiresAt });
+        localStorage.setItem(CAL_TOKEN_KEY, serialized);
+        sessionStorage.setItem(CAL_TOKEN_KEY, serialized);
+      } else {
+        localStorage.removeItem(CAL_TOKEN_KEY);
+        sessionStorage.removeItem(CAL_TOKEN_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function hasCalendarToken() {
+    return Boolean(isGoogleMode() && calToken && calTokenExpiresAt > Date.now() + 30000);
+  }
+
+  function getCalendarToken() {
+    return hasCalendarToken() ? calToken : null;
+  }
+
+  function clearCalendarToken() {
+    saveCalendarToken(null, 0);
+  }
+
+  function saveGmailToken(token, expiresInSec) {
+    gmailToken = token || null;
+    gmailTokenExpiresAt = token ? Date.now() + Number(expiresInSec || 3000) * 1000 : 0;
+    try {
+      if (gmailToken) {
+        const serialized = JSON.stringify({ token: gmailToken, expiresAt: gmailTokenExpiresAt });
+        localStorage.setItem(GMAIL_TOKEN_KEY, serialized);
+        sessionStorage.setItem(GMAIL_TOKEN_KEY, serialized);
+      } else {
+        localStorage.removeItem(GMAIL_TOKEN_KEY);
+        sessionStorage.removeItem(GMAIL_TOKEN_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function hasGmailSendToken() {
+    return Boolean(isGoogleMode() && gmailToken && gmailTokenExpiresAt > Date.now() + 30000);
+  }
+
+  function getGmailSendToken() {
+    return hasGmailSendToken() ? gmailToken : null;
+  }
+
+  function clearGmailSendToken() {
+    saveGmailToken(null, 0);
+  }
+
   function ensureGisReady() {
     return Boolean(window.google && window.google.accounts && window.google.accounts.oauth2);
   }
@@ -160,12 +242,20 @@ window.PATPRS.Auth = (function () {
     currentUser = null;
     accessToken = null;
     tokenExpiresAt = 0;
+    calToken = null;
+    calTokenExpiresAt = 0;
+    gmailToken = null;
+    gmailTokenExpiresAt = 0;
     tokenClient = null;
     try {
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(CAL_TOKEN_KEY);
+      localStorage.removeItem(GMAIL_TOKEN_KEY);
       localStorage.removeItem(CLIENT_ID_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(CAL_TOKEN_KEY);
+      sessionStorage.removeItem(GMAIL_TOKEN_KEY);
     } catch (_) {}
     notify();
   }
@@ -287,6 +377,118 @@ window.PATPRS.Auth = (function () {
     });
   }
 
+  function requestCalendarToken(silent) {
+    if (!isGoogleMode()) {
+      return Promise.reject(new Error('Sign in with Google first to connect Google Calendar.'));
+    }
+    if (isNativeAndroidAuth() && typeof window.PATPRS_NATIVE.requestCalendarToken === 'function') {
+      return new Promise((resolve, reject) => {
+        window.__patprsNativeCalendarTokenCallback = (resp) => {
+          window.__patprsNativeCalendarTokenCallback = null;
+          if (!resp || resp.error || !resp.accessToken) {
+            reject(new Error((resp && resp.error) || 'Google Calendar permission was not granted.'));
+            return;
+          }
+          saveCalendarToken(resp.accessToken, resp.expiresIn || 3000);
+          resolve(resp.accessToken);
+        };
+        try {
+          window.PATPRS_NATIVE.requestCalendarToken(currentUser.email);
+        } catch (err) {
+          window.__patprsNativeCalendarTokenCallback = null;
+          reject(err);
+        }
+      });
+    }
+    return loadGisScript().then((gisOk) => new Promise((resolve, reject) => {
+      if (!hasValidClientId()) {
+        reject(new Error('Google OAuth Client ID is not configured in web-app/web/config.js.'));
+        return;
+      }
+      if (!gisOk) {
+        reject(new Error('Google Identity library could not load. Check your internet connection.'));
+        return;
+      }
+      try {
+        const calClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: getClientId(),
+          scope: CALENDAR_SCOPE,
+          hint: currentUser.email,
+          callback: (resp) => {
+            if (!resp || resp.error || !resp.access_token) {
+              reject(new Error((resp && (resp.error_description || resp.error)) || 'Google Calendar access was cancelled.'));
+              return;
+            }
+            saveCalendarToken(resp.access_token, resp.expires_in || 3000);
+            resolve(resp.access_token);
+          },
+          error_callback: (err) => {
+            reject(new Error((err && err.message) || 'Google Calendar popup was closed or blocked.'));
+          },
+        });
+        calClient.requestAccessToken({ prompt: silent ? '' : 'consent' });
+      } catch (err) {
+        reject(err);
+      }
+    }));
+  }
+
+  function requestGmailSendToken(silent) {
+    if (!isGoogleMode()) {
+      return Promise.reject(new Error('Sign in with Google first to send reports directly via Gmail.'));
+    }
+    if (isNativeAndroidAuth() && typeof window.PATPRS_NATIVE.requestGmailSendToken === 'function') {
+      return new Promise((resolve, reject) => {
+        window.__patprsNativeGmailTokenCallback = (resp) => {
+          window.__patprsNativeGmailTokenCallback = null;
+          if (!resp || resp.error || !resp.accessToken) {
+            reject(new Error((resp && resp.error) || 'Gmail send permission was not granted.'));
+            return;
+          }
+          saveGmailToken(resp.accessToken, resp.expiresIn || 3000);
+          resolve(resp.accessToken);
+        };
+        try {
+          window.PATPRS_NATIVE.requestGmailSendToken(currentUser.email);
+        } catch (err) {
+          window.__patprsNativeGmailTokenCallback = null;
+          reject(err);
+        }
+      });
+    }
+    return loadGisScript().then((gisOk) => new Promise((resolve, reject) => {
+      if (!hasValidClientId()) {
+        reject(new Error('Google OAuth Client ID is not configured in web-app/web/config.js.'));
+        return;
+      }
+      if (!gisOk) {
+        reject(new Error('Google Identity library could not load. Check your internet connection.'));
+        return;
+      }
+      try {
+        const gmClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: getClientId(),
+          scope: GMAIL_SEND_SCOPE,
+          hint: currentUser.email,
+          callback: (resp) => {
+            if (!resp || resp.error || !resp.access_token) {
+              reject(new Error((resp && (resp.error_description || resp.error)) || 'Gmail permission was cancelled.'));
+              return;
+            }
+            saveGmailToken(resp.access_token, resp.expires_in || 3000);
+            resolve(resp.access_token);
+          },
+          error_callback: (err) => {
+            reject(new Error((err && err.message) || 'Gmail permission popup was closed or blocked.'));
+          },
+        });
+        gmClient.requestAccessToken({ prompt: silent ? '' : 'consent' });
+      } catch (err) {
+        reject(err);
+      }
+    }));
+  }
+
   function signInLocalPreview(displayName, emailLabel) {
     const cleanName = String(displayName || '').trim() || 'Local User';
     const cleanEmail = String(emailLabel || '').trim().toLowerCase() || 'local@device';
@@ -319,10 +521,18 @@ window.PATPRS.Auth = (function () {
     currentUser = null;
     accessToken = null;
     tokenExpiresAt = 0;
+    calToken = null;
+    calTokenExpiresAt = 0;
+    gmailToken = null;
+    gmailTokenExpiresAt = 0;
     try {
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(CAL_TOKEN_KEY);
+      localStorage.removeItem(GMAIL_TOKEN_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(CAL_TOKEN_KEY);
+      sessionStorage.removeItem(GMAIL_TOKEN_KEY);
     } catch (_) {}
     notify();
   }
@@ -338,6 +548,14 @@ window.PATPRS.Auth = (function () {
     isGoogleMode,
     hasLiveToken,
     getAccessToken,
+    hasCalendarToken,
+    getCalendarToken,
+    clearCalendarToken,
+    requestCalendarToken,
+    hasGmailSendToken,
+    getGmailSendToken,
+    clearGmailSendToken,
+    requestGmailSendToken,
     signInWithGoogle,
     refreshGoogleToken,
     signInLocalPreview,

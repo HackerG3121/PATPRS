@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 .app-shell { display: flex; min-height: 100vh; width: 100%; }
 
 /* Sign-In Gate */
@@ -364,7 +365,7 @@ button, a, .chip, .bnav-item, .nav-item { -webkit-tap-highlight-color: transpare
     overflow: hidden;
   }
   .timer-hero {
-    padding: 8px 10px;
+    padding: 6px 10px;
     gap: 6px;
     justify-content: center;
     height: 100%;
@@ -372,12 +373,22 @@ button, a, .chip, .bnav-item, .nav-item { -webkit-tap-highlight-color: transpare
     overflow: hidden;
   }
   .timer-mode-switch { display: none; }
-  .timer-ring-wrap { width: clamp(128px, 50vh, 176px); height: clamp(128px, 50vh, 176px); flex-shrink: 1; }
-  .timer-digits { font-size: clamp(22px, 7vh, 32px); }
+  .timer-ring-wrap {
+    width: clamp(148px, 60vh, 212px);
+    height: clamp(148px, 60vh, 212px);
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 1;
+  }
+  .timer-digits { font-size: clamp(28px, 9.5vh, 42px); }
+  .timer-sub { font-size: 10px; }
   .timer-hero .chip { padding: 4px 10px; font-size: 11px; }
-  .timer-hero .btn { padding: 6px 11px; font-size: 12px; }
+  .timer-hero .toolbar-group { flex-wrap: nowrap; gap: 6px; }
+  .timer-hero .btn { padding: 6px 10px; font-size: 12px; }
   .timer-meta-grid, .timer-history-card { display: none; }
   .timer-right-col {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     height: 100%;
     min-height: 0;
     gap: 8px;
@@ -385,26 +396,54 @@ button, a, .chip, .bnav-item, .nav-item { -webkit-tap-highlight-color: transpare
     padding-left: 10px;
     overflow: hidden;
   }
-  .timer-session-card { padding: 8px 12px; flex-shrink: 0; }
-  .timer-session-card .card-header { margin-bottom: 4px !important; }
-  .timer-session-card .input { min-height: 34px; padding: 5px 10px; font-size: 13px; }
-  .timer-todo-panel {
-    padding: 8px 12px;
-    flex: 1;
+  html.landscape-focus .timer-session-card {
+    padding: 10px 12px;
+    height: 100%;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
     gap: 6px;
-    border-top: 2px solid var(--border-subtle);
-    overflow: hidden;
-  }
-  .timer-todo-panel .card-header { margin-bottom: 2px !important; }
-  .timer-todo-add .input { min-height: 34px; padding: 5px 10px; font-size: 13px; }
-  .timer-todo-add .btn { min-height: 34px; }
-  .timer-todo-list {
-    flex: 1;
-    max-height: none;
-    min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+  }
+  html.landscape-focus .timer-session-card > * { flex-shrink: 0; }
+  .timer-session-card .card-header { margin-bottom: 0 !important; }
+  .timer-session-card .input { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+  html.landscape-focus .timer-todo-panel {
+    padding: 0 12px 10px;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    border-top: 2px solid var(--border-subtle);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  html.landscape-focus .timer-todo-panel > * { flex-shrink: 0; }
+  html.landscape-focus .timer-todo-panel .card-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -12px !important;
+    padding: 10px 12px 6px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .timer-todo-add .input { min-height: 32px; padding: 4px 9px; font-size: 12px; }
+  .timer-todo-add .btn { min-height: 32px; padding: 4px 10px; }
+  .timer-todo-row { padding: 6px 8px; gap: 6px; }
+  .timer-todo-title { font-size: 12px; }
+  html.landscape-focus .timer-todo-list {
+    max-height: none;
+    min-height: 0;
+    gap: 5px;
+    overflow: visible;
   }
 }

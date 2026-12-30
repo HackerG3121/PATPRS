@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 package com.hackerg.patprs.v3
 
 import android.Manifest
@@ -40,6 +41,10 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
         private const val OAUTH_DRIVE_SCOPE = "oauth2:$DRIVE_FILE_SCOPE"
+        private const val CALENDAR_EVENTS_SCOPE = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly"
+        private const val OAUTH_CALENDAR_SCOPE = "oauth2:$CALENDAR_EVENTS_SCOPE"
+        private const val GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
+        private const val OAUTH_GMAIL_SEND_SCOPE = "oauth2:$GMAIL_SEND_SCOPE"
     }
 
     private lateinit var webView: WebView
@@ -118,6 +123,78 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val calendarConsentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val account = pendingAccount ?: GoogleSignIn.getLastSignedInAccount(this)
+        if (result.resultCode == RESULT_OK && account != null) {
+            fetchCalendarTokenInBackground(account)
+        } else {
+            sendCalendarTokenCallback(JSONObject().put("error", "Google Calendar permission was not granted."))
+        }
+    }
+
+    private val gmailConsentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val account = pendingAccount ?: GoogleSignIn.getLastSignedInAccount(this)
+        if (result.resultCode == RESULT_OK && account != null) {
+            fetchGmailTokenInBackground(account)
+        } else {
+            sendGmailTokenCallback(JSONObject().put("error", "Gmail send permission was not granted."))
+        }
+    }
+
+    private fun fetchGmailTokenInBackground(account: GoogleSignInAccount) {
+        val email = account.email ?: return
+        bgExecutor.execute {
+            try {
+                val androidAccount = Account(email, "com.google")
+                val token = GoogleAuthUtil.getToken(this, androidAccount, OAUTH_GMAIL_SEND_SCOPE)
+                val payload = JSONObject()
+                    .put("email", email)
+                    .put("accessToken", token)
+                    .put("expiresIn", 3000)
+                sendGmailTokenCallback(payload)
+            } catch (recoverable: UserRecoverableAuthException) {
+                val intent = recoverable.intent
+                if (intent != null) {
+                    pendingAccount = account
+                    runOnUiThread { gmailConsentLauncher.launch(intent) }
+                } else {
+                    sendGmailTokenCallback(JSONObject().put("error", "Gmail send access needs one-time approval."))
+                }
+            } catch (e: Exception) {
+                sendGmailTokenCallback(JSONObject().put("error", e.message ?: "Failed to obtain Gmail send token."))
+            }
+        }
+    }
+
+    private fun fetchCalendarTokenInBackground(account: GoogleSignInAccount) {
+        val email = account.email ?: return
+        bgExecutor.execute {
+            try {
+                val androidAccount = Account(email, "com.google")
+                val token = GoogleAuthUtil.getToken(this, androidAccount, OAUTH_CALENDAR_SCOPE)
+                val payload = JSONObject()
+                    .put("email", email)
+                    .put("accessToken", token)
+                    .put("expiresIn", 3000)
+                sendCalendarTokenCallback(payload)
+            } catch (recoverable: UserRecoverableAuthException) {
+                val intent = recoverable.intent
+                if (intent != null) {
+                    pendingAccount = account
+                    runOnUiThread { calendarConsentLauncher.launch(intent) }
+                } else {
+                    sendCalendarTokenCallback(JSONObject().put("error", "Google Calendar access needs one-time approval."))
+                }
+            } catch (e: Exception) {
+                sendCalendarTokenCallback(JSONObject().put("error", e.message ?: "Failed to obtain Google Calendar token."))
+            }
+        }
+    }
+
     private fun fetchDriveTokenInBackground(account: GoogleSignInAccount, isRefresh: Boolean) {
         val email = account.email ?: return
         bgExecutor.execute {
@@ -162,6 +239,16 @@ class MainActivity : AppCompatActivity() {
         runOnUiThread { webView.evaluateJavascript(js, null) }
     }
 
+    private fun sendCalendarTokenCallback(json: JSONObject) {
+        val js = "window.__patprsNativeCalendarTokenCallback && window.__patprsNativeCalendarTokenCallback(${json});"
+        runOnUiThread { webView.evaluateJavascript(js, null) }
+    }
+
+    private fun sendGmailTokenCallback(json: JSONObject) {
+        val js = "window.__patprsNativeGmailTokenCallback && window.__patprsNativeGmailTokenCallback(${json});"
+        runOnUiThread { webView.evaluateJavascript(js, null) }
+    }
+
     inner class NativeBridge {
         @JavascriptInterface
         fun saveFile(filename: String, mime: String, content: String) {
@@ -192,6 +279,26 @@ class MainActivity : AppCompatActivity() {
                 fetchDriveTokenInBackground(last, isRefresh = true)
             } else {
                 sendTokenCallback(JSONObject().put("error", "Please reconnect your Google account."))
+            }
+        }
+
+        @JavascriptInterface
+        fun requestCalendarToken(email: String) {
+            val last = GoogleSignIn.getLastSignedInAccount(this@MainActivity)
+            if (last != null && last.email.equals(email, ignoreCase = true)) {
+                fetchCalendarTokenInBackground(last)
+            } else {
+                sendCalendarTokenCallback(JSONObject().put("error", "Please sign in with Google first."))
+            }
+        }
+
+        @JavascriptInterface
+        fun requestGmailSendToken(email: String) {
+            val last = GoogleSignIn.getLastSignedInAccount(this@MainActivity)
+            if (last != null && last.email.equals(email, ignoreCase = true)) {
+                fetchGmailTokenInBackground(last)
+            } else {
+                sendGmailTokenCallback(JSONObject().put("error", "Please sign in with Google first."))
             }
         }
 
@@ -318,8 +425,10 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 val url = request?.url?.toString() ?: return false
                 if (url.startsWith("file:///android_asset/")) return false
-                if (url.startsWith("https://")) {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                if (url.startsWith("https://") || url.startsWith("mailto:")) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    } catch (_: Exception) {}
                     return true
                 }
                 return true

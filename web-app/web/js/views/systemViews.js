@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — System Views: Integrations, Backup/Restore/Import/Export, Categories, Search, Settings
  */
@@ -95,7 +96,101 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       ]),
     ]);
 
-    root.appendChild(el('div', { className: 'stack' }, [driveCard, ghCard]));
+    const CalSync = window.PATPRS.CalendarSync;
+    const calRec = CalSync ? CalSync.getRecord() : { last_status: '', last_summary: '' };
+    const calConnected = Boolean(CalSync && CalSync.isConnected());
+    const calUpcoming = calConnected ? CalSync.getUpcomingEvents(12) : [];
+
+    const calSyncBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-primary',
+      text: calConnected ? 'Sync Calendar Now' : 'Connect & Sync Calendar',
+      onClick: async () => {
+        calSyncBtn.disabled = true;
+        try {
+          const res = await CalSync.sync({ silent: false });
+          UI.toast(res.summary, 'success');
+          app.rerender();
+        } catch (err) {
+          UI.toast(err.message, 'error');
+        } finally {
+          calSyncBtn.disabled = false;
+        }
+      },
+    });
+
+    const calCard = el('div', { className: 'card stack' }, [
+      el('div', { className: 'card-header' }, [
+        el('div', {}, [
+          el('h3', { className: 'card-title', text: 'Google Calendar (Events & Meetings)' }),
+          el('p', { className: 'card-subtitle', text: 'Read & create events/meetings (`calendar.events`) using your same signed-in Google account.' }),
+        ]),
+        el('span', { className: 'badge ' + (calConnected ? 'badge-green' : Auth.isGoogleMode() ? 'badge-cyan' : 'badge-warn'), text: calConnected ? 'CONNECTED' : Auth.isGoogleMode() ? 'READY' : 'LOCAL MODE' }),
+      ]),
+      el('div', { className: 'callout ' + (calConnected ? 'ok' : 'info') },
+        !Auth.isGoogleMode()
+          ? 'Sign in with Google to fetch your events and meetings from Google Calendar.'
+          : calConnected
+            ? `Linked to ${user.email}. Shows events from the last 7 days and next 30 days (synced across devices via Google Drive).`
+            : `Tap Connect to authorize Google Calendar event access for ${user.email}.`
+      ),
+      calRec.last_summary ? el('div', { className: 'form-hint', text: calRec.last_summary + (calRec.last_sync_at ? ` · ${calRec.last_sync_at.slice(0, 16).replace('T', ' ')}` : '') }) : null,
+      Auth.isGoogleMode()
+        ? el('div', { className: 'toolbar-group' }, [
+          calSyncBtn,
+          calConnected
+            ? el('button', {
+              type: 'button',
+              className: 'btn',
+              text: 'Import Past Meetings',
+              onClick: () => {
+                const r = CalSync.importPastMeetings(7);
+                UI.toast(`Imported ${r.imported} meeting${r.imported === 1 ? '' : 's'} (${r.skipped} already logged).`, 'success');
+                app.rerender();
+              },
+            })
+            : null,
+          calConnected
+            ? el('button', {
+              type: 'button',
+              className: 'btn btn-danger btn-sm',
+              text: 'Disconnect',
+              onClick: () => {
+                CalSync.disconnect();
+                UI.toast('Google Calendar disconnected.', 'info');
+                app.rerender();
+              },
+            })
+            : null,
+        ])
+        : null,
+      calConnected && calUpcoming.length
+        ? el('div', { className: 'item-list' }, calUpcoming.map((ev) => {
+          const already = CalSync.isEventLogged(ev.id);
+          return el('div', { className: 'checkin-row' }, [
+            el('div', { style: 'min-width:0;' }, [
+              el('div', { style: 'font-weight:600;font-size:13px;', text: ev.title }),
+              el('div', { className: 'form-hint', text: `${ev.date} · ${CalSync.formatEventTime(ev)}` + (ev.duration_minutes ? ` (${UI.formatMinutes(ev.duration_minutes)})` : '') + (ev.location ? ` · ${ev.location}` : '') }),
+            ]),
+            el('div', { className: 'toolbar-group', style: 'flex-shrink:0;' }, [
+              ev.meet_link ? UI.safeExternalAnchor(ev.meet_link, 'Join Meet', 'btn btn-sm') : null,
+              el('button', {
+                type: 'button',
+                className: 'btn btn-sm' + (already ? '' : ' btn-primary'),
+                disabled: already,
+                text: already ? 'Logged' : 'Log',
+                onClick: () => {
+                  const r = CalSync.logEventAsActivity(ev);
+                  if (r.logged) { UI.toast('Meeting logged to Activities!', 'success'); app.rerender(); }
+                },
+              }),
+            ]),
+          ]);
+        }))
+        : (calConnected ? el('div', { className: 'form-hint', text: 'No upcoming events or meetings in the next 30 days.' }) : null),
+    ]);
+
+    root.appendChild(el('div', { className: 'stack' }, [driveCard, calCard, ghCard]));
   }
 
   // ---------- 15. Backup & Restore + 16. Import & Export ----------
@@ -478,7 +573,13 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       ], D.listLogs(), 'No log entries yet.'),
     ]);
 
-    root.appendChild(el('div', { className: 'stack' }, [accountCard, prefCard, reminderCard, logsCard]));
+    const brandFooter = el('div', {
+      className: 'form-hint',
+      style: 'text-align:center;font-family:var(--font-mono);font-size:11px;opacity:0.75;padding:6px 0;',
+      text: `PATPRS v${C.APP_VERSION} · © 2026 HackerG`,
+    });
+
+    root.appendChild(el('div', { className: 'stack' }, [accountCard, prefCard, reminderCard, logsCard, brandFooter]));
   }
 
   window.PATPRS.Views.integrations = renderIntegrations;

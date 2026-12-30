@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Application Shell, Auth Gate, Router, Sync Pill & Command Palette
  */
@@ -16,24 +17,6 @@
   let sidebarCollapsed = false;
   let mobileMenuOpen = false;
   let miniTimerIv = null;
-  let desktopAutoIv = null;
-
-  function startDesktopAutoSync() {
-    if (desktopAutoIv) { clearInterval(desktopAutoIv); desktopAutoIv = null; }
-    desktopAutoIv = setInterval(async () => {
-      if (!Auth.isSignedIn()) return;
-      if (DB.getSetting('desktop_auto_sync', 'false') !== 'true') return;
-      try {
-        const resp = await fetch('/api/desktop-sessions', { cache: 'no-store' });
-        if (!resp.ok) return;
-        const data = await resp.json();
-        if (data && Array.isArray(data.sessions) && data.sessions.length) {
-          const res = window.PATPRS.Domain.importDesktopSessions(data);
-          if (res.imported > 0 && currentRoute === 'desktop') renderRoute();
-        }
-      } catch (_) {}
-    }, 30000);
-  }
 
   const ROUTE_TITLES = {};
   C.NAV_SECTIONS.forEach((sec) => {
@@ -171,6 +154,7 @@
         el('span', { text: '·' }),
         el('a', { href: 'terms.html', style: 'color:var(--accent-cyan);text-decoration:none;', text: 'Terms of Service' }),
       ]),
+      el('div', { className: 'form-hint', style: 'font-family:var(--font-mono);font-size:10px;opacity:0.75;', text: `PATPRS v${C.APP_VERSION} · Built by HackerG` }),
     ]);
 
     root.appendChild(el('div', { className: 'auth-screen' }, card));
@@ -294,7 +278,6 @@
 
   function handleSignOut() {
     if (miniTimerIv) { clearInterval(miniTimerIv); miniTimerIv = null; }
-    if (desktopAutoIv) { clearInterval(desktopAutoIv); desktopAutoIv = null; }
     Charts.destroyAll();
     DB.unload();
     Auth.signOut();
@@ -543,7 +526,6 @@
     renderAppShell(document.getElementById('app-root'));
     initPullToRefresh();
     initLandscapeAutoTimer();
-    startDesktopAutoSync();
     if (window.PATPRS.Reminders) window.PATPRS.Reminders.init();
     window.__patprsOpenQuickLog = () => handleLaunchAction('quick_log');
     window.__patprsHandleLaunch = handleLaunchAction;

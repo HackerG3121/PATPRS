@@ -2,24 +2,106 @@
 
 All notable changes to **PATPRS** are documented here.
 
-## [v3.5.3] - 2026-12-30
+## [v3.10.0] - 2026-12-30
+### Added
+- **Daily & Weekly Email Reports (Primary + Alternative CC Email)**:
+  - Upgraded **Reports** with **`Today`**, **`Yesterday`**, **`Last 7 Days`**, and **`Prev Week`** views plus top category breakdown chips.
+  - Added per-user persisted **`Your Email (Primary)`** (defaults to signed-in Google email) and **`Alternative Email (CC)`** settings synced via Google Drive.
+  - Added **`Send via Email App`** (`mailto:` handler added on Android `MainActivity.kt` too — works instantly everywhere), **`Send via Gmail`** (direct send via optional `gmail.send` scope on Web, Windows & Android), and **`Copy Report`**.
+  - Expanded automated QA suite (`verifyV3.js`) to **17 checks**.
+
+## [v3.9.1] - 2026-12-30
+### Added
+- **Sync ALL Google Calendars except Birthdays & Holidays**: lists every calendar in the signed-in Google account (`calendar.calendarlist.readonly` with graceful primary-only fallback), automatically skips Google **Birthdays** and **Holidays** calendars (and `eventType: 'birthday'` events), deduplicates events, shows the source calendar badge on secondary calendars, and expanded `verifyV3.js` to **16 checks**.
+
+## [v3.9.0] - 2026-12-30
+### Added
+- **Two-way Google Calendar save (`calendar.events`)**: events and meetings created in PATPRS now save directly into your **primary Google Calendar** on the same signed-in Google account.
+  - Added **`+ Add Event`** modal (`openEventModal`) on the **Calendar** page and **`+ Add`** shortcut on **Overview**.
+  - Added **`Also save to Google Calendar`** checkbox + **Start Time** inside **Log Activity** (auto-checked when selecting **`MEETING`**).
+  - Automatic token scope check clears older read-only tokens cleanly so you reconnect once seamlessly.
+  - Expanded automated QA suite (`verifyV3.js`) to **15 checks** covering IST timed payloads (with midnight rollover) and all-day events.
+
+## [v3.8.0] - 2026-12-30
+### Added
+- **Dedicated Google Calendar page** (`Calendar` in the **Workspace** sidebar) with **`Upcoming`**, **`Today`**, and **`Past 7 Days`** tabs, KPI strip, safe **`Join Meet`** / **`Open in Calendar`** links, one-tap **`Log as Meeting`**, and bulk **`Import Past Meetings`**.
+### Removed
+- **Removed Desktop Monitor mode** across Web App (`desktopView.js`, sidebar entry, auto-sync timer, `domain.js` helpers), local dev server (`/api/desktop-sessions`), Windows launcher/uninstaller/scripts, and Privacy Policy. Replaced its Workspace slot directly with **Google Calendar**.
+
+## [v3.7.0] - 2026-12-30
+### Added
+- **Google Calendar Read-Only Integration (Events & Meetings)**: connects to **Google Calendar** using the **same signed-in Google account** (`calendar.readonly` incremental OAuth on Web, Windows, and native Android `GoogleAuthUtil`). Displays upcoming events and meetings on **Overview** and inside **Integrations** with safe **`Join Meet`** links, one-tap **`Log`** into Activities, deduplicated **`Import Past Meetings`** (last 7 days), and offline/cross-device caching inside Google Drive.
+- Expanded automated QA suite (`verifyV3.js`) to **14 checks** covering Calendar parsing, unsafe link stripping, and meeting deduplication.
+
+## [v3.6.4] - 2026-12-30
+### Changed
+- **Adaptive GitHub Heatmap (4 months Portrait / 1 year Landscape)**: automatically fits **4 months (`17` weeks)** edge-to-edge in **portrait mode** and the full **1 year (`Jan`–`Dec`, 52–53 weeks)** edge-to-edge in **landscape / desktop mode** with zero horizontal scrollbar (`aspect-ratio: 1 / 1; width: 100%;`), live rotation updates, and year switcher starting strictly from the user's **`first_login_year`**.
+
+## [v3.6.3] - 2026-12-30
+### Changed
+- **6-Month GitHub Heatmap**: expanded from 4 weeks (`28` days) to **6 months (`26` weeks / `182` days)** with crisp `13px` squares, `Mon`/`Wed`/`Fri` labels, monthly headers, auto-scroll to current week on mobile, and dynamic year switcher starting from the user's **`first_login_year`**.
+
+## [v3.6.2] - 2026-12-30
+### Changed
+- **4-Week GitHub Heatmap starting from user login year**: tightened the GitHub-style heatmap to **only the last 4 weeks (`28` days, `24px` crisp squares)** with `Mon`/`Wed`/`Fri` labels, month headers, exact GitHub greens, and `Less → More` legend. Year switcher buttons now start strictly from the user's persisted **`first_login_year`** (no empty prior years before signup).
+- Expanded automated QA suite (`verifyV3.js`) to **13 checks** including login-year verification and zero legacy Apps Script references.
+
+## [v3.6.1] - 2026-12-30
+### Changed
+- **GitHub-exact Activity Heatmap**: matched GitHub's contribution graph with full-year `Jan`–`Dec` month labels, `Mon` / `Wed` / `Fri` weekday axis, clean solid `11px` green squares (`#161b22` → `#39d353` dark, `#ebedf0` → `#216e39` light), interactive **year switcher (`2026` / `2025` / `2024`)** with active blue pill, `Less [][][][][] More` legend, tap-to-inspect date/minutes footer, and horizontal scroll auto-aligned to current weeks on mobile.
+
+## [v3.6.0] - 2026-12-30
+### Changed
+- **GitHub-style 8-Week Focus Consistency Heatmap**: upgraded from a plain 12-week grid to a calendar-aligned **8-week (`Sun–Sat`) GitHub-style heatmap** with weekday labels on the left (`Sun`–`Sat`), week start **date headers** along the top (`Nov 8`, `Nov 15`, ..., `Dec 27`), day-of-month numbers inside each square, cyan outline on **Today**, dimmed future cells for the current week, and full day/date detail on tap (`Wed, 30 Dec 2026 · ...`). Updated `buildHeatmapDays()` default and Analytics heatmap to **8 weeks (56 days)**.
+
+## [v3.5.8] - 2026-12-30
+### Changed
+- **Sticky To-Do List title header in Landscape Focus Mode**: pinned `.timer-todo-panel .card-header` flush at the top (`position: sticky; top: 0; background: var(--bg-surface);`) with a subtle bottom divider so the **To-Do List** title stays fixed at the top while tasks scroll underneath.
+
+## [v3.5.7] - 2026-12-30
 ### Fixed
+- **Scrollable To-Do List card in Landscape Focus Mode**: matched `.timer-todo-panel` to `.timer-session-card` (`html.landscape-focus`, `padding: 10px 12px`, `overflow-y: auto; overscroll-behavior: contain;`, `> * { flex-shrink: 0; }`) so the entire **To-Do List** card scrolls smoothly inside its 50% box when tasks overflow, while the Timer and outer page stay locked.
+
+## [v3.5.6] - 2026-12-30
+
+### Fixed
+
+- **Scrollable Session Label card in Landscape Focus Mode** (keeping the exact `v3.5.4` layout with all controls visible): enabled contained vertical scrolling inside `.timer-session-card` with `justify-content: flex-start` and `flex-shrink: 0` on children so the heading, label input, **Category**, **Project**, and **Linked Task** are all cleanly visible and scrollable inside their 50% card without moving the rest of the screen.
+
+## [v3.5.4] - 2026-12-30
+
+### Changed
+
+- **Landscape Focus proportions**: resized the timer circle SVG (`width: 100%; height: 100%;` + `clamp(148px, 60vh, 212px)`) and larger countdown digits (`clamp(28px, 9.5vh, 42px)`) to scale cleanly on Android WebView, and split the right column **50 / 50** (`grid-template-rows: minmax(0, 1fr) minmax(0, 1fr)`) between **Session Label** (top) and **To-Do List** (bottom).
+
+## [v3.5.3] - 2026-12-30
+
+### Fixed
+
 - **Landscape Focus Mode scroll lock**: locked the landscape viewport (`html.landscape-focus`, `position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none`), disabled Pull-to-Refresh dragging in landscape focus mode, and scaled the timer ring responsively (`clamp(128px, 50vh, 176px)`) so the entire screen fits cleanly with zero outer page scrolling. Only the To-Do list scrolls inside its own container when tasks overflow.
 
 ## [v3.5.2] - 2026-12-30
+
 ### Changed
+
 - **Landscape Focus Split refined**: Left column shows **only the Reverse Timer** (bigger `185px` ring, presets, controls). Right column is **split along the X-axis** with **Session Label** on top and a scrollable **To-Do List** below.
 
 ## [v3.5.1] - 2026-12-30
+
 ### Changed
+
 - **Distraction-free Landscape Focus Mode**: automatically hides the topbar, bottom navigation bar, and sidebar menu list in phone landscape so the **Reverse Timer** and **To-Do List** fill 100% of the screen. Menus reappear automatically when rotating back to portrait.
 
 ## [v3.5.0] - 2026-12-30
+
 ### Added
+
 - **Auto Landscape Focus Mode** on mobile: rotating your phone to landscape automatically switches to the **Reverse Timer** (`15m / 25m / 45m / 60m` presets) side-by-side with an interactive **To-Do Task List** (check off done, add new tasks inline, or tap any task to link the countdown timer to it). Rotating back to portrait restores your previous screen.
 
 ## [v3.4.0] - 2026-12-30
+
 ### Added
+
 - **Native mobile polish** on Android & mobile web:
   - Dynamic **status bar & navigation bar theme sync** matching Dark/Light mode (`WindowInsetsControllerCompat`).
   - Subtle **haptic feedback** on navigation, saves, and pull-to-refresh.
@@ -31,19 +113,25 @@ All notable changes to **PATPRS** are documented here.
   - Disabled WebView zoom jitter, overscroll glow, and mobile tap highlight flashes.
 
 ## [v3.3.0] - 2026-12-29
+
 ### Added
+
 - **Recurring Activity Check-In Push Notifications** (default **every 3 hours**, customizable 15m–12h in Settings, instant **Send Test Notification**, `BOOT_COMPLETED` reschedule on Android, browser Notification API on Web/Windows). Tapping the notification opens **PATPRS → Quick Log Activity**.
 - **Native Android Home-Screen Widget (`PATPRS Quick Log`)** showing Today's Focus, Active Streak, Open Tasks, active check-in interval, and a one-tap **`+ Log Current Activity`** button synced live from the app.
 - Built `releases/v3.3.0/{windows,android}/` packages.
 
 ## [v3.2.1] - 2026-12-29
+
 ### Added
+
 - Connected public **Google OAuth 2.0 Web Client ID** in `web-app/web/config.js` so **Web** (`hackerg3121.github.io`, `patprs.netlify.app`, `localhost:3100`), **Windows**, and **Android** all share the exact same Gmail + Drive sync (`My Drive / PATPRS Data / patprs_v3_database.json`).
 - Updated Windows desktop launcher (`PATPRS.exe` / `launch-patprs.ps1`) to open the live HTTPS Web App for **Sign in with Google** and `localhost:3100` for **Offline Workspace**.
 - Published fresh `releases/v3.2.1/{windows,android}/` packages.
 
 ## [v3.2.0] - 2026-12-29
+
 ### Added
+
 - **Native Android Google Sign-In** (`play-services-auth:21.3.0`) — native Gmail picker right over the app with background `GoogleAuthUtil` Drive token refresh (`drive.file` scope).
 - Dynamic Google Identity Services loader (`loadGisScript`) and `clearAllGoogleState()` reset helper in `auth.js`.
 - **Privacy Policy** (`privacy.html`) and **Terms of Service** (`terms.html`) linked from Sign-In card.
@@ -51,52 +139,70 @@ All notable changes to **PATPRS** are documented here.
 - Automated **GitHub Pages** deployment workflow (`.github/workflows/pages.yml`).
 
 ## [v3.1.1] - 2026-12-29
+
 ### Added
+
 - Full **Android landscape mode** (`android:screenOrientation="fullSensor"`, state-preserving `configChanges`, responsive landscape CSS, `"orientation": "any"`).
 - **Windows one-click Installer & Uninstaller** — both `.exe` (`PATPRS-Setup.exe`, `PATPRS-Uninstall.exe`, `PATPRS.exe`) and `.bat`/`.ps1` scripts inside `PATPRS-v3.1.1-windows.zip`.
 - Organized versioned builds inside `releases/v3.1.1/{windows,android}/` and `releases/v3.1.0/{windows,android}/`.
 
 ## [v3.1.0] - 2026-12-29
+
 ### Added
+
 - Complete removal of Google Apps Script dependencies (100% self-hosted `web-app/web/`).
 - Persistent login across app/browser restarts and exact 2-option start screen (`Sign in with Google` & `Local Database`).
 - **Desktop Monitor Auto-Sync** (every 30s, pushes laptop sessions to Google Drive when signed in).
 
 ## [v3.0.5] - 2026-12-29
+
 ### Added
+
 - Automated **GitHub Actions** CI (`ci.yml`) running automated QA verification on every push and pull request.
 - Automated **GitHub Releases** workflow (`release.yml`) packaging and attaching Android APK and Windows App zip assets automatically on version tags.
 - Standard repository community files: `LICENSE` (MIT), `CONTRIBUTING.md`, `SECURITY.md`, issue templates, and pull request template.
 - Termux-style download badges and direct download links in `README.md`.
 
 ## [v3.0.4] - 2026-12-29
+
 ### Added
+
 - Final restructured layout: `web-app/`, `windows-app/`, and `android-app/`.
 - Ready-to-install `android-app/PATPRS-v3-final.apk` (`com.hackerg.patprs.v3`, works without Developer Mode).
 - Native Windows desktop launcher with System Tray, custom `patprs.ico`, and Desktop/Start Menu shortcuts.
 - Packaged portable Windows release zip (`releases/PATPRS-v3.0.4-windows.zip`).
+
 ### Fixed
+
 - Google **AccountChooser** routing for multi-account safety on Android and Windows.
 - Auto sign-in flow when running inside the Google Apps Script Web App (`executeAs: USER_ACCESSING`).
 - Removed deprecated WebView `databaseEnabled` warning (`0` Kotlin warnings).
 
 ## [v3.0.3] - 2026-12-28
+
 ### Added
+
 - **Desktop Monitor** module with privacy blocklist, keyword-to-category mapping, deduplicated import, and live laptop sync endpoint (`/api/desktop-sessions`).
 - Pure PowerShell Windows companion (`windows-app/desktop-monitor/monitor.ps1`, `start-monitor.bat`).
 
 ## [v3.0.2] - 2026-12-28
+
 ### Changed
+
 - Simplified theme selector to **Dark / Light** only, including directly on the Sign-In screen.
 - Replaced text glyph with custom emerald/cyan **shield-pulse** SVG/vector logo across Web, Windows, and Android.
 
 ## [v3.0.1] - 2026-12-28
+
 ### Changed
+
 - Streamlined Sign-In screen to only **Sign in with Google** and **Try Offline** (removed OAuth Client ID setup prompts).
 - Connected standalone Google Apps Script backend (`executeAs: USER_ACCESSING`, least-privilege `drive.file` scope).
 
 ## [v3.0.0] - 2026-12-28
+
 ### Added
+
 - Complete v3 ground-up rebuild with all 19 productivity modules and Notion-style Knowledge Base.
 - Strict per-user account isolation (`patprs_u_<subId>_db` local cache + private Google Drive JSON file per user).
 - Multi-device `updated_at` timestamp merge, formula-injection guards, redacted logs, and zero `innerHTML` rendering.

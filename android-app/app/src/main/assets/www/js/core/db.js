@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Per-User Namespaced Local Database (`patprs_u_<googleSub>_db`)
  *
@@ -83,6 +84,21 @@ window.PATPRS.DB = (function () {
         });
       }
     });
+
+    if (!existingSettings.has('first_login_year')) {
+      const curYear = Number(now.slice(0, 4)) || 2026;
+      const createdYear = base.created_at ? Number(String(base.created_at).slice(0, 4)) : curYear;
+      const signedYear = user && user.signedInAt ? Number(String(user.signedInAt).slice(0, 4)) : curYear;
+      const startYear = Math.min(
+        createdYear >= 2000 && createdYear <= curYear ? createdYear : curYear,
+        signedYear >= 2000 && signedYear <= curYear ? signedYear : curYear
+      );
+      base.tables.settings.push({
+        key: 'first_login_year',
+        value: String(startYear),
+        updated_at: now,
+      });
+    }
 
     base.owner_sub = (user && user.sub) || base.owner_sub || '';
     base.schema_version = C.APP_VERSION;

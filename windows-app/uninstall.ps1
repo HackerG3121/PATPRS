@@ -1,3 +1,4 @@
+# © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS
 # PATPRS — One-Click Windows Uninstaller (Per-User, No Admin Required)
 # Removes shortcuts, Windows Apps entry, and %LOCALAPPDATA%\PATPRS cleanly.
 
@@ -56,14 +57,6 @@ $lblMsg.Location = New-Object System.Drawing.Point 22, 58
 $lblMsg.Size = New-Object System.Drawing.Size 330, 58
 $card.Controls.Add($lblMsg)
 
-$chkLogs = New-Object System.Windows.Forms.CheckBox
-$chkLogs.Text = 'Also delete Desktop Monitor sessions.json logs'
-$chkLogs.Checked = $false
-$chkLogs.ForeColor = $txtMain
-$chkLogs.Location = New-Object System.Drawing.Point 24, 126
-$chkLogs.Size = New-Object System.Drawing.Size 326, 26
-$card.Controls.Add($chkLogs)
-
 $btnRemove = New-Object System.Windows.Forms.Button
 $btnRemove.Text = 'Uninstall'
 $btnRemove.BackColor = $danger
@@ -92,10 +85,9 @@ $btnRemove.Add_Click({
   $btnRemove.Enabled = $false
   $btnCancel.Enabled = $false
 
-  # 1. Stop running PATPRS launcher / monitor processes
+  # 1. Stop running PATPRS launcher processes
   Get-CimInstance Win32_Process | Where-Object {
     ($_.CommandLine -like '*launch-patprs.ps1*') -or
-    ($_.CommandLine -like '*monitor.ps1*') -or
     ($_.CommandLine -like '*PATPRS*localServer.js*')
   } | ForEach-Object {
     if ($_.ProcessId -ne $PID) {
@@ -112,23 +104,14 @@ $btnRemove.Add_Click({
   # 3. Remove Windows Settings -> Apps registry entry
   if (Test-Path $RegPath) { Remove-Item -Path $RegPath -Recurse -Force }
 
-  # 4. Preserve sessions.json unless user explicitly checked deletion
-  $savedSessions = $null
-  $sessionsFile = Join-Path $InstallRoot 'windows-app\desktop-monitor\sessions.json'
-  if (-not $chkLogs.Checked -and (Test-Path $sessionsFile)) {
-    $savedSessions = Join-Path $env:TEMP ('patprs_sessions_backup_' + (Get-Date -Format 'yyyyMMddHHmmss') + '.json')
-    Copy-Item -Force $sessionsFile $savedSessions
-  }
-
-  # 5. Schedule clean removal of install folder after this window closes
+  # 4. Schedule clean removal of install folder after this window closes
   if (Test-Path $InstallRoot) {
     $cmd = "timeout /t 2 /nobreak >nul & rmdir /s /q `"$InstallRoot`""
     Start-Process -FilePath 'cmd.exe' -ArgumentList "/c $cmd" -WindowStyle Hidden
   }
 
-  $note = if ($savedSessions) { "`n`nYour Desktop Monitor logs were backed up to:`n$savedSessions" } else { '' }
   [System.Windows.Forms.MessageBox]::Show(
-    "PATPRS has been uninstalled cleanly.$note",
+    'PATPRS has been uninstalled cleanly.',
     'PATPRS Uninstalled',
     'OK',
     'Information'

@@ -1,3 +1,4 @@
+# © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS
 # Compiles PATPRS.exe, PATPRS-Setup.exe, and PATPRS-Uninstall.exe
 # using built-in .NET Framework csc.exe (zero external dependencies).
 $ErrorActionPreference = 'Stop'

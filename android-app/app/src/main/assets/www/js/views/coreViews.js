@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Core Views: Overview Dashboard, Activity Manager, Time Tracker, Task Manager
  * Strictly DOM-safe (zero HTML string injection).
@@ -29,6 +30,14 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const taskSel = UI.selectInput([{ value: '', label: 'None' }].concat(tasks.map((t) => ({ value: t.id, label: t.title }))), a.task_id || '');
     const notesIn = el('textarea', { className: 'textarea', placeholder: 'Optional notes...' });
     notesIn.value = a.notes || '';
+    const canSaveCal = Boolean(window.PATPRS.Auth && window.PATPRS.Auth.isGoogleMode && window.PATPRS.Auth.isGoogleMode() && window.PATPRS.CalendarSync);
+    const saveToCalChk = el('input', { type: 'checkbox', checked: Boolean(!a.id && a.activity_type === 'MEETING' && canSaveCal && window.PATPRS.CalendarSync.isConnected()) });
+    const startTimeIn = el('input', { className: 'input', type: 'time', value: a.start_time || (S.istParts(new Date()).hour + ':' + S.istParts(new Date()).minute) });
+    if (canSaveCal && !a.id) {
+      typeSel.addEventListener('change', () => {
+        if (typeSel.value === 'MEETING') saveToCalChk.checked = true;
+      });
+    }
 
     let focusScore = Number(a.focus_score) || 4;
     let moodScore = Number(a.mood_score) || 4;
@@ -63,6 +72,12 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       UI.field('Focus Rating (1–5)', makeRating(focusScore, (v) => { focusScore = v; })),
       UI.field('Mood / Energy (1–5)', makeRating(moodScore, (v) => { moodScore = v; })),
       UI.field('Notes', notesIn, null, true),
+      canSaveCal && !a.id
+        ? UI.field('Start Time (for Calendar)', startTimeIn)
+        : null,
+      canSaveCal && !a.id
+        ? UI.field('Google Calendar', el('label', { style: 'display:inline-flex;align-items:center;gap:8px;min-height:38px;cursor:pointer;' }, [saveToCalChk, 'Also save to Google Calendar']))
+        : null,
     ]);
 
     let modal = null;
@@ -70,12 +85,13 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       type: 'button',
       className: 'btn btn-primary',
       text: a.id ? 'Save Changes' : 'Log Activity',
-      onClick: () => {
+      onClick: async () => {
         try {
-          D.saveActivity({
+          const payload = {
             id: a.id,
             title: titleIn.value,
             date: dateIn.value,
+            start_time: canSaveCal && !a.id && saveToCalChk.checked ? startTimeIn.value : (a.start_time || ''),
             duration_minutes: Number(durIn.value),
             category_id: catSel.value,
             activity_type: typeSel.value,
@@ -84,9 +100,28 @@ window.PATPRS.Views = window.PATPRS.Views || {};
             focus_score: focusScore,
             mood_score: moodScore,
             notes: notesIn.value,
-          });
+          };
+          const savedAct = D.saveActivity(payload);
           modal.close();
-          UI.toast(a.id ? 'Activity updated.' : 'Activity logged!', 'success');
+          if (canSaveCal && !a.id && saveToCalChk.checked) {
+            try {
+              const ev = await window.PATPRS.CalendarSync.createEvent({
+                title: payload.title,
+                date: payload.date,
+                start_time: startTimeIn.value,
+                duration_minutes: payload.duration_minutes,
+                description: payload.notes,
+              });
+              if (ev && ev.id && savedAct && savedAct.id) {
+                D.saveActivity({ ...savedAct, source: 'GCAL', external_ref: String(ev.id) });
+              }
+              UI.toast('Saved to Activities & Google Calendar!', 'success');
+            } catch (calErr) {
+              UI.toast('Activity saved! Calendar error: ' + calErr.message, 'warn');
+            }
+          } else {
+            UI.toast(a.id ? 'Activity updated.' : 'Activity logged!', 'success');
+          }
           if (onSaved) onSaved();
         } catch (err) {
           UI.toast(err.message, 'error');
@@ -183,7 +218,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
         el('h3', { className: 'card-title', text: 'Focus Consistency Heatmap' }),
         el('span', { className: 'badge badge-blue', text: `${data.streaks.totalDays} active days` }),
       ]),
-      UI.renderHeatmap(data.heatmap, (date) => app.navigate('activities', { exact_date: date })),
+      UI.renderHeatmap(data.heatmap, (date) => app.navigate('activities', { exact_date: date }), { byDateAll: data.activityByDate, years: data.activityYears }),
     ]));
 
     // Recent activities + upcoming tasks
@@ -233,6 +268,54 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       ]),
     ]);
     wrap.appendChild(bottomRow);
+
+    // Upcoming Google Calendar Events & Meetings card
+    const CalSync = window.PATPRS.CalendarSync;
+    const calConnected = Boolean(CalSync && CalSync.isConnected());
+    const upcomingEvents = calConnected ? CalSync.getUpcomingEvents(5) : [];
+    const calCard = el('div', { className: 'card' }, [
+      el('div', { className: 'card-header' }, [
+        el('h3', { className: 'card-title', text: 'Upcoming Events & Meetings' }),
+        el('div', { className: 'toolbar-group' }, [
+          window.PATPRS.Auth && window.PATPRS.Auth.isGoogleMode() && window.PATPRS.Views.openEventModal
+            ? el('button', { type: 'button', className: 'btn btn-sm btn-primary', onClick: () => window.PATPRS.Views.openEventModal(() => app.rerender()) }, [UI.icon('plus', 13), 'Add'])
+            : null,
+          el('button', {
+            type: 'button',
+            className: 'btn btn-ghost btn-sm',
+            text: calConnected ? 'Open Calendar →' : 'Connect →',
+            onClick: () => app.navigate('calendar'),
+          }),
+        ]),
+      ]),
+      calConnected
+        ? (upcomingEvents.length
+          ? el('div', { className: 'item-list' }, upcomingEvents.map((ev) => {
+            const already = CalSync.isEventLogged(ev.id);
+            return el('div', { className: 'checkin-row' }, [
+              el('div', { style: 'min-width:0;' }, [
+                el('div', { style: 'font-weight:600;font-size:13px;', text: ev.title }),
+                el('div', { className: 'form-hint', text: `${ev.date} · ${CalSync.formatEventTime(ev)}` + (ev.is_meeting ? ' · Meeting' : '') }),
+              ]),
+              el('div', { className: 'toolbar-group', style: 'flex-shrink:0;' }, [
+                ev.meet_link ? UI.safeExternalAnchor(ev.meet_link, 'Join', 'badge badge-cyan') : null,
+                el('button', {
+                  type: 'button',
+                  className: 'btn btn-sm' + (already ? '' : ' btn-primary'),
+                  disabled: already,
+                  text: already ? 'Logged' : 'Log',
+                  onClick: () => {
+                    const r = CalSync.logEventAsActivity(ev);
+                    if (r.logged) { UI.toast('Event logged to Activities!', 'success'); app.rerender(); }
+                  },
+                }),
+              ]),
+            ]);
+          }))
+          : el('div', { className: 'form-hint', text: 'No upcoming events or meetings scheduled.' }))
+        : UI.emptyState('calendar', 'Google Calendar not connected', 'Connect your signed-in Google account to view upcoming events and meetings here.', 'Connect Calendar', () => app.navigate('calendar')),
+    ]);
+    wrap.appendChild(calCard);
 
     root.appendChild(wrap);
 

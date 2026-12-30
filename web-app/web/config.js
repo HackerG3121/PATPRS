@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS — Self-Hosted Web Configuration
  *
@@ -11,6 +12,8 @@
 window.PATPRS_CONFIG = {
   GOOGLE_CLIENT_ID: '671976837148-nn18mkfks9anmv65vvg0mhgl3htq9o5j.apps.googleusercontent.com',
   DRIVE_SCOPES: 'openid email profile https://www.googleapis.com/auth/drive.file',
+  CALENDAR_SCOPE: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+  GMAIL_SEND_SCOPE: 'https://www.googleapis.com/auth/gmail.send',
   DRIVE_FOLDER_NAME: 'PATPRS Data',
   DRIVE_FILE_NAME: 'patprs_v3_database.json',
   APP_NAME: 'PATPRS',

@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Theme-Aware Chart.js v4 Wrappers with Click-Through & SVG Fallback
  */

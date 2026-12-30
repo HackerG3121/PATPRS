@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Comprehensive Automated Verification Suite
  * Verifies:
@@ -122,6 +123,7 @@ const loadOrder = [
   'js/core/theme.js',
   'js/core/auth.js',
   'js/core/driveSync.js',
+  'js/core/calendarSync.js',
   'js/core/db.js',
   'js/core/reminders.js',
   'js/services/domain.js',
@@ -216,7 +218,10 @@ check('Core module rollups: Goals, Learning, Skills, KB, Achievements, Analytics
   assert.strictEqual(Domain.listAchievements().length, 1);
 
   const dash = Domain.getDashboardData();
-  assert.strictEqual(dash.heatmap.length, 84);
+  assert.strictEqual(dash.heatmap.length, 365);
+  assert.strictEqual(Array.isArray(dash.activityYears), true);
+  assert.strictEqual(dash.activityYears[0], Number(Security.todayIst().slice(0, 4)));
+  assert.strictEqual(dash.activityYears[dash.activityYears.length - 1], Number(Security.todayIst().slice(0, 4)), 'New user year list must start from their login year');
   assert.strictEqual(dash.todayMinutes, 90);
 
   const an = Domain.getAnalytics(30);
@@ -239,20 +244,13 @@ check('Core module rollups: Goals, Learning, Skills, KB, Achievements, Analytics
   assert.strictEqual(impRes.errors.length, 1);
 });
 
-check('Desktop Monitor imports, deduplicates, and respects privacy blocklist', () => {
-  const sample = {
-    sessions: [
-      { id: 's1', app: 'Code', title: 'app.js - PATPRS', date: Security.todayIst(), started_at: Security.todayIst() + 'T09:00:00+05:30', ended_at: Security.todayIst() + 'T09:30:00+05:30', duration_sec: 1800 },
-      { id: 's2', app: 'Chrome', title: 'My Bank Password Vault', date: Security.todayIst(), duration_sec: 600 },
-    ],
-  };
-  const r1 = Domain.importDesktopSessions(sample);
-  assert.strictEqual(r1.imported, 1);
-  assert.strictEqual(r1.excluded, 1);
-  const r2 = Domain.importDesktopSessions(sample);
-  assert.strictEqual(r2.imported, 0);
-  assert.strictEqual(r2.skipped, 1);
-  assert.strictEqual(Domain.getDesktopSummary().todayMinutes, 30);
+check('Zero Desktop Monitor leftovers in web-app/web/', () => {
+  const hits = [];
+  walk(WEB, ['.js', '.html']).forEach((f) => {
+    const src = fs.readFileSync(f, 'utf8');
+    if (/desktopView|\/api\/desktop-sessions|importDesktopSessions|Desktop Monitor/i.test(src)) hits.push(path.relative(ROOT, f));
+  });
+  assert.deepStrictEqual(hits, [], 'Found Desktop Monitor leftovers in: ' + hits.join(', '));
 });
 
 check('Activity check-in reminders default to 3h and allow custom interval', () => {
@@ -265,6 +263,102 @@ check('Activity check-in reminders default to 3h and allow custom interval', () 
   Reminders.setConfig(false, 15);
   assert.strictEqual(Reminders.isEnabled(), false);
   Reminders.setConfig(true, 180);
+});
+
+check('Google Calendar parser filters unsafe links and deduplicates logged meetings', () => {
+  const { CalendarSync } = sandbox.PATPRS;
+  const parsed = CalendarSync.parseEventItem({
+    id: 'evt_1',
+    summary: 'Sprint Standup',
+    start: { dateTime: Security.todayIst() + 'T10:00:00+05:30' },
+    end: { dateTime: Security.todayIst() + 'T10:45:00+05:30' },
+    hangoutLink: 'https://meet.google.com/abc-defg-hij',
+    attendees: [{ email: 'a@example.com' }, { email: 'b@example.com' }],
+  });
+  assert.strictEqual(parsed.title, 'Sprint Standup');
+  assert.strictEqual(parsed.duration_minutes, 45);
+  assert.strictEqual(parsed.is_meeting, true);
+  assert.strictEqual(parsed.meet_link, 'https://meet.google.com/abc-defg-hij');
+
+  const unsafe = CalendarSync.parseEventItem({
+    id: 'evt_bad',
+    summary: 'Bad Link',
+    start: { date: Security.todayIst() },
+    end: { date: Security.todayIst() },
+    hangoutLink: 'javascript:alert(1)',
+  });
+  assert.strictEqual(unsafe.meet_link, '');
+  assert.strictEqual(unsafe.is_all_day, true);
+
+  const r1 = CalendarSync.logEventAsActivity(parsed);
+  assert.strictEqual(r1.logged, true);
+  const r2 = CalendarSync.logEventAsActivity(parsed);
+  assert.strictEqual(r2.logged, false);
+  assert.strictEqual(r2.skipped, true);
+});
+
+check('Google Calendar buildEventPayload creates valid IST timed & all-day payloads', () => {
+  const { CalendarSync } = sandbox.PATPRS;
+  const timed = CalendarSync.buildEventPayload({
+    title: 'Design Review',
+    date: '2026-12-30',
+    start_time: '23:30',
+    duration_minutes: 60,
+    location: 'Google Meet',
+  });
+  assert.strictEqual(timed.summary, 'Design Review');
+  assert.strictEqual(timed.start.dateTime, '2026-12-30T23:30:00+05:30');
+  assert.strictEqual(timed.end.dateTime, '2026-12-31T00:30:00+05:30');
+  assert.strictEqual(timed.start.timeZone, 'Asia/Kolkata');
+
+  const allDay = CalendarSync.buildEventPayload({
+    title: 'Release Day',
+    date: '2026-12-30',
+    is_all_day: true,
+  });
+  assert.strictEqual(allDay.start.date, '2026-12-30');
+  assert.strictEqual(allDay.end.date, '2026-12-31');
+});
+
+check('Google Calendar excludes Birthdays and Holidays calendars and birthday events', () => {
+  const { CalendarSync } = sandbox.PATPRS;
+  assert.strictEqual(CalendarSync.isExcludedCalendar({ id: 'en.indian#holiday@group.v.calendar.google.com', summary: 'Holidays in India' }), true);
+  assert.strictEqual(CalendarSync.isExcludedCalendar({ id: 'addressbook#contacts@group.v.calendar.google.com', summary: 'Birthdays' }), true);
+  assert.strictEqual(CalendarSync.isExcludedCalendar({ id: 'custom_123', summary: 'Family Birthdays' }), true);
+  assert.strictEqual(CalendarSync.isExcludedCalendar({ id: 'custom_456', summary: 'Public Holidays' }), true);
+  assert.strictEqual(CalendarSync.isExcludedCalendar({ id: 'primary', summary: 'My Schedule', primary: true }), false);
+  assert.strictEqual(CalendarSync.isExcludedCalendar({ id: 'work_789', summary: 'Work Meetings' }), false);
+  assert.strictEqual(CalendarSync.parseEventItem({ id: 'b1', eventType: 'birthday', summary: 'Alex Birthday', start: { date: '2026-12-30' } }), null);
+});
+
+check('Daily & Weekly reports support primary + alternative email formatting and mailto URL', () => {
+  const daily = Domain.buildReport('today');
+  assert.strictEqual(daily.is_daily, true);
+  assert.strictEqual(daily.week_start, daily.week_end);
+  assert.ok(Array.isArray(daily.top_categories));
+
+  Domain.saveReportEmails('primary@example.com', 'alt@example.com');
+  const saved = Domain.getReportEmails();
+  assert.strictEqual(saved.primary, 'primary@example.com');
+  assert.strictEqual(saved.alt, 'alt@example.com');
+
+  const url = Domain.buildReportMailtoUrl(daily, 'primary@example.com', 'alt@example.com');
+  assert.ok(url.startsWith('mailto:primary%40example.com?'));
+  assert.ok(url.includes('cc=alt%40example.com'));
+  assert.ok(url.includes('subject='));
+  assert.ok(url.includes('body='));
+
+  const weekly = Domain.buildReport('prev_week');
+  assert.strictEqual(weekly.is_daily, false);
+});
+
+check('Zero Google Apps Script leftovers in web-app/ and android-app/src/', () => {
+  const hits = [];
+  walk(WEB, ['.js', '.html']).forEach((f) => {
+    const src = fs.readFileSync(f, 'utf8');
+    if (/script\.google\.com|google\.script\.run/i.test(src)) hits.push(path.relative(ROOT, f));
+  });
+  assert.deepStrictEqual(hits, [], 'Found legacy Apps Script references in: ' + hits.join(', '));
 });
 
 check('Android asset parity (after syncWebToAndroid.js)', () => {

@@ -1,3 +1,4 @@
+# © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS
 # PATPRS v3 — Native Windows Desktop App Launcher (System Tray + Dedicated App Window)
 # Runs under Microsoft-signed powershell.exe (no unsigned .exe blocked by App Control).
 
@@ -8,8 +9,6 @@ Add-Type -AssemblyName System.Drawing
 $WinDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BaseDir = Split-Path -Parent $WinDir
 $WebDir = Join-Path $BaseDir 'web-app\web'
-$MonitorDir = Join-Path $WinDir 'desktop-monitor'
-$MonitorScript = Join-Path $MonitorDir 'monitor.ps1'
 $IconPath = Join-Path $WinDir 'patprs.ico'
 $ServerUrl = 'https://hackerg3121.github.io/PATPRS/'
 $LocalUrl = 'http://localhost:3100/'
@@ -23,7 +22,6 @@ if (-not $createdNew) {
 
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-$script:monitorProc = $null
 $script:localServerProc = $null
 $script:forceExit = $false
 
@@ -70,7 +68,7 @@ $txtSub   = [System.Drawing.Color]::FromArgb(255, 148, 163, 184)
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'PATPRS'
-$form.Size = New-Object System.Drawing.Size 440, 505
+$form.Size = New-Object System.Drawing.Size 440, 405
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -82,7 +80,7 @@ if (Test-Path $IconPath) { $form.Icon = New-Object System.Drawing.Icon $IconPath
 $card = New-Object System.Windows.Forms.Panel
 $card.BackColor = $bgCard
 $card.Location = New-Object System.Drawing.Point 24, 22
-$card.Size = New-Object System.Drawing.Size 376, 420
+$card.Size = New-Object System.Drawing.Size 376, 320
 $card.Add_Paint({
   param($s, $e)
   $pen = New-Object System.Drawing.Pen $border, 1
@@ -138,35 +136,14 @@ $btnOffline = New-StyledBtn 'Open Offline Workspace' $green ([System.Drawing.Col
 $btnOffline.Add_Click({ Ensure-LocalServer; Open-AppWindow $LocalUrl })
 $card.Controls.Add($btnOffline)
 
-$sep = New-Object System.Windows.Forms.Label
-$sep.BackColor = $border
-$sep.Location = New-Object System.Drawing.Point 28, 306
-$sep.Size = New-Object System.Drawing.Size 320, 1
-$card.Controls.Add($sep)
-
-$btnMon = New-StyledBtn 'Start Desktop Monitor' $bgBtn $txtMain 320 40 $false
-$btnMon.FlatAppearance.BorderColor = $cyan
-$btnMon.FlatAppearance.BorderSize = 1
-$card.Controls.Add($btnMon)
-
-$lblStatus = New-Object System.Windows.Forms.Label
-$lblStatus.Text = 'Desktop Monitor: Stopped'
-$lblStatus.Font = New-Object System.Drawing.Font 'Consolas', 8.5
-$lblStatus.ForeColor = $txtSub
-$lblStatus.TextAlign = 'MiddleCenter'
-$lblStatus.Location = New-Object System.Drawing.Point 20, 366
-$lblStatus.Size = New-Object System.Drawing.Size 336, 20
-$card.Controls.Add($lblStatus)
-
-$lnkFolder = New-Object System.Windows.Forms.LinkLabel
-$lnkFolder.Text = 'Open Desktop Monitor folder'
-$lnkFolder.LinkColor = $cyan
-$lnkFolder.ActiveLinkColor = $green
-$lnkFolder.TextAlign = 'MiddleCenter'
-$lnkFolder.Location = New-Object System.Drawing.Point 20, 390
-$lnkFolder.Size = New-Object System.Drawing.Size 336, 20
-$lnkFolder.Add_LinkClicked({ if (Test-Path $MonitorDir) { Start-Process explorer.exe "`"$MonitorDir`"" } })
-$card.Controls.Add($lnkFolder)
+$lblMark = New-Object System.Windows.Forms.Label
+$lblMark.Text = 'PATPRS v3.9.1 · Built by HackerG'
+$lblMark.Font = New-Object System.Drawing.Font 'Consolas', 8
+$lblMark.ForeColor = $txtSub
+$lblMark.TextAlign = 'MiddleCenter'
+$lblMark.Location = New-Object System.Drawing.Point 20, 296
+$lblMark.Size = New-Object System.Drawing.Size 336, 18
+$card.Controls.Add($lblMark)
 
 # Tray icon
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
@@ -174,10 +151,6 @@ $menu = New-Object System.Windows.Forms.ContextMenuStrip
 [void]$menu.Items.Add('-')
 [void]$menu.Items.Add('Sign in with Google', $null, { Open-AppWindow $ServerUrl })
 [void]$menu.Items.Add('Open Offline Workspace', $null, { Ensure-LocalServer; Open-AppWindow $LocalUrl })
-[void]$menu.Items.Add('-')
-$trayMonItem = New-Object System.Windows.Forms.ToolStripMenuItem 'Start Desktop Monitor'
-[void]$menu.Items.Add($trayMonItem)
-[void]$menu.Items.Add('Open Monitor Folder', $null, { if (Test-Path $MonitorDir) { Start-Process explorer.exe "`"$MonitorDir`"" } })
 [void]$menu.Items.Add('-')
 [void]$menu.Items.Add('Exit PATPRS', $null, { $script:forceExit = $true; $form.Close() })
 
@@ -188,27 +161,6 @@ $tray.ContextMenuStrip = $menu
 $tray.Visible = $true
 $tray.Add_DoubleClick({ $form.Show(); $form.WindowState = 'Normal'; $form.Activate() })
 
-function Update-MonUi {
-  $running = ($null -ne $script:monitorProc) -and (-not $script:monitorProc.HasExited)
-  $lblStatus.Text = if ($running) { 'Desktop Monitor: Active (saving locally)' } else { 'Desktop Monitor: Stopped' }
-  $lblStatus.ForeColor = if ($running) { $green } else { $txtSub }
-  $btnMon.Text = if ($running) { 'Stop Desktop Monitor' } else { 'Start Desktop Monitor' }
-  $trayMonItem.Text = if ($running) { 'Stop Desktop Monitor' } else { 'Start Desktop Monitor' }
-}
-
-function Toggle-Monitor {
-  if (($null -ne $script:monitorProc) -and (-not $script:monitorProc.HasExited)) {
-    try { Stop-Process -Id $script:monitorProc.Id -Force } catch {}
-    $script:monitorProc = $null
-  } elseif (Test-Path $MonitorScript) {
-    $script:monitorProc = Start-Process -FilePath 'powershell.exe' -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$MonitorScript`"" -WorkingDirectory $MonitorDir -WindowStyle Hidden -PassThru
-  }
-  Update-MonUi
-}
-
-$btnMon.Add_Click({ Toggle-Monitor })
-$trayMonItem.Add_Click({ Toggle-Monitor })
-
 $form.Add_FormClosing({
   param($s, $e)
   if (-not $script:forceExit -and $e.CloseReason -eq [System.Windows.Forms.CloseReason]::UserClosing) {
@@ -216,9 +168,6 @@ $form.Add_FormClosing({
     $form.Hide()
     $tray.ShowBalloonTip(1600, 'PATPRS', 'Still running in your system tray.', 'Info')
     return
-  }
-  if ($script:monitorProc -and -not $script:monitorProc.HasExited) {
-    try { Stop-Process -Id $script:monitorProc.Id -Force } catch {}
   }
   if ($script:localServerProc -and -not $script:localServerProc.HasExited) {
     try { Stop-Process -Id $script:localServerProc.Id -Force } catch {}
@@ -228,5 +177,4 @@ $form.Add_FormClosing({
   $mutex.ReleaseMutex() | Out-Null
 })
 
-Update-MonUi
 [System.Windows.Forms.Application]::Run($form)

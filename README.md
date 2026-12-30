@@ -1,6 +1,7 @@
+<!-- © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS -->
 # PATPRS
 
-**Personal Activity Tracking & Progress Reporting System**
+**Personal Activity Tracking & Progress Reporting System** — *Built by **HackerG***
 
 [![Release](https://img.shields.io/github/v/release/HackerG3121/PATPRS?label=release&color=10b981&style=flat-square)](https://github.com/HackerG3121/PATPRS/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/HackerG3121/PATPRS/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/HackerG3121/PATPRS/actions)
@@ -11,11 +12,11 @@
 
 ## Download
 
-| Platform          | Package                                                                                                               | Download                                                                                                                                                                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Android** | `PATPRS-v3.5.3-android.apk` (`4.1 MB`, Android 7.0+, scroll-locked landscape Timer \| Session + To-Do, Google Sign-In, 3h reminders, Widget) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.5.3/android/PATPRS-v3.5.3-android.apk) |
-| **Windows** | `PATPRS-v3.5.3-windows.zip` & `.exe` installer/uninstaller (Launcher, System Tray & Desktop Monitor) | [**Download ZIP**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.5.3/windows/PATPRS-v3.5.3-windows.zip) · [**Setup EXE**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.5.3/windows/PATPRS-Setup.exe) |
-| **Web App** | Self-hosted static app (`web-app/web/`) — live on GitHub Pages                                                     | [**Open Web App**](https://hackerg3121.github.io/PATPRS/) · [**Hosting Guide**](web-app/README.md)                                                                                                                              |
+| Platform          | Package                                                                                                                                      | Download                                                                                                                                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Android** | `PATPRS-v3.10.0-android.apk` (`4.1 MB`, Android 7.0+, daily & weekly email reports, two-way Google Calendar, adaptive GitHub heatmap, landscape Focus Mode, 3h reminders, Widget) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.10.0/android/PATPRS-v3.10.0-android.apk) |
+| **Windows** | `PATPRS-v3.10.0-windows.zip` & `.exe` installer/uninstaller (Launcher & System Tray) | [**Download ZIP**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.10.0/windows/PATPRS-v3.10.0-windows.zip) · [**Setup EXE**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.10.0/windows/PATPRS-Setup.exe) |
+| **Web App** | Self-hosted static app (`web-app/web/`) — live on GitHub Pages                                                                               | [**Open Web App**](https://hackerg3121.github.io/PATPRS/) · [**Web Guide**](web-app/README.md)                                                                                                                   |
 
 All versions ordered by release: [**`releases/`**](releases/README.md) · [**GitHub Releases →**](https://github.com/HackerG3121/PATPRS/releases)
 
@@ -23,32 +24,31 @@ All versions ordered by release: [**`releases/`**](releases/README.md) · [**Git
 
 ## What Is PATPRS?
 
-PATPRS is a personal productivity and digital activity management workspace built to bring your daily focus, tasks, projects, goals, learning, skills, knowledge base, achievements, analytics, and reports into one unified app — available across **Web**, **Windows**, and **Android**.
+PATPRS is a personal productivity and digital activity workspace built to bring your daily focus, tasks, projects, goals, learning, skills, knowledge base, achievements, analytics, reports, and **Google Calendar** into one unified app — available across **Web**, **Windows**, and **Android**.
 
-- **Web App (`web-app/web/`)** — Pure self-hosted 19-module static web app (zero Google Apps Script dependency). Host on any server (Nginx, Apache, Caddy, Node, Cloudflare Pages, Netlify, etc.) with optional per-user Google Sign-In (`drive.file`) and full **Try Offline** mode.
-- **Windows App (`windows-app/`)** — Lightweight desktop launcher with system tray access and an opt-in, privacy-first **Desktop Monitor** that tracks active foreground app time without capturing keystrokes or screenshots.
-- **Android App (`android-app/`)** — Ready-to-install mobile app built for everyday phone use, with full mobile navigation, dark/light themes, and offline-first storage.
+- **Web App (`web-app/`)** — Pure self-hosted static web app (zero Google Apps Script dependency). Host on any static server with optional per-user **Sign in with Google** (`drive.file` + `calendar.events` + `calendar.calendarlist.readonly`) and full **Local Database** offline mode.
+- **Windows App (`windows-app/`)** — Lightweight native launcher with system tray access, custom shield-pulse icon, and one-click installer/uninstaller.
+- **Android App (`android-app/`)** — Native Kotlin/Gradle WebView wrapper with native Google Sign-In, Google Calendar OAuth, recurring check-in notifications, home-screen widget, app shortcuts, and landscape Focus Mode.
 
 ---
 
 ## Why PATPRS?
 
-- **You own the server and the data:** Runs directly from your own server with no vendor lock-in and no third-party hosted script backend.
-- **All-in-one instead of scattered apps:** Completed tasks roll into project progress, timer sessions log straight into activities, and analytics reflect your real work automatically.
-- **Per-user privacy:** Optional Google OAuth 2.0 (`drive.file`) stores each user's data strictly inside **their own Google Drive** (`PATPRS Data/patprs_v3_database.json`) — never inside a shared database.
-- **No subscriptions or heavy frameworks:** Built cleanly with standard HTML5, CSS3, vanilla JavaScript, Chart.js, and lightweight native wrappers.
-- **Privacy first:** Manual dashboard entry, read-only on-demand integrations, zero fake metrics, redacted logs, formula-safe exports, and an opt-in Desktop Monitor that skips sensitive keywords and never sends background telemetry.
+- **You own the data:** Runs client-side with zero central database. Optional Google OAuth stores your data strictly inside **your own Google Drive** (`PATPRS Data/patprs_v3_database.json`).
+- **Two-way Google Calendar:** Pulls events and meetings from all your Google Calendars (automatically excluding **Birthdays & Holidays**) and lets you save new events and meetings straight back to Google Calendar.
+- **Adaptive GitHub Heatmap:** Shows **4 months** edge-to-edge in portrait and a full **1 year** edge-to-edge in landscape/desktop, starting from your first login year.
+- **Privacy first:** Zero HTML string injection, formula-safe exports, redacted logs, least-privilege scopes, and zero background telemetry.
 
 ---
 
 ## Core Modules
 
-| Area                | Modules                                                                                                                                                                                            |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Workspace** | Overview Dashboard (12-week heatmap & streaks), Activity Manager, Time Tracker (Pomodoro & Stopwatch), Desktop Monitor, Task Manager (List & Kanban)                                               |
-| **Growth**    | Project Manager, Goal Manager (check-in history), Learning Tracker, Skill Development Tracker                                                                                                      |
-| **Insights**  | Notion-style Knowledge Base (slash menu, templates, interactive checklists, toggles, callouts, tables, `[[wiki links]]`, backlinks), Achievement Timeline, Interactive Analytics, Weekly Reports |
-| **System**    | Google & GitHub Integrations, Backup & Restore, CSV/JSON Import & Export, Custom Categories, Global Search (`Ctrl+K`), Settings                                                                  |
+| Area | Modules |
+| --- | --- |
+| **Workspace** | Overview Dashboard (adaptive GitHub heatmap & streaks), Activity Manager, Time Tracker (Reverse Countdown & Stopwatch + landscape Focus Mode), **Google Calendar** (`Upcoming` / `Today` / `Past 7 Days` + create events), Task Manager (List & Kanban) |
+| **Growth** | Project Manager, Goal Manager (check-in history), Learning Tracker, Skill Development Tracker |
+| **Insights** | Notion-style Knowledge Base (slash menu, templates, interactive checklists, toggles, callouts, `[[wiki links]]`, backlinks), Achievement Timeline, Interactive Analytics, Weekly Reports |
+| **System** | Google Drive / Calendar / GitHub Integrations, Backup & Restore, CSV/JSON Import & Export, Custom Categories, Global Search (`Ctrl+K`), Settings (Dark/Light theme & check-in reminders) |
 
 ---
 
@@ -56,10 +56,24 @@ PATPRS is a personal productivity and digital activity management workspace buil
 
 ```text
 PATPRS/
-├── web-app/        # Pure self-hosted static web app (no Google Apps Script)
-├── windows-app/    # Windows desktop launcher, icon, and Desktop Monitor
-├── android-app/    # Android project and PATPRS-v3-final.apk
-├── releases/       # Packaged downloadable app bundles
-├── ARCHITECTURE.md # System architecture overview
-└── PROJECT_PLAN.md # Design roadmap and planning notes
+├── web-app/        # Self-hosted static web app (single source of truth)
+├── windows-app/    # Windows desktop launcher, installer/uninstaller & icon
+├── android-app/    # Kotlin/Gradle Android project & PATPRS-v3-final.apk
+├── releases/       # Version-ordered downloadable Windows & Android builds
+├── assets/         # Brand PNG (120/256/512) & SVG shield-pulse logos
+├── dev/            # Dev tools (localServer.js, syncWebToAndroid.js, verifyV3.js)
+├── docs/           # ARCHITECTURE.md, VERSIONS.md, PROJECT_PLAN.md
+└── archive-v2/     # Archived legacy v2 files (historical reference only)
 ```
+
+---
+
+## Documentation
+- [**System Architecture**](docs/ARCHITECTURE.md)
+- [**Versions & Live Links**](docs/VERSIONS.md)
+- [**Changelog**](CHANGELOG.md) · [**Contributing**](CONTRIBUTING.md) · [**Security**](SECURITY.md) · [**License (MIT)**](LICENSE)
+- Platform guides: [**Web App**](web-app/README.md) · [**Windows App**](windows-app/README.md) · [**Android App**](android-app/README.md)
+
+---
+
+<sub>© 2026 **HackerG** · PATPRS v3.9.1</sub>

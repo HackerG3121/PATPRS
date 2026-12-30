@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -40,26 +41,18 @@ namespace PatprsDesktop
 
         private readonly string _baseDir;
         private readonly string _webDir;
-        private readonly string _monitorDir;
-        private readonly string _monitorScript;
 
-        private Process _monitorProcess;
         private HttpListener _listener;
         private Thread _serverThread;
         private volatile bool _serverRunning;
         private bool _forceExit;
 
         private NotifyIcon _trayIcon;
-        private Label _statusLabel;
-        private Button _monitorBtn;
-        private ToolStripMenuItem _trayMonitorItem;
 
         private static readonly Color BgCanvas = Color.FromArgb(9, 13, 20);
         private static readonly Color BgCard = Color.FromArgb(15, 22, 35);
-        private static readonly Color BgButton = Color.FromArgb(22, 32, 50);
         private static readonly Color BorderSubtle = Color.FromArgb(42, 56, 78);
         private static readonly Color AccentGreen = Color.FromArgb(16, 185, 129);
-        private static readonly Color AccentCyan = Color.FromArgb(6, 182, 212);
         private static readonly Color TextPrimary = Color.FromArgb(241, 245, 249);
         private static readonly Color TextSecondary = Color.FromArgb(148, 163, 184);
 
@@ -67,18 +60,15 @@ namespace PatprsDesktop
         {
             _baseDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ".."));
             _webDir = Path.Combine(_baseDir, "web-app", "web");
-            _monitorDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "desktop-monitor");
-            _monitorScript = Path.Combine(_monitorDir, "monitor.ps1");
 
             InitializeUi();
             InitializeTray();
-            UpdateMonitorUi();
         }
 
         private void InitializeUi()
         {
             Text = "PATPRS";
-            Size = new Size(440, 510);
+            Size = new Size(440, 405);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -96,7 +86,7 @@ namespace PatprsDesktop
             {
                 BackColor = BgCard,
                 Location = new Point(24, 22),
-                Size = new Size(376, 424),
+                Size = new Size(376, 320),
                 Padding = new Padding(24)
             };
             card.Paint += (s, e) =>
@@ -150,42 +140,16 @@ namespace PatprsDesktop
             offlineBtn.Click += (s, e) => OpenOfflineWorkspace();
             card.Controls.Add(offlineBtn);
 
-            var sep = new Label
+            var mark = new Label
             {
-                BackColor = BorderSubtle,
-                Location = new Point(28, 308),
-                Size = new Size(320, 1)
-            };
-            card.Controls.Add(sep);
-
-            _monitorBtn = MakeButton("Start Desktop Monitor", BgButton, TextPrimary, 322, 40, false);
-            _monitorBtn.FlatAppearance.BorderColor = AccentCyan;
-            _monitorBtn.FlatAppearance.BorderSize = 1;
-            _monitorBtn.Click += (s, e) => ToggleDesktopMonitor();
-            card.Controls.Add(_monitorBtn);
-
-            _statusLabel = new Label
-            {
-                Text = "Desktop Monitor: Stopped",
-                Font = new Font("Consolas", 8.5f, FontStyle.Regular),
+                Text = "PATPRS v3.9.1 · Built by HackerG",
+                Font = new Font("Consolas", 8f, FontStyle.Regular),
                 ForeColor = TextSecondary,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Location = new Point(20, 368),
-                Size = new Size(336, 20)
+                Location = new Point(20, 296),
+                Size = new Size(336, 18)
             };
-            card.Controls.Add(_statusLabel);
-
-            var folderLink = new LinkLabel
-            {
-                Text = "Open Desktop Monitor folder",
-                LinkColor = AccentCyan,
-                ActiveLinkColor = AccentGreen,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Location = new Point(20, 392),
-                Size = new Size(336, 20)
-            };
-            folderLink.LinkClicked += (s, e) => OpenMonitorFolder();
-            card.Controls.Add(folderLink);
+            card.Controls.Add(mark);
         }
 
         private Button MakeButton(string text, Color bg, Color fg, int top, int height, bool bold)
@@ -212,10 +176,6 @@ namespace PatprsDesktop
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Sign in with Google", null, (s, e) => OpenAppWindow(CLOUD_URL));
             menu.Items.Add("Open Offline Workspace", null, (s, e) => OpenOfflineWorkspace());
-            menu.Items.Add(new ToolStripSeparator());
-            _trayMonitorItem = new ToolStripMenuItem("Start Desktop Monitor", null, (s, e) => ToggleDesktopMonitor());
-            menu.Items.Add(_trayMonitorItem);
-            menu.Items.Add("Open Monitor Folder", null, (s, e) => OpenMonitorFolder());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit PATPRS", null, (s, e) =>
             {
@@ -334,20 +294,6 @@ namespace PatprsDesktop
                 {
                     var ctx = _listener.GetContext();
                     string reqPath = ctx.Request.Url.AbsolutePath;
-
-                    if (reqPath.Equals("/api/desktop-sessions", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string deskFile = Path.Combine(_monitorDir, "sessions.json");
-                        byte[] payload = File.Exists(deskFile)
-                            ? File.ReadAllBytes(deskFile)
-                            : Encoding.UTF8.GetBytes("{\"active\":null,\"sessions\":[]}");
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        ctx.Response.ContentLength64 = payload.Length;
-                        ctx.Response.OutputStream.Write(payload, 0, payload.Length);
-                        ctx.Response.Close();
-                        continue;
-                    }
-
                     string rel = reqPath == "/" ? "index.html" : reqPath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
                     string full = Path.GetFullPath(Path.Combine(_webDir, rel));
                     if (!full.StartsWith(_webDir, StringComparison.OrdinalIgnoreCase))
@@ -373,58 +319,6 @@ namespace PatprsDesktop
             }
         }
 
-        private void ToggleDesktopMonitor()
-        {
-            if (_monitorProcess != null && !_monitorProcess.HasExited)
-            {
-                try { _monitorProcess.Kill(); } catch { }
-                _monitorProcess = null;
-                UpdateMonitorUi();
-                return;
-            }
-            if (!File.Exists(_monitorScript))
-            {
-                MessageBox.Show("Desktop Monitor script not found:\n" + _monitorScript, "PATPRS",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            try
-            {
-                _monitorProcess = Process.Start(new ProcessStartInfo
-                {
-                    FileName = "powershell.exe",
-                    Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + _monitorScript + "\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    WorkingDirectory = _monitorDir
-                });
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Failed to start Desktop Monitor: " + ex.Message, "PATPRS",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            UpdateMonitorUi();
-        }
-
-        private void UpdateMonitorUi()
-        {
-            bool running = _monitorProcess != null && !_monitorProcess.HasExited;
-            _statusLabel.Text = running ? "Desktop Monitor: Active (saving locally)" : "Desktop Monitor: Stopped";
-            _statusLabel.ForeColor = running ? AccentGreen : TextSecondary;
-            _monitorBtn.Text = running ? "Stop Desktop Monitor" : "Start Desktop Monitor";
-            if (_trayMonitorItem != null)
-                _trayMonitorItem.Text = running ? "Stop Desktop Monitor" : "Start Desktop Monitor";
-        }
-
-        private void OpenMonitorFolder()
-        {
-            if (Directory.Exists(_monitorDir))
-            {
-                Process.Start(new ProcessStartInfo { FileName = _monitorDir, UseShellExecute = true });
-            }
-        }
-
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (!_forceExit && e.CloseReason == CloseReason.UserClosing)
@@ -438,7 +332,6 @@ namespace PatprsDesktop
 
             _serverRunning = false;
             try { if (_listener != null) _listener.Stop(); } catch { }
-            try { if (_monitorProcess != null && !_monitorProcess.HasExited) _monitorProcess.Kill(); } catch { }
             if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); }
             base.OnFormClosing(e);
         }

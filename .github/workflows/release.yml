@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v3.0.5)'
+        description: 'Release tag name (e.g. v3.9.1)'
         required: true
-        default: 'v3.0.5'
+        default: 'v3.9.1'
 
 permissions:
   contents: write
@@ -32,9 +32,8 @@ jobs:
       - name: Package Windows release zip
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          mkdir -p dist/PATPRS-Windows/windows-app/desktop-monitor dist/PATPRS-Windows/web-app/web dist/PATPRS-Windows/dev
+          mkdir -p dist/PATPRS-Windows/windows-app dist/PATPRS-Windows/web-app/web dist/PATPRS-Windows/dev
           cp windows-app/Install-PATPRS.bat windows-app/install.ps1 windows-app/Uninstall-PATPRS.bat windows-app/uninstall.ps1 windows-app/launch-patprs.ps1 windows-app/create-shortcut.ps1 windows-app/generate-icon.ps1 windows-app/patprs.ico windows-app/README.md dist/PATPRS-Windows/windows-app/
-          cp windows-app/desktop-monitor/monitor.ps1 windows-app/desktop-monitor/start-monitor.bat windows-app/desktop-monitor/README.md dist/PATPRS-Windows/windows-app/desktop-monitor/
           cp -r web-app/web/* dist/PATPRS-Windows/web-app/web/
           cp dev/localServer.js dist/PATPRS-Windows/dev/
           mkdir -p "releases/${TAG}/windows" "releases/${TAG}/android"

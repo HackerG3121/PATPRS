@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Schemas, Enums, Structural Defaults & Navigation Metadata
  * Strictly zero invented activity data.
@@ -5,7 +6,7 @@
 window.PATPRS = window.PATPRS || {};
 
 window.PATPRS.CONSTANTS = (function () {
-  const APP_VERSION = '3.0.0';
+  const APP_VERSION = '3.10.0';
   const TIMEZONE = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.TIMEZONE) || 'Asia/Kolkata';
 
   const TABLES = {
@@ -113,6 +114,8 @@ window.PATPRS.CONSTANTS = (function () {
     { key: 'drive_auto_sync', value: 'true', type: 'boolean', group: 'sync', description: 'Automatically sync changes to your Google Drive' },
     { key: 'reminder_enabled', value: 'true', type: 'boolean', group: 'reminders', description: 'Enable periodic activity check-in notifications' },
     { key: 'reminder_interval_min', value: '180', type: 'number', group: 'reminders', description: 'Activity reminder interval in minutes (default 3 hours)' },
+    { key: 'report_primary_email', value: '', type: 'string', group: 'reports', description: 'Primary email for daily and weekly reports' },
+    { key: 'report_alt_email', value: '', type: 'string', group: 'reports', description: 'Alternative CC email for daily and weekly reports' },
   ];
 
   const ENUMS = {
@@ -139,7 +142,7 @@ window.PATPRS.CONSTANTS = (function () {
         { id: 'dashboard', label: 'Overview', icon: 'home' },
         { id: 'activities', label: 'Activities', icon: 'activity' },
         { id: 'timer', label: 'Time Tracker', icon: 'clock' },
-        { id: 'desktop', label: 'Desktop Monitor', icon: 'monitor' },
+        { id: 'calendar', label: 'Calendar', icon: 'calendar' },
         { id: 'tasks', label: 'Tasks', icon: 'check' },
       ],
     },

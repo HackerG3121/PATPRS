@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Safe DOM Builder, SVG Icon Library, Modal, Toast, Heatmap & Helpers
  * Strictly zero HTML string injection (`textContent` / DOM nodes only).
@@ -11,6 +12,7 @@ window.PATPRS.UI = (function () {
     home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
     activity: 'M3 12h4l3-8 4 16 3-8h4',
     clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zm0-14v4l3 2',
+    calendar: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
     check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
     folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
     target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zm0-6a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-4h.01',
@@ -207,47 +209,206 @@ window.PATPRS.UI = (function () {
     return el('div', { className: 'table-wrap' }, el('table', { className: 'data-table' }, [thead, tbody]));
   }
 
-  function renderHeatmap(days, onViewDay) {
-    const wrap = el('div');
-    const detail = el('div', { className: 'heatmap-detail-pill' }, [
-      el('span', { text: 'Tap any day square to inspect focus minutes.' }),
-    ]);
+  function renderHeatmap(days, onViewDay, opts) {
+    const S = window.PATPRS.Security;
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const parseUtc = (ymd) => {
+      const [y, m, d] = String(ymd).split('-').map(Number);
+      return new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+    };
+    const fmtFullDate = (ymd) => {
+      const dt = parseUtc(ymd);
+      return `${DAYS_SHORT[dt.getUTCDay()]}, ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+    };
+
+    const byDateAll = (opts && opts.byDateAll) ? opts.byDateAll : {};
+    if (!opts || !opts.byDateAll) {
+      (days || []).forEach((d) => { byDateAll[d.date] = { minutes: d.minutes, count: d.count }; });
+    }
+    const today = S.todayIst();
+    const curYear = Number(today.slice(0, 4)) || 2026;
+    const years = (opts && Array.isArray(opts.years) && opts.years.length)
+      ? opts.years
+      : [curYear];
+
+    let selectedYear = years[0];
     let selectedBtn = null;
-    const grid = el('div', { className: 'heatmap-grid' });
-    (days || []).forEach((d) => {
-      const lvl = d.minutes <= 0 ? 0 : d.minutes < 45 ? 1 : d.minutes < 120 ? 2 : d.minutes < 240 ? 3 : 4;
-      const btn = el('button', {
-        type: 'button',
-        className: 'heatmap-cell lvl-' + lvl,
-        title: `${d.date}: ${formatMinutes(d.minutes)} (${d.count} logs)`,
-        'aria-label': `${d.date}: ${formatMinutes(d.minutes)}`,
-        onClick: () => {
-          if (selectedBtn) selectedBtn.classList.remove('selected');
-          selectedBtn = btn;
-          btn.classList.add('selected');
-          clear(detail);
-          append(detail, [
-            el('span', { text: `${d.date} · ${formatMinutes(d.minutes)} across ${d.count} activit${d.count === 1 ? 'y' : 'ies'}` }),
-            onViewDay
-              ? el('button', { type: 'button', className: 'btn btn-sm btn-primary', text: 'View Day →', onClick: () => onViewDay(d.date) })
-              : null,
-          ]);
-        },
+
+    const rootWrap = el('div', { className: 'gh-contrib-wrap' });
+    const mainCol = el('div', { className: 'gh-contrib-main' });
+    const yearCol = el('div', { className: 'gh-year-list', role: 'tablist', 'aria-label': 'Year' });
+    const countTitle = el('div', { className: 'gh-contrib-title' });
+    const box = el('div', { className: 'gh-contrib-box' });
+    const scroller = el('div', { className: 'gh-contrib-scroll' });
+    const detail = el('span', { className: 'gh-contrib-detail', text: 'Tap any square to inspect a day' });
+
+    function isWideMode() {
+      if (typeof window === 'undefined' || !window.matchMedia) return true;
+      return window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 680;
+    }
+
+    function drawYear(year) {
+      selectedYear = year;
+      selectedBtn = null;
+      const wide = isWideMode();
+      clear(yearCol);
+      years.forEach((y) => {
+        yearCol.appendChild(el('button', {
+          type: 'button',
+          className: 'gh-year-btn' + (y === selectedYear ? ' active' : ''),
+          text: String(y),
+          onClick: () => drawYear(y),
+        }));
       });
-      grid.appendChild(btn);
-    });
-    const legend = el('div', { className: 'heatmap-legend' }, [
-      el('span', { text: 'Last 12 weeks (84 days)' }),
-      el('span', { style: 'display:inline-flex;align-items:center;gap:4px;' }, [
+
+      let weeks = [];
+      let rangeStart = '';
+      let rangeEnd = '';
+      let clipYear = false;
+      const jan1 = `${year}-01-01`;
+      const dec31 = `${year}-12-31`;
+
+      if (wide) {
+        // Full 1 year (Jan - Dec) aligned Sun..Sat
+        clipYear = true;
+        const startDow = parseUtc(jan1).getUTCDay();
+        const endDow = parseUtc(dec31).getUTCDay();
+        const gridStart = S.addDays(jan1, -startDow);
+        const gridEnd = S.addDays(dec31, 6 - endDow);
+        let cur = gridStart;
+        while (cur <= gridEnd) {
+          weeks.push(cur);
+          cur = S.addDays(cur, 7);
+        }
+        rangeStart = jan1;
+        rangeEnd = dec31;
+      } else {
+        // Portrait: last 4 months (17 weeks) best fit
+        const numWeeks = 17;
+        const anchor = year === curYear ? today : dec31;
+        const anchorDow = parseUtc(anchor).getUTCDay();
+        const endWeekSun = S.addDays(anchor, -anchorDow);
+        const startSun = S.addDays(endWeekSun, -((numWeeks - 1) * 7));
+        for (let w = 0; w < numWeeks; w++) weeks.push(S.addDays(startSun, w * 7));
+        rangeStart = startSun;
+        rangeEnd = S.addDays(endWeekSun, 6);
+      }
+
+      let totalCount = 0;
+      Object.keys(byDateAll).forEach((ymd) => {
+        if (ymd >= rangeStart && ymd <= rangeEnd && ymd <= today) totalCount += (byDateAll[ymd].count || 0);
+      });
+      if (wide) {
+        countTitle.textContent = `${totalCount} activit${totalCount === 1 ? 'y' : 'ies'} in ${year}`;
+      } else {
+        countTitle.textContent = year === curYear
+          ? `${totalCount} activit${totalCount === 1 ? 'y' : 'ies'} in the last 4 months`
+          : `${totalCount} activit${totalCount === 1 ? 'y' : 'ies'} in ${year} (last 4 months)`;
+      }
+
+      clear(detail);
+      detail.textContent = 'Tap any square to inspect a day';
+
+      const table = el('div', {
+        className: 'gh-grid ' + (wide ? 'gh-grid-year' : 'gh-grid-4m'),
+        style: `grid-template-columns: 28px repeat(${weeks.length}, minmax(0, 1fr));`,
+      });
+
+      // Month row above week columns
+      table.appendChild(el('span', { className: 'gh-corner' }));
+      let lastMonthShown = -1;
+      weeks.forEach((wkStart, wi) => {
+        let label = '';
+        for (let r = 0; r < 7; r++) {
+          const ymd = S.addDays(wkStart, r);
+          if (clipYear && (ymd < jan1 || ymd > dec31)) continue;
+          const dt = parseUtc(ymd);
+          const m = dt.getUTCMonth();
+          if ((wi === 0 && r === 0) || dt.getUTCDate() === 1 || (clipYear && ymd === jan1)) {
+            if (m !== lastMonthShown) {
+              label = MONTHS[m];
+              lastMonthShown = m;
+              break;
+            }
+          }
+        }
+        table.appendChild(el('span', { className: 'gh-month-lbl', text: label }));
+      });
+
+      // 7 rows (Sun..Sat), show Mon / Wed / Fri like GitHub
+      const rowLabels = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
+      for (let r = 0; r < 7; r++) {
+        table.appendChild(el('span', { className: 'gh-day-lbl', text: rowLabels[r] }));
+        weeks.forEach((wkStart) => {
+          const ymd = S.addDays(wkStart, r);
+          if (clipYear && (ymd < jan1 || ymd > dec31)) {
+            table.appendChild(el('span', { className: 'gh-cell gh-cell-fit gh-out', 'aria-hidden': 'true' }));
+            return;
+          }
+          const isFuture = ymd > today;
+          const isToday = ymd === today;
+          const d = byDateAll[ymd] || { minutes: 0, count: 0 };
+          const lvl = isFuture ? 0 : (d.minutes <= 0 ? 0 : d.minutes < 45 ? 1 : d.minutes < 120 ? 2 : d.minutes < 240 ? 3 : 4);
+          const fullLbl = fmtFullDate(ymd);
+          const btn = el('button', {
+            type: 'button',
+            className: `gh-cell gh-cell-fit gh-lvl-${lvl}` + (isFuture ? ' gh-future' : '') + (isToday ? ' gh-today' : ''),
+            title: `${fullLbl}: ${formatMinutes(d.minutes)} (${d.count} logs)`,
+            'aria-label': `${fullLbl}: ${formatMinutes(d.minutes)}`,
+            onClick: () => {
+              if (selectedBtn) selectedBtn.classList.remove('selected');
+              selectedBtn = btn;
+              btn.classList.add('selected');
+              clear(detail);
+              append(detail, [
+                el('span', { text: `${fullLbl}${isToday ? ' (Today)' : ''} · ${formatMinutes(d.minutes)} (${d.count} log${d.count === 1 ? '' : 's'})` }),
+                onViewDay && !isFuture
+                  ? el('button', { type: 'button', className: 'gh-view-link', text: 'View →', onClick: () => onViewDay(ymd) })
+                  : null,
+              ]);
+            },
+          });
+          table.appendChild(btn);
+        });
+      }
+
+      clear(scroller);
+      scroller.appendChild(table);
+    }
+
+    const footer = el('div', { className: 'gh-contrib-footer' }, [
+      detail,
+      el('span', { className: 'gh-legend' }, [
         'Less',
-        ...[0, 1, 2, 3, 4].map((l) => el('span', { className: 'heatmap-cell lvl-' + l, style: 'cursor:default;' })),
+        ...[0, 1, 2, 3, 4].map((l) => el('span', { className: `gh-cell gh-lvl-${l} gh-swatch` })),
         'More',
       ]),
     ]);
-    wrap.appendChild(el('div', { className: 'heatmap-scroll' }, grid));
-    wrap.appendChild(legend);
-    wrap.appendChild(detail);
-    return wrap;
+
+    box.appendChild(scroller);
+    box.appendChild(footer);
+    mainCol.appendChild(countTitle);
+    mainCol.appendChild(box);
+    rootWrap.appendChild(mainCol);
+    rootWrap.appendChild(yearCol);
+
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const mq = window.matchMedia('(orientation: landscape)');
+      const onOrient = () => {
+        if (!document.body.contains(rootWrap)) {
+          if (mq.removeEventListener) mq.removeEventListener('change', onOrient);
+          else if (mq.removeListener) mq.removeListener(onOrient);
+          return;
+        }
+        drawYear(selectedYear);
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onOrient);
+      else if (mq.addListener) mq.addListener(onOrient);
+    }
+
+    drawYear(selectedYear);
+    return rootWrap;
   }
 
   function downloadFile(filename, content, mime) {

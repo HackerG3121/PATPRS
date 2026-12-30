@@ -1,3 +1,4 @@
+/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Domain Services (All 19 Modules)
  * Strictly operates against the currently signed-in user's isolated DB.
@@ -550,122 +551,9 @@ window.PATPRS.Domain = (function () {
     return DB.archive('achievements', id);
   }
 
-  // ---------- Desktop Monitor (Opt-In Active-Window Import & Rules) ----------
-  const DEFAULT_DESKTOP_RULES = [
-    { keyword: 'code', category_id: 'cat_dev', activity_type: 'CODING' },
-    { keyword: 'studio', category_id: 'cat_dev', activity_type: 'CODING' },
-    { keyword: 'terminal', category_id: 'cat_dev', activity_type: 'CODING' },
-    { keyword: 'powershell', category_id: 'cat_dev', activity_type: 'CODING' },
-    { keyword: 'git', category_id: 'cat_dev', activity_type: 'CODING' },
-    { keyword: 'chrome', category_id: 'cat_learn', activity_type: 'STUDY' },
-    { keyword: 'notion', category_id: 'cat_write', activity_type: 'PLANNING' },
-    { keyword: 'teams', category_id: 'cat_comm', activity_type: 'MEETING' },
-    { keyword: 'meet', category_id: 'cat_comm', activity_type: 'MEETING' },
-  ];
-  const DEFAULT_DESKTOP_EXCLUDES = 'password,bitwarden,1password,incognito,inprivate,bank';
-
-  function getDesktopConfig() {
-    let rules = DEFAULT_DESKTOP_RULES;
-    try {
-      const raw = DB.getSetting('desktop_category_rules', '');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) rules = parsed;
-      }
-    } catch (_) {}
-    const excludes = DB.getSetting('desktop_exclude_keywords', DEFAULT_DESKTOP_EXCLUDES);
-    return { rules, excludes };
-  }
-
-  function saveDesktopConfig(rules, excludes) {
-    DB.setSetting('desktop_category_rules', JSON.stringify(rules || []), 'json', 'desktop', 'App keyword to category mapping rules');
-    DB.setSetting('desktop_exclude_keywords', cleanStr(excludes), 'string', 'desktop', 'Comma-separated privacy exclusion keywords');
-    return getDesktopConfig();
-  }
-
-  function matchDesktopRule(app, title, rules) {
-    const hay = (cleanStr(app) + ' ' + cleanStr(title)).toLowerCase();
-    for (const r of (rules || [])) {
-      const kw = cleanStr(r.keyword).toLowerCase();
-      if (kw && hay.includes(kw)) return r;
-    }
-    return { category_id: 'cat_dev', activity_type: 'DEEP_WORK' };
-  }
-
-  function importDesktopSessions(payload) {
-    const sessions = payload && Array.isArray(payload.sessions) ? payload.sessions : (Array.isArray(payload) ? payload : []);
-    if (!sessions.length) return { imported: 0, skipped: 0, excluded: 0 };
-    const cfg = getDesktopConfig();
-    const excludeList = cfg.excludes.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-    const existingRefs = new Set(DB.list('activities').map((a) => a.external_ref).filter(Boolean));
-    let imported = 0;
-    let skipped = 0;
-    let excluded = 0;
-
-    sessions.forEach((s) => {
-      if (!s || (!s.app && !s.title)) { skipped++; return; }
-      const hay = (cleanStr(s.app) + ' ' + cleanStr(s.title)).toLowerCase();
-      if (excludeList.some((kw) => hay.includes(kw))) { excluded++; return; }
-      const sec = num(s.duration_sec, 0);
-      const mins = Math.max(1, Math.round(sec / 60));
-      if (sec < 30) { skipped++; return; }
-      const ref = 'desk_' + cleanStr(s.id || ((s.date || '') + '_' + (s.app || '') + '_' + (s.started_at || '')));
-      if (existingRefs.has(ref)) { skipped++; return; }
-      const rule = matchDesktopRule(s.app, s.title, cfg.rules);
-      const date = S.isValidYmd(s.date) ? s.date : S.todayIst();
-      saveActivity({
-        title: `${cleanStr(s.app) || 'App'}: ${cleanStr(s.title).slice(0, 90) || 'Window Session'}`,
-        category_id: rule.category_id || 'cat_misc',
-        activity_type: rule.activity_type || 'DEEP_WORK',
-        date,
-        start_time: s.started_at ? String(s.started_at).slice(11, 16) : '',
-        end_time: s.ended_at ? String(s.ended_at).slice(11, 16) : '',
-        duration_minutes: mins,
-        focus_score: 4,
-        mood_score: 4,
-        notes: `Captured by Desktop Monitor (${Math.round(sec)}s)`,
-        source: 'DESKTOP',
-        external_ref: ref,
-      });
-      existingRefs.add(ref);
-      imported++;
-    });
-
-    if (imported > 0) {
-      DB.setSetting('desktop_last_sync', S.nowIstIso(), 'string', 'desktop', 'Last Desktop Monitor import');
-      DB.log('INFO', 'desktop', 'import', `Imported ${imported} desktop session(s) (${skipped} skipped, ${excluded} excluded)`);
-    }
-    return { imported, skipped, excluded };
-  }
-
-  function getDesktopSummary() {
-    const today = S.todayIst();
-    const deskActs = DB.list('activities').filter((a) => a.source === 'DESKTOP');
-    const todayActs = deskActs.filter((a) => a.date === today);
-    const todayMinutes = todayActs.reduce((s, a) => s + num(a.duration_minutes), 0);
-    const totalMinutes = deskActs.reduce((s, a) => s + num(a.duration_minutes), 0);
-    const appTotals = {};
-    deskActs.forEach((a) => {
-      const app = String(a.title || 'App').split(':')[0].trim() || 'Other';
-      appTotals[app] = (appTotals[app] || 0) + num(a.duration_minutes);
-    });
-    const byApp = Object.keys(appTotals).map((app) => ({ app, minutes: appTotals[app] }))
-      .sort((a, b) => b.minutes - a.minutes)
-      .slice(0, 8);
-    return {
-      todayMinutes,
-      totalMinutes,
-      sessionCount: deskActs.length,
-      todayCount: todayActs.length,
-      lastSync: DB.getSetting('desktop_last_sync', ''),
-      byApp,
-      recent: deskActs.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 12),
-    };
-  }
-
   // ---------- 1. Overview Dashboard & 11. Analytics ----------
   function buildHeatmapDays(numDays) {
-    const count = numDays || 84;
+    const count = numDays || 365;
     const today = S.todayIst();
     const start = S.addDays(today, -(count - 1));
     const bucket = {};
@@ -682,6 +570,30 @@ window.PATPRS.Domain = (function () {
       days.push({ date: d, minutes: b.minutes, count: b.count });
     }
     return days;
+  }
+
+  function buildActivityYearData() {
+    const byDate = {};
+    const curYear = Number(S.todayIst().slice(0, 4)) || 2026;
+    const savedStart = Number(DB.getSetting('first_login_year', ''));
+    const user = window.PATPRS.Auth && window.PATPRS.Auth.getUser ? window.PATPRS.Auth.getUser() : null;
+    const sessionYear = user && user.signedInAt ? Number(String(user.signedInAt).slice(0, 4)) : curYear;
+    let startYear = (savedStart >= 2000 && savedStart <= curYear)
+      ? savedStart
+      : (sessionYear >= 2000 && sessionYear <= curYear ? sessionYear : curYear);
+
+    DB.list('activities').forEach((a) => {
+      if (!a.date || !S.isValidYmd(a.date)) return;
+      if (!byDate[a.date]) byDate[a.date] = { minutes: 0, count: 0 };
+      byDate[a.date].minutes += num(a.duration_minutes);
+      byDate[a.date].count += 1;
+      const y = Number(a.date.slice(0, 4));
+      if (y >= 2000 && y < startYear) startYear = y;
+    });
+
+    const years = [];
+    for (let y = curYear; y >= startYear; y--) years.push(y);
+    return { activityByDate: byDate, activityYears: years };
   }
 
   function computeStreaks() {
@@ -758,7 +670,8 @@ window.PATPRS.Domain = (function () {
       streaks: computeStreaks(),
       trend,
       catBreakdown,
-      heatmap: buildHeatmapDays(84),
+      heatmap: buildHeatmapDays(365),
+      ...buildActivityYearData(),
       recentActivities: listActivities().slice(0, 6),
       upcomingTasks: tasks.filter((t) => t.status !== 'DONE').slice(0, 5),
       hasAnyData: DB.recordCount() > C.DEFAULT_CATEGORIES.length + C.DEFAULT_SETTINGS.length,
@@ -813,7 +726,8 @@ window.PATPRS.Domain = (function () {
       daily,
       byCategory,
       byType,
-      heatmap: buildHeatmapDays(84),
+      heatmap: buildHeatmapDays(365),
+      ...buildActivityYearData(),
     };
   }
 
@@ -821,26 +735,48 @@ window.PATPRS.Domain = (function () {
   function buildReport(mode) {
     const today = S.todayIst();
     const curWeek = S.weekRangeMonday(today);
-    const range = mode === 'prev_week'
-      ? { start: S.addDays(curWeek.start, -7), end: S.addDays(curWeek.start, -1), label: 'Previous Week (Mon–Sun)' }
-      : { start: S.addDays(today, -6), end: today, label: 'Rolling Last 7 Days' };
+    const isDaily = mode === 'today' || mode === 'yesterday';
+    let range;
+    if (mode === 'today') {
+      range = { start: today, end: today, label: 'Daily Report — Today' };
+    } else if (mode === 'yesterday') {
+      const y = S.addDays(today, -1);
+      range = { start: y, end: y, label: 'Daily Report — Yesterday' };
+    } else if (mode === 'prev_week') {
+      range = { start: S.addDays(curWeek.start, -7), end: S.addDays(curWeek.start, -1), label: 'Weekly Report — Previous Week (Mon–Sun)' };
+    } else {
+      range = { start: S.addDays(today, -6), end: today, label: 'Weekly Report — Last 7 Days' };
+    }
 
+    const cats = catMap();
     const acts = DB.list('activities').filter((a) => a.date >= range.start && a.date <= range.end);
     const tasksDone = DB.list('tasks').filter((t) => t.status === 'DONE' && t.completed_at && t.completed_at.slice(0, 10) >= range.start && t.completed_at.slice(0, 10) <= range.end).length;
     const overdue = listTasks({ overdue_only: true }).length;
     const totalMin = acts.reduce((s, a) => s + num(a.duration_minutes), 0);
     const focusAvg = acts.length ? Math.round((acts.reduce((s, a) => s + num(a.focus_score, 0), 0) / acts.length) * 10) / 10 : 0;
-    const weeklyTarget = Math.max(60, num(DB.getSetting('weekly_focus_target_min', 1260), 1260));
+    const targetMin = isDaily
+      ? Math.max(15, num(DB.getSetting('daily_focus_target_min', 180), 180))
+      : Math.max(60, num(DB.getSetting('weekly_focus_target_min', 1260), 1260));
+
+    const catTotals = {};
+    acts.forEach((a) => {
+      const cname = (cats[a.category_id] && cats[a.category_id].name) || 'General';
+      catTotals[cname] = (catTotals[cname] || 0) + num(a.duration_minutes);
+    });
+    const topCategories = Object.keys(catTotals)
+      .map((name) => ({ name, minutes: catTotals[name] }))
+      .sort((a, b) => b.minutes - a.minutes)
+      .slice(0, 5);
 
     const suggestions = [];
     if (acts.length === 0) {
       suggestions.push('No activities logged in this period yet. Start with one focused 25-minute timer session today.');
     } else {
-      if (totalMin < weeklyTarget) {
-        const gap = weeklyTarget - totalMin;
-        suggestions.push(`You are ${Math.round(gap / 60 * 10) / 10}h below your weekly target of ${Math.round(weeklyTarget / 60 * 10) / 10}h. Try scheduling one daily morning block.`);
+      if (totalMin < targetMin) {
+        const gap = targetMin - totalMin;
+        suggestions.push(`You are ${Math.round(gap / 60 * 10) / 10}h below your ${isDaily ? 'daily' : 'weekly'} target of ${Math.round(targetMin / 60 * 10) / 10}h. Try scheduling one focused block.`);
       } else {
-        suggestions.push(`Great consistency! You met your weekly focus target (${Math.round(totalMin / 60 * 10) / 10}h logged).`);
+        suggestions.push(`Great consistency! You met your ${isDaily ? 'daily' : 'weekly'} focus target (${Math.round(totalMin / 60 * 10) / 10}h logged).`);
       }
       if (focusAvg > 0 && focusAvg < 3.5) {
         suggestions.push(`Average focus rating is ${focusAvg}/5. Consider shorter Pomodoro blocks and reducing context switches.`);
@@ -850,8 +786,11 @@ window.PATPRS.Domain = (function () {
       }
     }
 
-    const summary = `${range.label} (${range.start} to ${range.end}): ${Math.round(totalMin / 60 * 10) / 10}h logged across ${acts.length} activities, ${tasksDone} task(s) completed, average focus ${focusAvg}/5.`;
+    const periodText = isDaily ? range.start : `${range.start} to ${range.end}`;
+    const summary = `${range.label} (${periodText}): ${Math.round(totalMin / 60 * 10) / 10}h logged across ${acts.length} activities, ${tasksDone} task(s) completed, average focus ${focusAvg}/5.`;
     return {
+      mode: mode || 'rolling',
+      is_daily: isDaily,
       week_start: range.start,
       week_end: range.end,
       period_label: range.label,
@@ -859,9 +798,137 @@ window.PATPRS.Domain = (function () {
       activity_count: acts.length,
       tasks_completed: tasksDone,
       focus_avg: focusAvg,
+      top_categories: topCategories,
       summary_text: summary,
       suggestions,
     };
+  }
+
+  function isValidEmail(addr) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(addr || '').trim());
+  }
+
+  function getReportEmails() {
+    const Auth = window.PATPRS.Auth;
+    const user = Auth && Auth.getUser ? Auth.getUser() : null;
+    const fallbackPrimary = user && user.mode === 'google' && isValidEmail(user.email) ? user.email : '';
+    const primary = cleanStr(DB.getSetting('report_primary_email', '')) || fallbackPrimary;
+    const alt = cleanStr(DB.getSetting('report_alt_email', ''));
+    return { primary, alt };
+  }
+
+  function saveReportEmails(primary, alt) {
+    const p = cleanStr(primary);
+    const a = cleanStr(alt);
+    if (p && !isValidEmail(p)) throw new Error('Primary email address is invalid.');
+    if (a && !isValidEmail(a)) throw new Error('Alternative email address is invalid.');
+    DB.setSetting('report_primary_email', p, 'string', 'reports', 'Primary email for daily and weekly reports');
+    DB.setSetting('report_alt_email', a, 'string', 'reports', 'Alternative CC email for daily and weekly reports');
+    return { primary: p, alt: a };
+  }
+
+  function formatReportEmail(report) {
+    const r = report || buildReport('today');
+    const hrs = (m) => {
+      const n = Math.max(0, Math.round(Number(m) || 0));
+      const h = Math.floor(n / 60);
+      const rem = n % 60;
+      if (h === 0) return `${rem}m`;
+      if (rem === 0) return `${h}h`;
+      return `${h}h ${rem}m`;
+    };
+    const dateRange = r.is_daily ? r.week_start : `${r.week_start} to ${r.week_end}`;
+    const subject = `PATPRS ${r.period_label} (${dateRange})`;
+    const lines = [
+      `PATPRS — ${r.period_label}`,
+      `Period: ${dateRange}`,
+      '----------------------------------------',
+      `Focus Time:       ${hrs(r.total_minutes)}`,
+      `Activities:       ${r.activity_count}`,
+      `Tasks Completed:  ${r.tasks_completed}`,
+      `Avg Focus Rating: ${r.focus_avg}/5`,
+      '',
+    ];
+    if (Array.isArray(r.top_categories) && r.top_categories.length) {
+      lines.push('Top Categories:');
+      r.top_categories.forEach((c) => lines.push(`  • ${c.name}: ${hrs(c.minutes)}`));
+      lines.push('');
+    }
+    if (Array.isArray(r.suggestions) && r.suggestions.length) {
+      lines.push('Actionable Suggestions:');
+      r.suggestions.forEach((s) => lines.push(`  - ${s}`));
+      lines.push('');
+    }
+    lines.push('— Sent from PATPRS (Built by HackerG)');
+    return { subject, body: lines.join('\n') };
+  }
+
+  function buildReportMailtoUrl(report, primaryEmail, altEmail) {
+    const p = cleanStr(primaryEmail);
+    const a = cleanStr(altEmail);
+    if (!isValidEmail(p)) throw new Error('Enter a valid primary email address first.');
+    if (a && !isValidEmail(a)) throw new Error('Alternative email address is invalid.');
+    const msg = formatReportEmail(report);
+    const params = [];
+    if (a) params.push('cc=' + encodeURIComponent(a));
+    params.push('subject=' + encodeURIComponent(msg.subject));
+    params.push('body=' + encodeURIComponent(msg.body));
+    return `mailto:${encodeURIComponent(p)}?${params.join('&')}`;
+  }
+
+  function toBase64Url(str) {
+    const utf8 = unescape(encodeURIComponent(str));
+    return btoa(utf8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  async function sendReportViaGmail(report, primaryEmail, altEmail) {
+    const Auth = window.PATPRS.Auth;
+    if (!Auth || !Auth.isGoogleMode()) {
+      throw new Error('Sign in with Google to send reports directly via Gmail (or use "Send via Email App").');
+    }
+    const p = cleanStr(primaryEmail);
+    const a = cleanStr(altEmail);
+    if (!isValidEmail(p)) throw new Error('Enter a valid primary email address first.');
+    if (a && !isValidEmail(a)) throw new Error('Alternative email address is invalid.');
+    saveReportEmails(p, a);
+
+    let token = Auth.getGmailSendToken();
+    if (!token) token = await Auth.requestGmailSendToken(false);
+
+    const msg = formatReportEmail(report);
+    const headers = [
+      `To: ${p}`,
+      a ? `Cc: ${a}` : null,
+      `Subject: ${msg.subject}`,
+      'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset="UTF-8"',
+    ].filter(Boolean);
+    const rawMime = headers.join('\r\n') + '\r\n\r\n' + msg.body;
+    const raw = toBase64Url(rawMime);
+
+    const sendReq = (tok) => fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + tok,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ raw }),
+    });
+
+    let res = await sendReq(token);
+    if (res.status === 401) {
+      Auth.clearGmailSendToken();
+      token = await Auth.requestGmailSendToken(false);
+      res = await sendReq(token);
+    }
+    if (res.status === 403) {
+      Auth.clearGmailSendToken();
+      throw new Error('Enable "Gmail API" and add scope `gmail.send` in Cloud Console, or use "Send via Email App".');
+    }
+    if (!res.ok) {
+      throw new Error('Gmail send failed (HTTP ' + res.status + ').');
+    }
+    return { sent: true, to: p, cc: a, subject: msg.subject };
   }
 
   function saveReportSnapshot(mode) {
@@ -1131,9 +1198,9 @@ window.PATPRS.Domain = (function () {
     listSkills, saveSkill, addSkillPractice, deleteSkill, skillBand,
     listNotes, saveNote, duplicateNote, toggleNotePin, toggleNoteCheckbox, findBacklinks, deleteNote,
     listAchievements, saveAchievement, deleteAchievement,
-    getDesktopConfig, saveDesktopConfig, importDesktopSessions, getDesktopSummary,
     buildHeatmapDays, computeStreaks, getDashboardData, getAnalytics,
     buildReport, saveReportSnapshot, listReports,
+    getReportEmails, saveReportEmails, formatReportEmail, buildReportMailtoUrl, sendReportViaGmail,
     getIntegration, syncGitHubRepos,
     createBackup, listBackups, previewRestore, restoreFromSnapshot,
     IMPORTABLE_TABLES, exportTableCsv, importCsv,

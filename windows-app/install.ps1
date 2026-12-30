@@ -1,3 +1,4 @@
+# © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS
 # PATPRS — One-Click Windows Installer (Per-User, No Admin Required)
 # Installs to %LOCALAPPDATA%\PATPRS, creates Desktop/Start Menu shortcuts,
 # and registers an uninstaller in Windows Settings -> Apps.
@@ -142,7 +143,7 @@ $btnInstall.Add_Click({
     $dstDev = Join-Path $InstallRoot 'dev'
     New-Item -ItemType Directory -Force -Path $dstWin, $dstWeb, $dstDev | Out-Null
 
-    # Copy windows-app (excluding any existing personal sessions.json overwrite)
+    # Copy windows-app, web-app, and local server
     Copy-FolderSafe $ScriptDir $dstWin
     $srcWeb = Join-Path $RepoRoot 'web-app\web'
     $srcSrv = Join-Path $RepoRoot 'dev\localServer.js'
