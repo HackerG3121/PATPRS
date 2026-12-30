@@ -101,6 +101,8 @@ const sandbox = {
   encodeURIComponent,
   setTimeout,
   clearTimeout,
+  setInterval: () => 1,
+  clearInterval: () => {},
   localStorage: makeMemoryStorage(),
   sessionStorage: makeMemoryStorage(),
   navigator: { onLine: false },
@@ -121,6 +123,7 @@ const loadOrder = [
   'js/core/auth.js',
   'js/core/driveSync.js',
   'js/core/db.js',
+  'js/core/reminders.js',
   'js/services/domain.js',
 ];
 loadOrder.forEach((rel) => {
@@ -250,6 +253,18 @@ check('Desktop Monitor imports, deduplicates, and respects privacy blocklist', (
   assert.strictEqual(r2.imported, 0);
   assert.strictEqual(r2.skipped, 1);
   assert.strictEqual(Domain.getDesktopSummary().todayMinutes, 30);
+});
+
+check('Activity check-in reminders default to 3h and allow custom interval', () => {
+  const { Reminders } = sandbox.PATPRS;
+  assert.strictEqual(Reminders.isEnabled(), true);
+  assert.strictEqual(Reminders.getIntervalMinutes(), 180);
+  Reminders.setConfig(true, 60);
+  assert.strictEqual(Reminders.getIntervalMinutes(), 60);
+  assert.strictEqual(Reminders.formatInterval(60), '1 hour');
+  Reminders.setConfig(false, 15);
+  assert.strictEqual(Reminders.isEnabled(), false);
+  Reminders.setConfig(true, 180);
 });
 
 check('Android asset parity (after syncWebToAndroid.js)', () => {

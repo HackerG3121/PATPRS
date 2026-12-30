@@ -436,6 +436,19 @@
     DriveSync.resetPointers();
     renderAppShell(document.getElementById('app-root'));
     startDesktopAutoSync();
+    if (window.PATPRS.Reminders) window.PATPRS.Reminders.init();
+    window.__patprsOpenQuickLog = () => {
+      if (window.PATPRS.Views && window.PATPRS.Views.openActivityModal) {
+        window.PATPRS.Views.openActivityModal(null, () => renderRoute());
+      }
+    };
+    if (window.PATPRS_NATIVE && typeof window.PATPRS_NATIVE.consumeLaunchAction === 'function') {
+      try {
+        if (window.PATPRS_NATIVE.consumeLaunchAction() === 'quick_log') {
+          setTimeout(() => window.__patprsOpenQuickLog(), 250);
+        }
+      } catch (_) {}
+    }
     if (tryDrivePull && Auth.isGoogleMode()) {
       if (Auth.hasLiveToken()) {
         DB.syncNow().then((res) => {

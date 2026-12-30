@@ -111,6 +111,8 @@ window.PATPRS.CONSTANTS = (function () {
     { key: 'short_break_minutes', value: '5', type: 'number', group: 'timer', description: 'Short break duration (minutes)' },
     { key: 'week_starts_on', value: 'monday', type: 'string', group: 'reports', description: 'First day of reporting week' },
     { key: 'drive_auto_sync', value: 'true', type: 'boolean', group: 'sync', description: 'Automatically sync changes to your Google Drive' },
+    { key: 'reminder_enabled', value: 'true', type: 'boolean', group: 'reminders', description: 'Enable periodic activity check-in notifications' },
+    { key: 'reminder_interval_min', value: '180', type: 'number', group: 'reminders', description: 'Activity reminder interval in minutes (default 3 hours)' },
   ];
 
   const ENUMS = {

@@ -417,6 +417,57 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       }),
     ]);
 
+    const remEnabled = window.PATPRS.Reminders ? window.PATPRS.Reminders.isEnabled() : true;
+    const remMin = window.PATPRS.Reminders ? window.PATPRS.Reminders.getIntervalMinutes() : 180;
+    const remToggleSel = UI.selectInput([{ value: 'true', label: 'Enabled' }, { value: 'false', label: 'Disabled' }], remEnabled ? 'true' : 'false');
+    const remPresetSel = UI.selectInput([
+      { value: '30', label: 'Every 30 minutes' },
+      { value: '60', label: 'Every 1 hour' },
+      { value: '120', label: 'Every 2 hours' },
+      { value: '180', label: 'Every 3 hours (Default)' },
+      { value: '240', label: 'Every 4 hours' },
+      { value: '360', label: 'Every 6 hours' },
+    ], [30, 60, 120, 180, 240, 360].includes(remMin) ? String(remMin) : '180');
+    const remCustomIn = el('input', { className: 'input', type: 'number', min: '15', max: '720', value: String(remMin) });
+    remPresetSel.addEventListener('change', () => { remCustomIn.value = remPresetSel.value; });
+
+    const reminderCard = el('div', { className: 'card stack' }, [
+      el('div', { className: 'card-header' }, [
+        el('div', {}, [
+          el('h3', { className: 'card-title', text: 'Activity Check-In Notifications & Widget' }),
+          el('p', { className: 'card-subtitle', text: 'Prompts you periodically to log your current activity (default every 3 hours). Tap the notification to jump straight to Quick Log.' }),
+        ]),
+        el('span', { className: 'badge ' + (remEnabled ? 'badge-green' : ''), text: remEnabled ? `EVERY ${window.PATPRS.Reminders ? window.PATPRS.Reminders.formatInterval(remMin).toUpperCase() : '3 HOURS'}` : 'OFF' }),
+      ]),
+      el('div', { className: 'form-grid' }, [
+        UI.field('Check-In Reminders', remToggleSel),
+        UI.field('Quick Interval', remPresetSel),
+        UI.field('Custom Interval (minutes, 15–720)', remCustomIn, 'Example: 180 = 3 hours, 90 = 1.5 hours'),
+      ]),
+      el('div', { className: 'toolbar-group' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary',
+          text: 'Save Reminder Timer',
+          onClick: () => {
+            if (!window.PATPRS.Reminders) return;
+            const res = window.PATPRS.Reminders.setConfig(remToggleSel.value === 'true', Number(remCustomIn.value));
+            UI.toast(res.enabled ? `Reminder set: every ${window.PATPRS.Reminders.formatInterval(res.intervalMin)}.` : 'Reminders disabled.', 'success');
+            app.rerender();
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn',
+          text: 'Send Test Notification',
+          onClick: () => {
+            if (window.PATPRS.Reminders) window.PATPRS.Reminders.sendTest();
+          },
+        }),
+      ]),
+      el('div', { className: 'callout info', text: 'Android Home-Screen Widget: Long-press your phone home screen → Widgets → PATPRS Quick Log to see Today’s focus, streak, open tasks & a one-tap "+ Log Current Activity" button.' }),
+    ]);
+
     const logsCard = el('div', { className: 'card stack' }, [
       el('h3', { className: 'card-title', text: 'System Log (Redacted)' }),
       UI.dataTable([
@@ -427,7 +478,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       ], D.listLogs(), 'No log entries yet.'),
     ]);
 
-    root.appendChild(el('div', { className: 'stack' }, [accountCard, prefCard, logsCard]));
+    root.appendChild(el('div', { className: 'stack' }, [accountCard, prefCard, reminderCard, logsCard]));
   }
 
   window.PATPRS.Views.integrations = renderIntegrations;

@@ -2,6 +2,12 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.3.0] - 2026-12-29
+### Added
+- **Recurring Activity Check-In Push Notifications** (default **every 3 hours**, customizable 15m–12h in Settings, instant **Send Test Notification**, `BOOT_COMPLETED` reschedule on Android, browser Notification API on Web/Windows). Tapping the notification opens **PATPRS → Quick Log Activity**.
+- **Native Android Home-Screen Widget (`PATPRS Quick Log`)** showing Today's Focus, Active Streak, Open Tasks, active check-in interval, and a one-tap **`+ Log Current Activity`** button synced live from the app.
+- Built `releases/v3.3.0/{windows,android}/` packages.
+
 ## [v3.2.1] - 2026-12-29
 ### Added
 - Connected public **Google OAuth 2.0 Web Client ID** in `web-app/web/config.js` so **Web** (`hackerg3121.github.io`, `patprs.netlify.app`, `localhost:3100`), **Windows**, and **Android** all share the exact same Gmail + Drive sync (`My Drive / PATPRS Data / patprs_v3_database.json`).

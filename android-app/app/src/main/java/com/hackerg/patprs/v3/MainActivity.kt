@@ -1,10 +1,15 @@
 package com.hackerg.patprs.v3
 
+import android.Manifest
 import android.accounts.Account
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -38,6 +43,28 @@ class MainActivity : AppCompatActivity() {
     private val bgExecutor = Executors.newSingleThreadExecutor()
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingAccount: GoogleSignInAccount? = null
+    private var pendingLaunchAction: String? = null
+
+    private val notifPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val prefs = getSharedPreferences(ReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE)
+            ReminderReceiver.schedule(
+                this,
+                prefs.getBoolean(ReminderReceiver.KEY_ENABLED, true),
+                prefs.getInt(ReminderReceiver.KEY_INTERVAL_MIN, 180)
+            )
+        }
+    }
+
+    private fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -171,11 +198,66 @@ class MainActivity : AppCompatActivity() {
                 pendingAccount = null
             }
         }
+
+        @JavascriptInterface
+        fun scheduleReminder(enabled: Boolean, intervalMinutes: Int) {
+            runOnUiThread {
+                if (enabled) ensureNotificationPermission()
+                ReminderReceiver.schedule(this@MainActivity, enabled, intervalMinutes)
+            }
+        }
+
+        @JavascriptInterface
+        fun sendTestNotification() {
+            runOnUiThread {
+                ensureNotificationPermission()
+                val prefs = getSharedPreferences(ReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE)
+                ReminderReceiver.showNotification(
+                    this@MainActivity,
+                    prefs.getInt(ReminderReceiver.KEY_INTERVAL_MIN, 180),
+                    isTest = true
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun updateWidget(todayText: String, streakText: String, tasksText: String) {
+            getSharedPreferences(ReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putString(PatprsWidgetProvider.KEY_TODAY, todayText)
+                .putString(PatprsWidgetProvider.KEY_STREAK, streakText)
+                .putString(PatprsWidgetProvider.KEY_TASKS, tasksText)
+                .apply()
+            runOnUiThread { PatprsWidgetProvider.updateAll(this@MainActivity) }
+        }
+
+        @JavascriptInterface
+        fun consumeLaunchAction(): String {
+            val action = pendingLaunchAction ?: ""
+            pendingLaunchAction = null
+            return action
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val action = intent.getStringExtra("launch_action")
+        if (action == "quick_log") {
+            runOnUiThread {
+                webView.evaluateJavascript("window.__patprsOpenQuickLog && window.__patprsOpenQuickLog();", null)
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingLaunchAction = intent?.getStringExtra("launch_action")
+        ReminderReceiver.ensureChannel(this)
+        val prefs = getSharedPreferences(ReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.contains(ReminderReceiver.KEY_ENABLED)) {
+            ReminderReceiver.schedule(this, true, 180)
+        }
 
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestEmail()

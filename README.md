@@ -4,18 +4,18 @@
 
 [![Release](https://img.shields.io/github/v/release/HackerG3121/PATPRS?label=release&color=10b981&style=flat-square)](https://github.com/HackerG3121/PATPRS/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/HackerG3121/PATPRS/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/HackerG3121/PATPRS/actions)
-[![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20Android-06b6d4?style=flat-square)](#download)
+[![Platform](<https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20Android-06b6d4?style=flat-square>)](#download)
 [![License](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
 
 ---
 
 ## Download
 
-| Platform | Package | Download |
-| --- | --- | --- |
-| **Android** | `PATPRS-v3.2.1-android.apk` (`4.1 MB`, Android 7.0+, native Google Sign-In, portrait & landscape) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.2.1/android/PATPRS-v3.2.1-android.apk) |
-| **Windows** | `PATPRS-v3.2.1-windows.zip` & `.exe` installer/uninstaller (Launcher, System Tray & Desktop Monitor) | [**Download ZIP**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.2.1/windows/PATPRS-v3.2.1-windows.zip) · [**Setup EXE**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.2.1/windows/PATPRS-Setup.exe) |
-| **Web App** | Self-hosted static app (`web-app/web/`) — live on GitHub Pages | [**Open Web App**](https://hackerg3121.github.io/PATPRS/) · [**Hosting Guide**](web-app/README.md) |
+| Platform          | Package                                                                                                               | Download                                                                                                                                                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Android** | `PATPRS-v3.3.0-android.apk` (`4.1 MB`, Android 7.0+, Google Sign-In, 3h reminders, Home-Screen Widget, landscape) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.3.0/android/PATPRS-v3.3.0-android.apk)                                                                                                                  |
+| **Windows** | `PATPRS-v3.3.0-windows.zip` & `.exe` installer/uninstaller (Launcher, System Tray & Desktop Monitor)              | [**Download ZIP**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.3.0/windows/PATPRS-v3.3.0-windows.zip) · [**Setup EXE**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.3.0/windows/PATPRS-Setup.exe) |
+| **Web App** | Self-hosted static app (`web-app/web/`) — live on GitHub Pages                                                     | [**Open Web App**](https://hackerg3121.github.io/PATPRS/) · [**Hosting Guide**](web-app/README.md)                                                                                                                              |
 
 All versions ordered by release: [**`releases/`**](releases/README.md) · [**GitHub Releases →**](https://github.com/HackerG3121/PATPRS/releases)
 
@@ -43,12 +43,12 @@ PATPRS is a personal productivity and digital activity management workspace buil
 
 ## Core Modules
 
-| Area | Modules |
-| --- | --- |
-| **Workspace** | Overview Dashboard (12-week heatmap & streaks), Activity Manager, Time Tracker (Pomodoro & Stopwatch), Desktop Monitor, Task Manager (List & Kanban) |
-| **Growth** | Project Manager, Goal Manager (check-in history), Learning Tracker, Skill Development Tracker |
-| **Insights** | Notion-style Knowledge Base (slash menu, templates, interactive checklists, toggles, callouts, tables, `[[wiki links]]`, backlinks), Achievement Timeline, Interactive Analytics, Weekly Reports |
-| **System** | Google & GitHub Integrations, Backup & Restore, CSV/JSON Import & Export, Custom Categories, Global Search (`Ctrl+K`), Settings |
+| Area                | Modules                                                                                                                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Workspace** | Overview Dashboard (12-week heatmap & streaks), Activity Manager, Time Tracker (Pomodoro & Stopwatch), Desktop Monitor, Task Manager (List & Kanban)                                               |
+| **Growth**    | Project Manager, Goal Manager (check-in history), Learning Tracker, Skill Development Tracker                                                                                                      |
+| **Insights**  | Notion-style Knowledge Base (slash menu, templates, interactive checklists, toggles, callouts, tables, `[[wiki links]]`, backlinks), Achievement Timeline, Interactive Analytics, Weekly Reports |
+| **System**    | Google & GitHub Integrations, Backup & Restore, CSV/JSON Import & Export, Custom Categories, Global Search (`Ctrl+K`), Settings                                                                  |
 
 ---
 
