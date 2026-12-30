@@ -6,10 +6,14 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -236,16 +240,38 @@ class MainActivity : AppCompatActivity() {
             pendingLaunchAction = null
             return action
         }
+
+        @JavascriptInterface
+        fun setSystemBarTheme(isLight: Boolean) {
+            runOnUiThread { applySystemBars(isLight) }
+        }
+
+        @JavascriptInterface
+        fun triggerHaptic() {
+            runOnUiThread {
+                webView.performHapticFeedback(
+                    HapticFeedbackConstants.CLOCK_TICK,
+                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+                )
+            }
+        }
+    }
+
+    private fun applySystemBars(isLight: Boolean) {
+        val bg = if (isLight) Color.parseColor("#f8fafc") else Color.parseColor("#090d14")
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = isLight
+        controller.isAppearanceLightNavigationBars = isLight
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val action = intent.getStringExtra("launch_action")
-        if (action == "quick_log") {
-            runOnUiThread {
-                webView.evaluateJavascript("window.__patprsOpenQuickLog && window.__patprsOpenQuickLog();", null)
-            }
+        val action = intent.getStringExtra("launch_action") ?: return
+        runOnUiThread {
+            webView.evaluateJavascript("window.__patprsHandleLaunch && window.__patprsHandleLaunch('$action');", null)
         }
     }
 
@@ -267,12 +293,18 @@ class MainActivity : AppCompatActivity() {
         googleSignInClient = GoogleSignIn.getClient(this, gso)
 
         webView = WebView(this)
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+        webView.setBackgroundColor(Color.parseColor("#090d14"))
         setContentView(webView)
+        applySystemBars(false)
 
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccess = true
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             setSupportMultipleWindows(false)
         }
@@ -320,11 +352,13 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                webView.evaluateJavascript("window.__patprsHandleBack ? window.__patprsHandleBack() : 'exit';") { result ->
+                    if (result != "\"handled\"") {
+                        runOnUiThread {
+                            isEnabled = false
+                            onBackPressedDispatcher.onBackPressed()
+                        }
+                    }
                 }
             }
         })

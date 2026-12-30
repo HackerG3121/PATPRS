@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PATPRS</string>
+    <string name="shortcut_log">Log Activity</string>
+    <string name="shortcut_timer">Start Timer</string>
+    <string name="shortcut_tasks">Tasks</string>
 </resources>

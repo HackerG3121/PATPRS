@@ -2,6 +2,34 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.5.3] - 2026-12-30
+### Fixed
+- **Landscape Focus Mode scroll lock**: locked the landscape viewport (`html.landscape-focus`, `position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none`), disabled Pull-to-Refresh dragging in landscape focus mode, and scaled the timer ring responsively (`clamp(128px, 50vh, 176px)`) so the entire screen fits cleanly with zero outer page scrolling. Only the To-Do list scrolls inside its own container when tasks overflow.
+
+## [v3.5.2] - 2026-12-30
+### Changed
+- **Landscape Focus Split refined**: Left column shows **only the Reverse Timer** (bigger `185px` ring, presets, controls). Right column is **split along the X-axis** with **Session Label** on top and a scrollable **To-Do List** below.
+
+## [v3.5.1] - 2026-12-30
+### Changed
+- **Distraction-free Landscape Focus Mode**: automatically hides the topbar, bottom navigation bar, and sidebar menu list in phone landscape so the **Reverse Timer** and **To-Do List** fill 100% of the screen. Menus reappear automatically when rotating back to portrait.
+
+## [v3.5.0] - 2026-12-30
+### Added
+- **Auto Landscape Focus Mode** on mobile: rotating your phone to landscape automatically switches to the **Reverse Timer** (`15m / 25m / 45m / 60m` presets) side-by-side with an interactive **To-Do Task List** (check off done, add new tasks inline, or tap any task to link the countdown timer to it). Rotating back to portrait restores your previous screen.
+
+## [v3.4.0] - 2026-12-30
+### Added
+- **Native mobile polish** on Android & mobile web:
+  - Dynamic **status bar & navigation bar theme sync** matching Dark/Light mode (`WindowInsetsControllerCompat`).
+  - Subtle **haptic feedback** on navigation, saves, and pull-to-refresh.
+  - Long-press launcher **App Shortcuts** (`Log Activity`, `Start Timer`, `Tasks`).
+  - **Smart Android Back button** (closes open modal → closes drawer → returns to Overview before exiting).
+  - **Pull-to-Refresh** gesture syncing with Google Drive when signed in.
+  - **Mobile Quick-Action strip** (`Log`, `Timer`, `Tasks`, `Notes`) on Overview Dashboard.
+  - **Last-route restore** so reopening the app lands on your previous screen.
+  - Disabled WebView zoom jitter, overscroll glow, and mobile tap highlight flashes.
+
 ## [v3.3.0] - 2026-12-29
 ### Added
 - **Recurring Activity Check-In Push Notifications** (default **every 3 hours**, customizable 15m–12h in Settings, instant **Send Test Notification**, `BOOT_COMPLETED` reschedule on Android, browser Notification API on Web/Windows). Tapping the notification opens **PATPRS → Quick Log Activity**.

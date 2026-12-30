@@ -30,6 +30,9 @@ window.PATPRS.Theme = (function () {
     if (meta) {
       meta.setAttribute('content', active === 'light' ? '#f8fafc' : '#090d14');
     }
+    if (window.PATPRS_NATIVE && typeof window.PATPRS_NATIVE.setSystemBarTheme === 'function') {
+      try { window.PATPRS_NATIVE.setSystemBarTheme(active === 'light'); } catch (_) {}
+    }
     listeners.forEach((fn) => {
       try { fn(active, active); } catch (_) {}
     });

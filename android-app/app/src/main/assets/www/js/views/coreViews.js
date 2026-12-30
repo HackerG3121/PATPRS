@@ -124,6 +124,14 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     ]);
     wrap.appendChild(hero);
 
+    // Thumb-friendly 1-tap mobile quick actions strip
+    wrap.appendChild(el('div', { className: 'mobile-quick-actions' }, [
+      el('button', { type: 'button', className: 'mqa-btn green', onClick: () => openActivityModal(null, () => app.rerender()) }, [UI.icon('plus', 18), 'Log']),
+      el('button', { type: 'button', className: 'mqa-btn cyan', onClick: () => app.navigate('timer') }, [UI.icon('clock', 18), 'Timer']),
+      el('button', { type: 'button', className: 'mqa-btn blue', onClick: () => app.navigate('tasks') }, [UI.icon('check', 18), 'Tasks']),
+      el('button', { type: 'button', className: 'mqa-btn', onClick: () => app.navigate('knowledge') }, [UI.icon('file', 18), 'Notes']),
+    ]));
+
     const kpis = el('div', { className: 'kpi-strip' }, [
       el('div', { className: 'kpi-tile green' }, [
         el('span', { className: 'stat-label', text: 'Today Focus' }),
@@ -362,10 +370,9 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     return h > 0 ? `${pad(h)}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
   }
 
-  function renderTimer(root, app) {
+  function renderTimer(root, app, params) {
     const cats = D.listCategories();
     const projs = D.listProjects();
-    const tasks = D.listTasks().filter((t) => t.status !== 'DONE');
     const saved = DB.getActiveTimer() || {
       mode: 'pomodoro',
       running: false,
@@ -378,6 +385,11 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       project_id: '',
       task_id: '',
     };
+    if (params && params.forceReverse) {
+      saved.mode = 'pomodoro';
+      DB.setActiveTimer(saved);
+    }
+    const tasks = D.listTasks().filter((t) => t.status !== 'DONE');
 
     function liveElapsed() {
       if (!saved.running || !saved.lastTickAt) return saved.elapsedSec || 0;
@@ -416,8 +428,24 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const saveStopBtn = el('button', { type: 'button', className: 'btn', text: 'Complete & Log' });
     const resetBtn = el('button', { type: 'button', className: 'btn btn-ghost', text: 'Reset' });
 
-    const modePomo = el('button', { type: 'button', className: 'seg-btn' + (saved.mode === 'pomodoro' ? ' active' : ''), text: 'Pomodoro' });
+    const modePomo = el('button', { type: 'button', className: 'seg-btn' + (saved.mode === 'pomodoro' ? ' active' : ''), text: 'Reverse Timer' });
     const modeStop = el('button', { type: 'button', className: 'seg-btn' + (saved.mode === 'stopwatch' ? ' active' : ''), text: 'Stopwatch' });
+
+    const presetRow = el('div', { className: 'chip-row', style: 'justify-content:center;' }, [15, 25, 45, 60].map((m) =>
+      el('button', {
+        type: 'button',
+        className: 'chip' + (saved.plannedMin === m ? ' active' : ''),
+        text: m + 'm',
+        onClick: () => {
+          saved.mode = 'pomodoro';
+          saved.plannedMin = m;
+          if (!saved.running) saved.elapsedSec = 0;
+          persistTimer();
+          presetRow.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.textContent === m + 'm'));
+          paint();
+        },
+      })
+    ));
 
     function persistTimer() {
       saved.title = titleIn.value;
@@ -492,23 +520,103 @@ window.PATPRS.Views = window.PATPRS.Views || {};
 
     [titleIn, catSel, projSel, taskSel].forEach((n) => n.addEventListener('change', persistTimer));
 
+    // Interactive To-Do List panel (sits right beside reverse timer in landscape!)
+    const todoInput = el('input', { className: 'input', type: 'text', placeholder: 'Add a quick to-do task...' });
+    const todoList = el('div', { className: 'timer-todo-list' });
+    const todoCountBadge = el('span', { className: 'badge badge-cyan', text: '0' });
+
+    function drawTodoPanel() {
+      const openTasks = D.listTasks().filter((t) => t.status !== 'DONE');
+      todoCountBadge.textContent = String(openTasks.length);
+      UI.clear(todoList);
+      if (!openTasks.length) {
+        todoList.appendChild(el('div', { className: 'empty-state', style: 'padding:16px 10px;', text: 'All caught up! Add a task above.' }));
+        return;
+      }
+      openTasks.forEach((t) => {
+        const isFocused = saved.task_id === t.id;
+        todoList.appendChild(el('div', { className: 'timer-todo-row' + (isFocused ? ' active-task' : '') }, [
+          el('button', {
+            type: 'button',
+            className: 'check-circle',
+            title: 'Mark done',
+            onClick: () => {
+              D.setTaskStatus(t.id, 'DONE');
+              UI.toast('Task completed!', 'success');
+              drawTodoPanel();
+            },
+          }, UI.icon('check', 12)),
+          el('button', {
+            type: 'button',
+            className: 'timer-todo-title',
+            title: 'Tap to focus timer on this task',
+            onClick: () => {
+              titleIn.value = t.title;
+              taskSel.value = t.id;
+              saved.title = t.title;
+              saved.task_id = t.id;
+              persistTimer();
+              UI.toast('Timer linked to: ' + t.title, 'info');
+              drawTodoPanel();
+            },
+          }, [
+            el('span', { text: t.title }),
+            t.due_date ? el('span', { className: 'form-hint', text: t.is_overdue ? `Overdue · ${t.due_date}` : t.due_date }) : null,
+          ]),
+          el('span', { className: 'badge ' + (t.is_overdue ? 'badge-danger' : isFocused ? 'badge-green' : ''), text: isFocused ? 'FOCUS' : t.priority }),
+        ]));
+      });
+    }
+
+    function addQuickTodo() {
+      const val = todoInput.value.trim();
+      if (!val) return;
+      D.saveTask({ title: val, status: 'TODO', priority: 'MEDIUM' });
+      todoInput.value = '';
+      UI.toast('Task added!', 'success');
+      drawTodoPanel();
+    }
+
+    const addTodoBtn = el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: '+', onClick: addQuickTodo });
+    todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addQuickTodo(); });
+
+    const todoPanel = el('div', { className: 'card timer-todo-panel' }, [
+      el('div', { className: 'card-header', style: 'margin-bottom:8px;' }, [
+        el('h3', { className: 'card-title', text: 'To-Do List' }),
+        todoCountBadge,
+      ]),
+      el('div', { className: 'timer-todo-add' }, [todoInput, addTodoBtn]),
+      todoList,
+    ]);
+
+    const sessionCard = el('div', { className: 'card timer-session-card' }, [
+      el('div', { className: 'card-header', style: 'margin-bottom:6px;' }, [
+        el('h3', { className: 'card-title', text: 'Session Label' }),
+      ]),
+      titleIn,
+      el('div', { className: 'form-grid timer-meta-grid', style: 'margin-top:8px;gap:8px;' }, [
+        UI.field('Category', catSel),
+        UI.field('Project', projSel),
+        UI.field('Linked Task', taskSel, null, true),
+      ]),
+    ]);
+
+    const timerCard = el('div', { className: 'card timer-hero' }, [
+      el('div', { className: 'segmented timer-mode-switch' }, [modePomo, modeStop]),
+      el('div', { className: 'timer-ring-wrap' }, [
+        ringSvg,
+        el('div', { className: 'timer-display' }, [digits, subLbl]),
+      ]),
+      presetRow,
+      el('div', { className: 'toolbar-group', style: 'justify-content:center;' }, [startPauseBtn, saveStopBtn, resetBtn]),
+    ]);
+
+    const rightCol = el('div', { className: 'timer-right-col' }, [sessionCard, todoPanel]);
+
     const sessions = D.listTimeSessions().slice(0, 12);
     const wrap = el('div', { className: 'stack' }, [
-      el('div', { className: 'card timer-hero' }, [
-        el('div', { className: 'segmented' }, [modePomo, modeStop]),
-        el('div', { className: 'timer-ring-wrap' }, [
-          ringSvg,
-          el('div', { className: 'timer-display' }, [digits, subLbl]),
-        ]),
-        el('div', { className: 'toolbar-group' }, [startPauseBtn, saveStopBtn, resetBtn]),
-        el('div', { className: 'form-grid', style: 'width:min(600px,100%);text-align:left;' }, [
-          UI.field('Session Label', titleIn, null, true),
-          UI.field('Category', catSel),
-          UI.field('Project', projSel),
-          UI.field('Linked Task', taskSel),
-        ]),
-      ]),
-      el('div', { className: 'card' }, [
+      el('div', { className: 'timer-focus-split' }, [timerCard, rightCol]),
+      el('div', { className: 'card timer-history-card' }, [
         el('div', { className: 'card-header' }, [el('h3', { className: 'card-title', text: 'Recent Timer Sessions' })]),
         UI.dataTable([
           { label: 'Title', key: 'title' },
@@ -520,6 +628,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     ]);
 
     root.appendChild(wrap);
+    drawTodoPanel();
     paint();
     const iv = setInterval(() => {
       if (!document.body.contains(digits)) { clearInterval(iv); return; }

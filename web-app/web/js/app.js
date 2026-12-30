@@ -261,10 +261,18 @@
   function navigate(route, params) {
     currentRoute = window.PATPRS.Views[route] ? route : 'dashboard';
     currentParams = params || {};
+    try { localStorage.setItem('patprs_v3_last_route', currentRoute); } catch (_) {}
+    if (UI.haptic) UI.haptic();
     mobileMenuOpen = false;
     if (sidebarNode) sidebarNode.classList.remove('mobile-open');
     if (backdropNode) backdropNode.classList.remove('open');
     renderRoute();
+  }
+
+  function syncLandscapeFocusClass() {
+    if (!document.documentElement || !document.documentElement.classList) return;
+    const inLandscape = Boolean(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches);
+    document.documentElement.classList.toggle('landscape-focus', Boolean(Auth.isSignedIn() && currentRoute === 'timer' && inLandscape));
   }
 
   function renderRoute() {
@@ -273,6 +281,7 @@
     UI.clear(contentNode);
     if (pageTitleNode) pageTitleNode.textContent = ROUTE_TITLES[currentRoute] || 'PATPRS';
     renderNavButtons();
+    syncLandscapeFocusClass();
     const viewFn = window.PATPRS.Views[currentRoute] || window.PATPRS.Views.dashboard;
     try {
       viewFn(contentNode, appApi, currentParams);
@@ -290,6 +299,7 @@
     DB.unload();
     Auth.signOut();
     DriveSync.resetPointers();
+    syncLandscapeFocusClass();
     renderAuthScreen(document.getElementById('app-root'));
   }
 
@@ -431,22 +441,128 @@
     renderRoute();
   }
 
+  let ptrInit = false;
+  function initPullToRefresh() {
+    if (ptrInit) return;
+    ptrInit = true;
+    const pill = el('div', { className: 'ptr-indicator', text: 'Pull to sync' });
+    document.body.appendChild(pill);
+    let startY = 0;
+    let pulling = false;
+
+    window.addEventListener('touchstart', (e) => {
+      if (document.documentElement.classList.contains('landscape-focus')) return;
+      if (window.scrollY <= 0 && !document.querySelector('dialog.app-modal[open]') && e.touches.length === 1) {
+        startY = e.touches[0].clientY;
+        pulling = true;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!pulling) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 24 && window.scrollY <= 0) {
+        const clamped = Math.min(72, dy - 24);
+        pill.classList.add('visible');
+        pill.style.transform = `translate(-50%, ${clamped - 40}px)`;
+        pill.textContent = dy > 95 ? 'Release to sync' : 'Pull to sync';
+      } else {
+        pill.classList.remove('visible');
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', async (e) => {
+      if (!pulling) return;
+      pulling = false;
+      const dy = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : startY) - startY;
+      pill.classList.remove('visible');
+      pill.style.transform = 'translate(-50%, -60px)';
+      if (dy > 95 && Auth.isSignedIn()) {
+        if (UI.haptic) UI.haptic();
+        if (Auth.isGoogleMode()) {
+          try {
+            if (!Auth.hasLiveToken()) await Auth.refreshGoogleToken(true);
+            await DB.syncNow();
+            UI.toast('Synced with Google Drive!', 'success');
+          } catch (_) {
+            UI.toast('Refreshed locally.', 'info');
+          }
+        } else {
+          UI.toast('Refreshed!', 'info');
+        }
+        renderRoute();
+      }
+    }, { passive: true });
+  }
+
+  function handleLaunchAction(action) {
+    if (!action) return;
+    if (action === 'quick_log' && window.PATPRS.Views && window.PATPRS.Views.openActivityModal) {
+      window.PATPRS.Views.openActivityModal(null, () => renderRoute());
+    } else if (action === 'timer' || action === 'tasks') {
+      navigate(action);
+    }
+  }
+
+  let preLandscapeRoute = null;
+  let landscapeInit = false;
+  function initLandscapeAutoTimer() {
+    if (landscapeInit || !window.matchMedia) return;
+    landscapeInit = true;
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+    const apply = (matches) => {
+      if (!Auth.isSignedIn()) return;
+      if (matches) {
+        if (currentRoute !== 'timer') {
+          preLandscapeRoute = currentRoute;
+          navigate('timer', { forceReverse: true });
+        } else if (!currentParams.forceReverse) {
+          currentParams = { ...currentParams, forceReverse: true };
+          renderRoute();
+        }
+      } else if (preLandscapeRoute && currentRoute === 'timer') {
+        const back = preLandscapeRoute;
+        preLandscapeRoute = null;
+        navigate(back);
+      }
+      syncLandscapeFocusClass();
+    };
+    const handler = (e) => apply(e.matches);
+    if (mq.addEventListener) mq.addEventListener('change', handler);
+    else if (mq.addListener) mq.addListener(handler);
+    if (mq.matches) apply(true);
+  }
+
   function bootWorkspace(user, tryDrivePull) {
     DB.loadForUser(user);
     DriveSync.resetPointers();
+    try {
+      const savedRoute = localStorage.getItem('patprs_v3_last_route');
+      if (savedRoute && window.PATPRS.Views[savedRoute]) currentRoute = savedRoute;
+    } catch (_) {}
     renderAppShell(document.getElementById('app-root'));
+    initPullToRefresh();
+    initLandscapeAutoTimer();
     startDesktopAutoSync();
     if (window.PATPRS.Reminders) window.PATPRS.Reminders.init();
-    window.__patprsOpenQuickLog = () => {
-      if (window.PATPRS.Views && window.PATPRS.Views.openActivityModal) {
-        window.PATPRS.Views.openActivityModal(null, () => renderRoute());
+    window.__patprsOpenQuickLog = () => handleLaunchAction('quick_log');
+    window.__patprsHandleLaunch = handleLaunchAction;
+    window.__patprsHandleBack = () => {
+      const openDialog = document.querySelector('dialog.app-modal[open]');
+      if (openDialog) { openDialog.close(); openDialog.remove(); return 'handled'; }
+      if (mobileMenuOpen) {
+        mobileMenuOpen = false;
+        if (sidebarNode) sidebarNode.classList.remove('mobile-open');
+        if (backdropNode) backdropNode.classList.remove('open');
+        return 'handled';
       }
+      if (currentRoute !== 'dashboard') { navigate('dashboard'); return 'handled'; }
+      return 'exit';
     };
     if (window.PATPRS_NATIVE && typeof window.PATPRS_NATIVE.consumeLaunchAction === 'function') {
       try {
-        if (window.PATPRS_NATIVE.consumeLaunchAction() === 'quick_log') {
-          setTimeout(() => window.__patprsOpenQuickLog(), 250);
-        }
+        const act = window.PATPRS_NATIVE.consumeLaunchAction();
+        if (act) setTimeout(() => handleLaunchAction(act), 250);
       } catch (_) {}
     }
     if (tryDrivePull && Auth.isGoogleMode()) {

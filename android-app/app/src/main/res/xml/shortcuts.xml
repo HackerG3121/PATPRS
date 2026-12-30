@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutId="quick_log"
+        android:shortcutShortLabel="@string/shortcut_log">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.hackerg.patprs.v3.MainActivity"
+            android:targetPackage="com.hackerg.patprs.v3">
+            <extra android:name="launch_action" android:value="quick_log" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutId="timer"
+        android:shortcutShortLabel="@string/shortcut_timer">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.hackerg.patprs.v3.MainActivity"
+            android:targetPackage="com.hackerg.patprs.v3">
+            <extra android:name="launch_action" android:value="timer" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutId="tasks"
+        android:shortcutShortLabel="@string/shortcut_tasks">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.hackerg.patprs.v3.MainActivity"
+            android:targetPackage="com.hackerg.patprs.v3">
+            <extra android:name="launch_action" android:value="tasks" />
+        </intent>
+    </shortcut>
+</shortcuts>

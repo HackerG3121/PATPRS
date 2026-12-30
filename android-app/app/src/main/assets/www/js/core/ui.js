@@ -113,7 +113,17 @@ window.PATPRS.UI = (function () {
     return `${h}h ${m}m`;
   }
 
+  function haptic() {
+    if (window.PATPRS_NATIVE && typeof window.PATPRS_NATIVE.triggerHaptic === 'function') {
+      try { window.PATPRS_NATIVE.triggerHaptic(); return; } catch (_) {}
+    }
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      try { navigator.vibrate(10); } catch (_) {}
+    }
+  }
+
   function toast(message, type) {
+    if (type === 'success') haptic();
     let region = document.getElementById('toast-region');
     if (!region) {
       region = el('div', { id: 'toast-region', className: 'toast-region', role: 'status', 'aria-live': 'polite' });
@@ -302,5 +312,6 @@ window.PATPRS.UI = (function () {
     field,
     selectInput,
     safeExternalAnchor,
+    haptic,
   };
 })();

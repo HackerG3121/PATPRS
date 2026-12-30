@@ -261,3 +261,150 @@
   .auth-card { padding: 18px 20px; gap: 12px; }
   dialog.app-modal .modal-body { max-height: 62vh; }
 }
+
+/* Native-feel mobile polish & Pull-to-Refresh */
+button, a, .chip, .bnav-item, .nav-item { -webkit-tap-highlight-color: transparent; }
+.ptr-indicator {
+  position: fixed; top: calc(var(--topbar-height) + 8px); left: 50%;
+  transform: translate(-50%, -60px); opacity: 0;
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--bg-elevated); border: 1px solid var(--accent-cyan);
+  color: var(--accent-cyan); font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  box-shadow: var(--shadow-dialog); z-index: 45; pointer-events: none;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+.ptr-indicator.visible { opacity: 1; }
+.mobile-quick-actions { display: none; }
+@media (max-width: 768px) {
+  .mobile-quick-actions {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  }
+  .mqa-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    padding: 11px 6px; border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle); background: var(--bg-surface);
+    color: var(--text-primary); font-size: 11px; font-weight: 600; cursor: pointer;
+    min-height: 62px;
+  }
+  .mqa-btn:active { transform: scale(0.96); background: var(--bg-hover); }
+  .mqa-btn.green { border-color: rgba(16, 185, 129, 0.45); color: var(--accent-green); }
+  .mqa-btn.cyan { border-color: rgba(6, 182, 212, 0.4); color: var(--accent-cyan); }
+  .mqa-btn.blue { border-color: rgba(59, 130, 246, 0.4); color: var(--accent-blue); }
+}
+
+/* Timer + To-Do Split Focus View */
+.timer-focus-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.timer-right-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.timer-session-card { padding: 14px; }
+.timer-todo-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.timer-todo-add { display: flex; gap: 6px; align-items: center; }
+.timer-todo-add .input { min-height: 38px; padding: 7px 10px; }
+.timer-todo-list { display: flex; flex-direction: column; gap: 7px; max-height: 320px; overflow-y: auto; }
+.timer-todo-row {
+  display: flex; align-items: center; gap: 8px; padding: 9px 10px;
+  border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border-subtle);
+}
+.timer-todo-row.active-task { border-color: var(--accent-green); background: var(--accent-green-soft); }
+.timer-todo-title {
+  flex: 1; min-width: 0; border: none; background: transparent; color: var(--text-primary);
+  text-align: left; display: flex; flex-direction: column; gap: 1px; cursor: pointer;
+  font-family: var(--font-ui); font-size: 13px; font-weight: 500; padding: 0;
+}
+.timer-todo-title span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .timer-focus-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Phone Landscape Focus Desk Clock: Timer ONLY (left) | X-axis split: Session Label (top-right) / To-Do (bottom-right), locked viewport (zero page scroll) */
+@media (max-height: 560px) and (orientation: landscape) {
+  html.landscape-focus,
+  html.landscape-focus body {
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+  html.landscape-focus .app-shell {
+    position: fixed;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .topbar, .mobile-bottom-nav, .sidebar, .sidebar-backdrop, .desktop-fab, .mobile-menu-btn, .ptr-indicator { display: none !important; }
+  .main-wrap, .main-wrap.expanded {
+    margin-left: 0 !important;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .content {
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom, 8px)) !important;
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .content > .stack {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    gap: 0;
+    overflow: hidden;
+  }
+  .timer-focus-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .timer-hero {
+    padding: 8px 10px;
+    gap: 6px;
+    justify-content: center;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .timer-mode-switch { display: none; }
+  .timer-ring-wrap { width: clamp(128px, 50vh, 176px); height: clamp(128px, 50vh, 176px); flex-shrink: 1; }
+  .timer-digits { font-size: clamp(22px, 7vh, 32px); }
+  .timer-hero .chip { padding: 4px 10px; font-size: 11px; }
+  .timer-hero .btn { padding: 6px 11px; font-size: 12px; }
+  .timer-meta-grid, .timer-history-card { display: none; }
+  .timer-right-col {
+    height: 100%;
+    min-height: 0;
+    gap: 8px;
+    border-left: 1px solid var(--border-subtle);
+    padding-left: 10px;
+    overflow: hidden;
+  }
+  .timer-session-card { padding: 8px 12px; flex-shrink: 0; }
+  .timer-session-card .card-header { margin-bottom: 4px !important; }
+  .timer-session-card .input { min-height: 34px; padding: 5px 10px; font-size: 13px; }
+  .timer-todo-panel {
+    padding: 8px 12px;
+    flex: 1;
+    min-height: 0;
+    gap: 6px;
+    border-top: 2px solid var(--border-subtle);
+    overflow: hidden;
+  }
+  .timer-todo-panel .card-header { margin-bottom: 2px !important; }
+  .timer-todo-add .input { min-height: 34px; padding: 5px 10px; font-size: 13px; }
+  .timer-todo-add .btn { min-height: 34px; }
+  .timer-todo-list {
+    flex: 1;
+    max-height: none;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
