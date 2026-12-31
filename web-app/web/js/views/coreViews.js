@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Core Views: Overview Dashboard, Activity Manager, Time Tracker, Task Manager
  * Strictly DOM-safe (zero HTML string injection).

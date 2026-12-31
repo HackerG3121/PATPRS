@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
 package com.hackerg.patprs.v3
 
 import android.app.PendingIntent

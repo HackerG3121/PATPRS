@@ -1,4 +1,4 @@
-# © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS
 # Generates a crisp multi-resolution Windows .ico file with the PATPRS shield-pulse logo
 param(
   [string]$OutPath = (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'patprs.ico')

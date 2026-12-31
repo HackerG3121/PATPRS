@@ -1,24 +1,25 @@
-<!-- © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — Android App (`v3.9.1`)
+<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — Android App (`v3.12.0`)
 
-Lightweight native Android WebView wrapper (`com.hackerg.patprs.v3`, Android 7.0+ / API 24–35) bundling `web-app/web/` offline with native Google Sign-In, Google Calendar OAuth, recurring check-in notifications, home-screen widget, and app shortcuts.
+Lightweight native Android WebView wrapper (`com.hackerg.patprs.v3`, Android 7.0–15+ / API 24–35) bundling `web-app/web/` offline with all-in-one native Google Sign-In, Android 15 edge-to-edge safe insets, recurring check-in notifications, home-screen widget, and app shortcuts.
 
 ## Folder Structure
 ```text
 android-app/
 ├── README.md
-├── PATPRS-v3-final.apk           # Latest ready-to-install APK (v3.9.1)
+├── PATPRS-v3-final.apk           # Latest ready-to-install APK (v3.12.0)
 ├── build.gradle.kts / settings.gradle.kts
 └── app/
-    ├── build.gradle.kts          # versionCode = 23, versionName = "3.9.1"
+    ├── build.gradle.kts          # versionCode = 27, versionName = "3.12.0"
     └── src/main/
         ├── AndroidManifest.xml
         ├── assets/www/           # Synced automatically by `node dev/syncWebToAndroid.js`
         ├── java/com/hackerg/patprs/v3/
-        │   ├── MainActivity.kt         # Native Google Sign-In, Drive & Calendar tokens, haptics, system bars
+        │   ├── MainActivity.kt         # Edge-to-edge insets, unified Google Sign-In, token clear, haptics, bars
         │   ├── ReminderReceiver.kt     # Periodic check-in notifications (default 3h, BOOT_COMPLETED)
         │   └── PatprsWidgetProvider.kt # Home-screen Quick Log widget
         └── res/
+            ├── drawable/ic_stat_patprs.xml # Monochrome notification silhouette icon
             ├── layout/widget_patprs.xml
             ├── values/strings.xml
             └── xml/{patprs_widget_info,shortcuts}.xml
@@ -28,6 +29,6 @@ android-app/
 ```powershell
 node dev/syncWebToAndroid.js
 node dev/verifyV3.js
-gradle -p android-app --offline assembleDebug
+gradle -p android-app assembleDebug --no-daemon
 ```
 Always install onto multi-user Android devices with `--user 0 -r`.

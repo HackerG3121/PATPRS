@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS — Google Calendar View (Events & Meetings)
  * Read-only sync from the same signed-in Google account (`calendar.readonly`).
