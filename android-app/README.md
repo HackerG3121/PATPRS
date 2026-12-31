@@ -1,28 +1,28 @@
-<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — Android App (`v4.0.0`)
+<!-- © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — Android App (`v4.1.0`)
 
-Lightweight native Android WebView wrapper (`com.hackerg.patprs.v3`, Android 7.0–15+ / API 24–35) bundling `web-app/web/` offline with all-in-one native Google Sign-In, Android 15 edge-to-edge safe insets, recurring check-in notifications, home-screen widget, and app shortcuts.
+Lightweight native Android WebView wrapper (`com.hackerg.patprs.v3`, Android 7.0–15+ / API 24–35) bundling `web-app/web/` offline with all-in-one native Google Sign-In, Android 15 edge-to-edge safe insets, multi-file upload + `FileProvider` open/share, recurring check-in notifications, home-screen widget, and app shortcuts.
 
 ## Folder Structure
 ```text
 android-app/
 ├── README.md
-├── PATPRS-v3-final.apk           # Latest ready-to-install APK (v4.0.0)
+├── PATPRS-v3-final.apk           # Latest ready-to-install APK (v4.1.0)
 ├── build.gradle.kts / settings.gradle.kts
 └── app/
-    ├── build.gradle.kts          # versionCode = 28, versionName = "4.0.0"
+    ├── build.gradle.kts          # versionCode = 29, versionName = "4.1.0"
     └── src/main/
-        ├── AndroidManifest.xml
+        ├── AndroidManifest.xml   # Permissions, FileProvider, shortcuts, widget & receiver
         ├── assets/www/           # Synced automatically by `node dev/syncWebToAndroid.js`
         ├── java/com/hackerg/patprs/v3/
-        │   ├── MainActivity.kt         # Edge-to-edge insets, unified Google Sign-In, token clear, haptics, bars
+        │   ├── MainActivity.kt         # Insets, unified Google Sign-In, multi-file picker, FileProvider, haptics
         │   ├── ReminderReceiver.kt     # Periodic check-in notifications (default 3h, BOOT_COMPLETED)
         │   └── PatprsWidgetProvider.kt # Home-screen Quick Log widget
         └── res/
             ├── drawable/ic_stat_patprs.xml # Monochrome notification silhouette icon
             ├── layout/widget_patprs.xml
             ├── values/strings.xml
-            └── xml/{patprs_widget_info,shortcuts}.xml
+            └── xml/{file_paths,patprs_widget_info,shortcuts}.xml
 ```
 
 ## Build Workflow

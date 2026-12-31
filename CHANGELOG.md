@@ -2,6 +2,16 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v4.1.0] - 2027-01-01
+### Added
+- **5 MB File Attachments on Activities & Projects** (`files.js`, `coreViews.js`, `growthViews.js`, `MainActivity.kt`, `file_paths.xml`): upload PDF, images (PNG/JPG/WebP/GIF), TXT/MD/CSV, Office docs & ZIP files stored per-user in IndexedDB (`patprs_files_v1`) with inline preview, safe allowlist, blocked dangerous extensions, Android multi-file selection + `FileProvider` open/share, and account-deletion wipe.
+- **One-command developer version bumper** (`dev/bumpVersion.js`): updates all watermark headers & platform version literals across Web, Windows, Linux & Android in one command.
+- **Documentation index (`docs/README.md`)** and updated folder maps across `web-app/`, `android-app/`, `docs/`, and `dev/`.
+### Changed
+- **Logo-only navigation across all 4 platforms** (`app.js`, `layout.css`): removed both redundant `≡` menu icons; clicking/tapping the **PATPRS logo** collapses/expands the sidebar on desktop and opens/closes the drawer on mobile & Android.
+- **Unified `v4.1.0` release** (`versionCode = 29` on Android), cleaned duplicate `v3.12.0` block from `releases/README.md`, and updated `.github/workflows/release.yml` default tag.
+- **Fixed Activity card category badge** (`coreViews.js`) so the category color dot renders cleanly.
+
 ## [v4.0.0] - 2027-01-01
 ### Added
 - **Major Unified Cross-Platform Release (`Web`, `Windows`, `Linux Ubuntu/Kali`, `Android` `versionCode = 28`):**

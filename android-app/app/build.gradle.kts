@@ -10,8 +10,8 @@ android {
         applicationId = "com.hackerg.patprs.v3"
         minSdk = 24
         targetSdk = 35
-        versionCode = 28
-        versionName = "4.0.0"
+        versionCode = 29
+        versionName = "4.1.0"
     }
 
     buildTypes {

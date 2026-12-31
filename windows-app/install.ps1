@@ -1,4 +1,4 @@
-# © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS
 # PATPRS Setup Wizard — Single All-in-One Windows Installer (Python Setup style)
 # - First run (not installed): Install Now / Customize installation
 # - Next runs (already installed): Modify Setup -> Modify / Repair / Uninstall
@@ -21,7 +21,7 @@ $IconSrc = Join-Path $ScriptDir 'patprs.ico'
 $LogoPng = Join-Path $ScriptDir 'patprs-logo.png'
 if (-not (Test-Path $LogoPng)) { $LogoPng = Join-Path $RepoRoot 'assets\patprs-logo-256x256.png' }
 $PsExe = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
-$AppVersion = '4.0.0'
+$AppVersion = '4.1.0'
 $RegPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PATPRS'
 $script:PendingRemoveRoot = $false
 

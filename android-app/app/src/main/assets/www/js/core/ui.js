@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Safe DOM Builder, SVG Icon Library, Modal, Toast, Heatmap & Helpers
  * Strictly zero HTML string injection (`textContent` / DOM nodes only).

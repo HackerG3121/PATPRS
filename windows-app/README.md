@@ -1,12 +1,12 @@
-<!-- © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — Windows Desktop Application (`v4.0.0`)
+<!-- © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — Windows Desktop Application (`v4.1.0`)
 
 *Built by **HackerG***
 
 A single all-in-one Windows installer (**`PATPRS-Setup.exe`**) modeled after the classic Python Setup wizard — **Install, Modify, Repair, and Uninstall** are all built into **one single `.exe` file**.
 
 ## Single All-in-One Installer (`PATPRS-Setup.exe`)
-- **First run (not installed):** Opens **`Install PATPRS 4.0.0`** with **`→ Install Now`** and **`→ Customize installation`** (Desktop & Start Menu shortcuts + launch option).
+- **First run (not installed):** Opens **`Install PATPRS 4.1.0`** with **`→ Install Now`** and **`→ Customize installation`** (Desktop & Start Menu shortcuts + launch option).
 - **Next runs (already installed):** Opens **`Modify Setup`** with **`→ Modify`**, **`→ Repair`**, and **`→ Uninstall`**.
 - **First-time-only mode choice:** Asks **Sign in with Google** or **Use Local Data** once (saved in `%LOCALAPPDATA%\PATPRS\config.json`). Every next open launches straight into your workspace.
 - **Instant reopen:** Clicking the PATPRS icon while it's in the tray signals the running instance to open your workspace immediately.

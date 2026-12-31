@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Schemas, Enums, Structural Defaults & Navigation Metadata
  * Strictly zero invented activity data.
@@ -6,7 +6,7 @@
 window.PATPRS = window.PATPRS || {};
 
 window.PATPRS.CONSTANTS = (function () {
-  const APP_VERSION = '4.0.0';
+  const APP_VERSION = '4.1.0';
   const TIMEZONE = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.TIMEZONE) || 'Asia/Kolkata';
 
   const TABLES = {
