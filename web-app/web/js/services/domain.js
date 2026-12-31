@@ -1128,7 +1128,7 @@ window.PATPRS.Domain = (function () {
       const pdfName = window.PATPRS.ReportPdf.filenameFor(report);
       const pdfB64 = window.PATPRS.ReportPdf.generateBase64(report);
       const wrappedPdfB64 = (pdfB64.match(/.{1,76}/g) || [pdfB64]).join('\r\n');
-      const boundary = 'patprs_rpt_' + S.uuidHex().slice(0, 16);
+      const boundary = 'patprs_' + S.makeId('rpt').slice(0, 20);
       const headers = [
         `To: ${p}`,
         a ? `Cc: ${a}` : null,

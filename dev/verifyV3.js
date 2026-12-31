@@ -384,6 +384,34 @@ check('Daily & Weekly reports support primary + alternative email formatting and
   assert.ok(pdfStr.includes('xref\n'), 'PDF must contain xref table');
   assert.ok(pdfStr.trim().endsWith('%%EOF'), 'PDF must end with %%EOF trailer');
   assert.strictEqual(ReportPdf.pdfSafe('Test (a\\b) — ok → done'), 'Test \\(a\\\\b\\) - ok -> done');
+
+  // Verify Gmail multipart/mixed MIME builder executes cleanly with zero missing helpers
+  assert.strictEqual(typeof Security.makeId, 'function');
+  const origBtoa = sandbox.btoa;
+  const origFetch = sandbox.fetch;
+  let capturedBody = null;
+  sandbox.btoa = (s) => Buffer.from(s, 'latin1').toString('base64');
+  sandbox.fetch = (url, opts) => {
+    capturedBody = { url, body: JSON.parse(opts.body) };
+    return Promise.resolve({ ok: true, status: 200 });
+  };
+  const origGoogle = Auth.isGoogleMode;
+  const origTok = Auth.getGmailSendToken;
+  Auth.isGoogleMode = () => true;
+  Auth.getGmailSendToken = () => 'ya29.mocktoken12345';
+  Domain.sendReportViaGmail(weekly, 'primary@example.com', 'alt@example.com').then((res) => {
+    assert.strictEqual(res.sent, true);
+    assert.strictEqual(res.pdfAttached, true);
+    const decoded = Buffer.from(capturedBody.body.raw.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+    assert.ok(decoded.includes('multipart/mixed'), 'Gmail payload must be multipart/mixed');
+    assert.ok(decoded.includes('application/pdf'), 'Gmail payload must include PDF attachment');
+    assert.ok(decoded.includes('text/plain'), 'Gmail payload must include classic plain-text body');
+  }).finally(() => {
+    Auth.isGoogleMode = origGoogle;
+    Auth.getGmailSendToken = origTok;
+    sandbox.btoa = origBtoa;
+    sandbox.fetch = origFetch;
+  });
 });
 
 check('File attachments enforce 5 MB limit, safe allowlist, blocked extensions, and metadata normalization', () => {
