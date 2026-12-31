@@ -1,11 +1,11 @@
-# PATPRS — Windows Desktop Application (`v3.11.0`)
+# PATPRS — Windows Desktop Application (`v3.12.0`)
 
 *Built by **HackerG***
 
 A single all-in-one Windows installer (**`PATPRS-Setup.exe`**) modeled after the classic Python Setup wizard — **Install, Modify, Repair, and Uninstall** are all built into **one single `.exe` file**.
 
 ## Single All-in-One Installer (`PATPRS-Setup.exe`)
-- **First run (not installed):** Opens **`Install PATPRS 3.11.0`** with **`→ Install Now`** and **`→ Customize installation`** (Desktop & Start Menu shortcuts + launch option).
+- **First run (not installed):** Opens **`Install PATPRS 3.12.0`** with **`→ Install Now`** and **`→ Customize installation`** (Desktop & Start Menu shortcuts + launch option).
 - **Next runs (already installed):** Opens **`Modify Setup`** with **`→ Modify`**, **`→ Repair`**, and **`→ Uninstall`**.
 - **Windows Settings → Apps → PATPRS:** Both **Modify** and **Uninstall** launch the exact same unified setup wizard directly (`install.ps1 -Mode Modify` / `-Mode Uninstall`) and remove `%LOCALAPPDATA%\PATPRS` cleanly on close.
 - **Optional CLI flags:** `/install`, `/modify`, `/repair`, `/uninstall`.

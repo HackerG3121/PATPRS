@@ -2,6 +2,12 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.12.0] - 2026-12-31
+### Changed
+- **Unified `v3.12.0` Cross-Platform Release (Web, Windows, Linux & Android):**
+  - Includes **Google Search Console verification meta tag** inside `web-app/web/index.html` and Android asset bundle for live `https://hackerg3121.github.io/PATPRS/` ownership verification.
+  - Aligned version `3.12.0` (`versionCode = 27` on Android) and freshly rebuilt **Windows single `PATPRS-Setup.exe`**, **Linux Ubuntu/Kali `.deb` & `.tar.gz`**, and **Android APK** in `releases/v3.12.0/`.
+
 ## [v3.11.0] - 2026-12-31
 ### Changed
 - **All-in-One Google Sign-In (`drive.file` + `calendar.events` + `calendar.calendarlist.readonly` + `gmail.send`):**

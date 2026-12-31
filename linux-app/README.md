@@ -1,4 +1,4 @@
-# PATPRS — Linux Desktop App (Ubuntu & Kali Linux, `v3.11.0`)
+# PATPRS — Linux Desktop App (Ubuntu & Kali Linux, `v3.12.0`)
 
 *Built by **HackerG***
 
@@ -6,9 +6,9 @@ Universal Debian package (**`Architecture: all`**) + portable tarball supporting
 
 ## Option 1: Install `.deb` Package (Recommended for Ubuntu & Kali)
 ```bash
-sudo apt install ./PATPRS-v3.11.0-linux-all.deb
+sudo apt install ./PATPRS-v3.12.0-linux-all.deb
 ```
-*(Or: `sudo dpkg -i PATPRS-v3.11.0-linux-all.deb`)*
+*(Or: `sudo dpkg -i PATPRS-v3.12.0-linux-all.deb`)*
 
 Launch **PATPRS** from the **Ubuntu Activities / Kali Applications** menu — or type `patprs` in terminal.
 
@@ -23,8 +23,8 @@ rm -rf ~/.config/patprs
 
 ## Option 2: Portable `.tar.gz` (No Root / Any Linux Distro)
 ```bash
-tar -xzf PATPRS-v3.11.0-linux.tar.gz
-cd PATPRS-v3.11.0-linux
+tar -xzf PATPRS-v3.12.0-linux.tar.gz
+cd PATPRS-v3.12.0-linux
 bash linux-app/install.sh
 ```
 Remove anytime with:
@@ -47,4 +47,4 @@ bash linux-app/uninstall.sh          # or add --purge to remove ~/.config/patprs
   patprs --local    # Switch & open Local Data mode
   patprs --stop     # Stop the local background server
   ```
-- **Rebuild locally on any OS:** `python3 linux-app/build-deb.py 3.11.0`
+- **Rebuild locally on any OS:** `python3 linux-app/build-deb.py 3.12.0`
