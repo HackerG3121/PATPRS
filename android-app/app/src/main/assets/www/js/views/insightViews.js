@@ -658,6 +658,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const emails = D.getReportEmails();
     const primaryIn = el('input', { className: 'input', type: 'email', placeholder: 'your-email@example.com', value: emails.primary || '' });
     const altIn = el('input', { className: 'input', type: 'email', placeholder: 'Optional second email (CC)', value: emails.alt || '' });
+    const attachPdfChk = el('input', { type: 'checkbox', checked: true });
 
     const saveEmailsBtn = el('button', {
       type: 'button',
@@ -671,16 +672,61 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       },
     });
 
-    const sendMailAppBtn = el('button', {
+    const shareEmailPdfBtn = el('button', {
       type: 'button',
       className: 'btn btn-primary',
-      text: 'Send via Email App',
+      text: 'Email Report + PDF',
+      onClick: async () => {
+        try {
+          const p = primaryIn.value.trim();
+          const a = altIn.value.trim();
+          if (p || a) D.saveReportEmails(p, a);
+          const rep = currentReport();
+          const msg = D.formatReportEmail(rep);
+          const Rpdf = window.PATPRS.ReportPdf;
+          if (!attachPdfChk.checked || !Rpdf) {
+            const url = D.buildReportMailtoUrl(rep, p, a);
+            window.location.href = url;
+            UI.toast('Opened email app with text report!', 'info');
+            return;
+          }
+          const pdfName = Rpdf.filenameFor(rep);
+          if (window.PATPRS_NATIVE && typeof window.PATPRS_NATIVE.shareEmailWithPdf === 'function') {
+            window.PATPRS_NATIVE.shareEmailWithPdf(p, a, msg.subject, msg.body, pdfName, Rpdf.generateBase64(rep));
+            UI.toast('Opening mail app with PDF + text summary...', 'success');
+            return;
+          }
+          const pdfBlob = Rpdf.generateBlob(rep);
+          const pdfFile = typeof File === 'function' ? new File([pdfBlob], pdfName, { type: 'application/pdf' }) : null;
+          if (pdfFile && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({ title: msg.subject, text: msg.body, files: [pdfFile] });
+            UI.toast('Shared PDF report + text summary!', 'success');
+            return;
+          }
+          Rpdf.downloadPdf(rep);
+          if (p) {
+            window.location.href = D.buildReportMailtoUrl(rep, p, a);
+            UI.toast('PDF downloaded! Attach it to the opened email draft (text summary is pre-filled).', 'info');
+          } else {
+            UI.toast('PDF downloaded! Enter an email to pre-fill a mail draft too.', 'success');
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          UI.toast(err.message, 'error');
+        }
+      },
+    });
+
+    const sendMailTextBtn = el('button', {
+      type: 'button',
+      className: 'btn',
+      text: 'Text Only (Email App)',
       onClick: () => {
         try {
           D.saveReportEmails(primaryIn.value, altIn.value);
           const url = D.buildReportMailtoUrl(currentReport(), primaryIn.value, altIn.value);
           window.location.href = url;
-          UI.toast('Opened your email app with report ready!', 'info');
+          UI.toast('Opened your email app with classic text report!', 'info');
         } catch (err) { UI.toast(err.message, 'error'); }
       },
     });
@@ -692,8 +738,8 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       onClick: async () => {
         sendGmailBtn.disabled = true;
         try {
-          const res = await D.sendReportViaGmail(currentReport(), primaryIn.value, altIn.value);
-          UI.toast(`Report sent to ${res.to}${res.cc ? ' (CC: ' + res.cc + ')' : ''}!`, 'success');
+          const res = await D.sendReportViaGmail(currentReport(), primaryIn.value, altIn.value, { attachPdf: attachPdfChk.checked });
+          UI.toast(`Report${res.pdfAttached ? ' + PDF' : ' (text)'} sent to ${res.to}${res.cc ? ' (CC: ' + res.cc + ')' : ''}!`, 'success');
         } catch (err) { UI.toast(err.message, 'error'); }
         finally { sendGmailBtn.disabled = false; }
       },
@@ -702,38 +748,43 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const copyBtn = el('button', {
       type: 'button',
       className: 'btn btn-sm',
-      text: 'Copy Report',
+      text: 'Copy Text',
       onClick: async () => {
         const rep = currentReport();
         const msg = D.formatReportEmail(rep);
         try {
           await navigator.clipboard.writeText(`${msg.subject}\n\n${msg.body}`);
-          UI.toast('Report copied to clipboard!', 'success');
+          UI.toast('Classic text report copied to clipboard!', 'success');
         } catch (_) {
           UI.downloadFile(`patprs_report_${rep.week_start}.txt`, `${msg.subject}\n\n${msg.body}`, 'text/plain');
-          UI.toast('Report downloaded as text file.', 'info');
+          UI.toast('Text report downloaded.', 'info');
         }
       },
     });
 
     emailCard.appendChild(el('div', { className: 'card-header' }, [
       el('div', {}, [
-        el('h3', { className: 'card-title', text: 'Email Report' }),
-        el('p', { className: 'card-subtitle', text: 'Send the selected Daily, Weekly, Monthly or Custom report to your primary email and an optional alternative email (CC).' }),
+        el('h3', { className: 'card-title', text: 'Email Report (PDF + Classic Text)' }),
+        el('p', { className: 'card-subtitle', text: 'Share the generated PDF report together with the classic plain-text summary to your primary & optional CC email.' }),
       ]),
-      el('span', { className: 'badge badge-cyan', text: '2 Recipients' }),
+      el('span', { className: 'badge badge-cyan', text: 'PDF + Text' }),
     ]));
     emailCard.appendChild(el('div', { className: 'form-grid' }, [
       UI.field('Your Email (Primary)', primaryIn, 'Auto-filled from your signed-in Google account when available.'),
       UI.field('Alternative Email (Optional CC)', altIn, 'Receives an identical copy of the report.'),
     ]));
+    emailCard.appendChild(el('label', { style: 'display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;' }, [
+      attachPdfChk,
+      'Attach PDF report alongside classic text format',
+    ]));
     emailCard.appendChild(el('div', { className: 'toolbar-group' }, [
-      sendMailAppBtn,
+      shareEmailPdfBtn,
       window.PATPRS.Auth && window.PATPRS.Auth.isGoogleMode() ? sendGmailBtn : null,
+      sendMailTextBtn,
       saveEmailsBtn,
       copyBtn,
     ]));
-    emailCard.appendChild(el('div', { className: 'form-hint', text: '“Send via Email App” works immediately on Web, Windows, Linux & Android. “Send via Gmail” sends directly inside PATPRS once Gmail API & gmail.send are enabled.' }));
+    emailCard.appendChild(el('div', { className: 'form-hint', text: 'On Android, “Email Report + PDF” opens your mail app with To, CC, text summary & PDF already attached. On Desktop Web/Windows/Linux, it shares via system share sheet or downloads the PDF alongside the pre-filled email draft. “Send via Gmail” attaches the PDF directly via MIME multipart.' }));
 
     const DAY_OPTS = [
       { value: '1', label: 'Monday' }, { value: '2', label: 'Tuesday' },
@@ -964,6 +1015,9 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       ]));
       insightsCard.appendChild(el('div', { className: 'stack', style: 'gap:6px;' }, r.suggestions.map((s) => el('div', { className: 'callout tip', text: s }))));
 
+      const msgTxt = D.formatReportEmail(r);
+      classicTextPre.textContent = `${msgTxt.subject}\n\n${msgTxt.body}`;
+
       drawHistory();
 
       // Render Charts after attach
@@ -981,6 +1035,43 @@ window.PATPRS.Views = window.PATPRS.Views || {};
         }
       }
     }
+
+    const classicTextCard = el('div', { className: 'card stack', style: 'gap:8px;' });
+    const classicTextPre = el('pre', { className: 'attachment-preview-text' });
+    classicTextCard.appendChild(el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+      el('div', {}, [
+        el('h3', { className: 'card-title', text: 'Classic Text Report Format' }),
+        el('p', { className: 'card-subtitle', text: 'Plain-text summary included inside emails and available as TXT download or copy.' }),
+      ]),
+      el('div', { className: 'toolbar-group' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          text: 'Download TXT',
+          onClick: () => {
+            const rep = currentReport();
+            const msg = D.formatReportEmail(rep);
+            UI.downloadFile(`patprs_report_${rep.week_start}_${rep.week_end}.txt`, `${msg.subject}\n\n${msg.body}`, 'text/plain;charset=utf-8');
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          text: 'Copy Text',
+          onClick: async () => {
+            const rep = currentReport();
+            const msg = D.formatReportEmail(rep);
+            try {
+              await navigator.clipboard.writeText(`${msg.subject}\n\n${msg.body}`);
+              UI.toast('Classic text report copied!', 'success');
+            } catch (_) {
+              UI.downloadFile(`patprs_report_${rep.week_start}.txt`, `${msg.subject}\n\n${msg.body}`, 'text/plain;charset=utf-8');
+            }
+          },
+        }),
+      ]),
+    ]));
+    classicTextCard.appendChild(classicTextPre);
 
     function drawHistory() {
       const history = D.listReports();
@@ -1010,6 +1101,27 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       el('div', { className: 'toolbar-group' }, [
         el('button', {
           type: 'button',
+          className: 'btn btn-primary btn-sm',
+          onClick: () => {
+            try {
+              const r = currentReport();
+              const res = window.PATPRS.ReportPdf.downloadPdf(r);
+              UI.toast(res.native ? `Opening ${res.filename}...` : `Downloaded ${res.filename}!`, 'success');
+            } catch (err) { UI.toast(err.message, 'error'); }
+          },
+        }, [UI.icon('download', 14), 'Download PDF']),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          text: 'Download TXT',
+          onClick: () => {
+            const r = currentReport();
+            const msg = D.formatReportEmail(r);
+            UI.downloadFile(`patprs_report_${r.week_start}_${r.week_end}.txt`, `${msg.subject}\n\n${msg.body}`, 'text/plain;charset=utf-8');
+          },
+        }),
+        el('button', {
+          type: 'button',
           className: 'btn btn-sm',
           text: 'Export CSV',
           onClick: () => {
@@ -1034,6 +1146,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     wrap.appendChild(breakdownRow);
     wrap.appendChild(detailsCard);
     wrap.appendChild(insightsCard);
+    wrap.appendChild(classicTextCard);
     wrap.appendChild(emailCard);
     wrap.appendChild(autoCard);
     wrap.appendChild(historyCard);

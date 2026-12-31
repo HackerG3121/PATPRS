@@ -1106,7 +1106,7 @@ window.PATPRS.Domain = (function () {
     return `=?UTF-8?B?${utf8ToBase64(s)}?=`;
   }
 
-  async function sendReportViaGmail(report, primaryEmail, altEmail) {
+  async function sendReportViaGmail(report, primaryEmail, altEmail, opts) {
     const Auth = window.PATPRS.Auth;
     if (!Auth || !Auth.isGoogleMode()) {
       throw new Error('Sign in with Google to send reports directly via Gmail (or use "Send via Email App").');
@@ -1120,15 +1120,44 @@ window.PATPRS.Domain = (function () {
     let token = Auth.getGmailSendToken();
     if (!token) token = await Auth.requestGmailSendToken(false);
 
+    const includePdf = !(opts && opts.attachPdf === false) && Boolean(window.PATPRS.ReportPdf);
     const msg = formatReportEmail(report);
-    const headers = [
-      `To: ${p}`,
-      a ? `Cc: ${a}` : null,
-      `Subject: ${encodeMimeHeader(msg.subject)}`,
-      'MIME-Version: 1.0',
-      'Content-Type: text/plain; charset="UTF-8"',
-    ].filter(Boolean);
-    const rawMime = headers.join('\r\n') + '\r\n\r\n' + msg.body;
+    let rawMime = '';
+
+    if (includePdf) {
+      const pdfName = window.PATPRS.ReportPdf.filenameFor(report);
+      const pdfB64 = window.PATPRS.ReportPdf.generateBase64(report);
+      const wrappedPdfB64 = (pdfB64.match(/.{1,76}/g) || [pdfB64]).join('\r\n');
+      const boundary = 'patprs_rpt_' + S.uuidHex().slice(0, 16);
+      const headers = [
+        `To: ${p}`,
+        a ? `Cc: ${a}` : null,
+        `Subject: ${encodeMimeHeader(msg.subject)}`,
+        'MIME-Version: 1.0',
+        `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      ].filter(Boolean);
+      rawMime = headers.join('\r\n') + '\r\n\r\n'
+        + `--${boundary}\r\n`
+        + 'Content-Type: text/plain; charset="UTF-8"\r\n'
+        + 'Content-Transfer-Encoding: base64\r\n\r\n'
+        + (utf8ToBase64(msg.body).match(/.{1,76}/g) || ['']).join('\r\n') + '\r\n\r\n'
+        + `--${boundary}\r\n`
+        + `Content-Type: application/pdf; name="${pdfName}"\r\n`
+        + `Content-Disposition: attachment; filename="${pdfName}"\r\n`
+        + 'Content-Transfer-Encoding: base64\r\n\r\n'
+        + wrappedPdfB64 + '\r\n\r\n'
+        + `--${boundary}--\r\n`;
+    } else {
+      const headers = [
+        `To: ${p}`,
+        a ? `Cc: ${a}` : null,
+        `Subject: ${encodeMimeHeader(msg.subject)}`,
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset="UTF-8"',
+      ].filter(Boolean);
+      rawMime = headers.join('\r\n') + '\r\n\r\n' + msg.body;
+    }
+
     const raw = toBase64Url(rawMime);
 
     const sendReq = (tok) => fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
@@ -1153,7 +1182,7 @@ window.PATPRS.Domain = (function () {
     if (!res.ok) {
       throw new Error('Gmail send failed (HTTP ' + res.status + ').');
     }
-    return { sent: true, to: p, cc: a, subject: msg.subject };
+    return { sent: true, to: p, cc: a, subject: msg.subject, pdfAttached: includePdf };
   }
 
   function saveReportSnapshot(mode, customRange) {

@@ -126,6 +126,7 @@ const loadOrder = [
   'js/core/calendarSync.js',
   'js/core/db.js',
   'js/core/files.js',
+  'js/core/reportPdf.js',
   'js/core/reminders.js',
   'js/services/domain.js',
 ];
@@ -372,6 +373,17 @@ check('Daily & Weekly reports support primary + alternative email formatting and
   assert.strictEqual(typeof daily.target_pct, 'number');
   assert.strictEqual(typeof daily.mood_avg, 'number');
   assert.ok(Domain.exportReportCsv(daily).startsWith('Date,Title,Category'));
+
+  const { ReportPdf } = sandbox.PATPRS;
+  assert.ok(ReportPdf);
+  assert.ok(ReportPdf.filenameFor(weekly).endsWith('.pdf'));
+  const pdfBytes = ReportPdf.generateBytes(weekly);
+  assert.ok(pdfBytes && pdfBytes.constructor && pdfBytes.constructor.name === 'Uint8Array' && pdfBytes.length > 1000, 'PDF must be non-empty binary');
+  const pdfStr = Buffer.from(pdfBytes).toString('latin1');
+  assert.ok(pdfStr.startsWith('%PDF-1.4\n'), 'PDF must start with %PDF-1.4 header');
+  assert.ok(pdfStr.includes('xref\n'), 'PDF must contain xref table');
+  assert.ok(pdfStr.trim().endsWith('%%EOF'), 'PDF must end with %%EOF trailer');
+  assert.strictEqual(ReportPdf.pdfSafe('Test (a\\b) — ok → done'), 'Test \\(a\\\\b\\) - ok -> done');
 });
 
 check('File attachments enforce 5 MB limit, safe allowlist, blocked extensions, and metadata normalization', () => {

@@ -371,6 +371,37 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun shareEmailWithPdf(to: String, cc: String, subject: String, body: String, filename: String, base64Pdf: String) {
+            if (base64Pdf.isBlank()) return
+            safeRunBg {
+                try {
+                    val bytes = Base64.decode(base64Pdf, Base64.DEFAULT)
+                    if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) return@safeRunBg
+                    val safeName = filename.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]+"), "_").trim().ifBlank { "patprs_report.pdf" }.take(120)
+                    val dir = File(cacheDir, "attachments").apply { mkdirs() }
+                    val outFile = File(dir, safeName)
+                    outFile.writeBytes(bytes)
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", outFile)
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        val emailIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/pdf"
+                            if (to.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(to.trim()))
+                            if (cc.isNotBlank()) putExtra(Intent.EXTRA_CC, arrayOf(cc.trim()))
+                            putExtra(Intent.EXTRA_SUBJECT, subject)
+                            putExtra(Intent.EXTRA_TEXT, body)
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        try {
+                            startActivity(Intent.createChooser(emailIntent, "Share Report PDF"))
+                        } catch (_: Exception) {}
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
         fun startNativeGoogleSignIn() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
