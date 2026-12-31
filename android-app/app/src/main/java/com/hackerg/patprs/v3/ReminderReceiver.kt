@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.10.2 · https://github.com/HackerG3121/PATPRS */
 package com.hackerg.patprs.v3
 
 import android.app.AlarmManager
@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import androidx.core.app.NotificationCompat
 
@@ -85,7 +86,8 @@ class ReminderReceiver : BroadcastReceiver() {
             }
 
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_patprs)
+                .setColor(Color.parseColor("#10b981"))
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))

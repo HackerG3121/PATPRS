@@ -245,7 +245,9 @@
   function navigate(route, params) {
     currentRoute = window.PATPRS.Views[route] ? route : 'dashboard';
     currentParams = params || {};
-    try { localStorage.setItem('patprs_v3_last_route', currentRoute); } catch (_) {}
+    if (!currentParams.skipSaveRoute) {
+      try { localStorage.setItem('patprs_v3_last_route', currentRoute); } catch (_) {}
+    }
     if (UI.haptic) UI.haptic();
     mobileMenuOpen = false;
     if (sidebarNode) sidebarNode.classList.remove('mobile-open');
@@ -435,6 +437,7 @@
 
     window.addEventListener('touchstart', (e) => {
       if (document.documentElement.classList.contains('landscape-focus')) return;
+      if (e.target && e.target.closest && e.target.closest('.table-wrap, .gh-scroll, .modal-body, .timer-todo-list, .timer-session-card')) return;
       if (window.scrollY <= 0 && !document.querySelector('dialog.app-modal[open]') && e.touches.length === 1) {
         startY = e.touches[0].clientY;
         pulling = true;
@@ -498,9 +501,9 @@
       if (matches) {
         if (currentRoute !== 'timer') {
           preLandscapeRoute = currentRoute;
-          navigate('timer', { forceReverse: true });
+          navigate('timer', { forceReverse: true, skipSaveRoute: true });
         } else if (!currentParams.forceReverse) {
-          currentParams = { ...currentParams, forceReverse: true };
+          currentParams = { ...currentParams, forceReverse: true, skipSaveRoute: true };
           renderRoute();
         }
       } else if (preLandscapeRoute && currentRoute === 'timer') {
@@ -550,7 +553,9 @@
     if (tryDrivePull && Auth.isGoogleMode()) {
       if (Auth.hasLiveToken()) {
         DB.syncNow().then((res) => {
-          if (res && !res.skipped) renderRoute();
+          if (res && !res.skipped && !document.querySelector('dialog.app-modal[open]')) {
+            renderRoute();
+          }
         }).catch(() => {});
       } else if (syncPillNode) {
         syncPillNode.className = 'sync-pill error';

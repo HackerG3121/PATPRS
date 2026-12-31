@@ -1,4 +1,4 @@
-# PATPRS — Windows Desktop Application (`v3.10.1`)
+# PATPRS — Windows Desktop Application (`v3.10.2`)
 
 *Built by **HackerG***
 
@@ -7,10 +7,10 @@ A lightweight native Windows desktop launcher & system tray app with our custom 
 ## Two Install Options
 ### 1. Standalone Smart Installer (`PATPRS-Setup.exe`)
 Classic two-column Windows Setup wizard (`PATPRS / for Windows` brand sidebar + crisp white action rows):
-- **First time:** Shows **`Install PATPRS 3.10.1`** with **`→ Install Now`** and **`→ Customize installation`** (Desktop/Start Menu shortcuts & launch option).
+- **First time:** Shows **`Install PATPRS 3.10.2`** with **`→ Install Now`** and **`→ Customize installation`** (Desktop/Start Menu shortcuts & launch option).
 - **Next time you click it:** Detects the existing install and shows **`Modify Setup`** with **`→ Modify`**, **`→ Repair`**, and **`→ Uninstall`**.
 
-### 2. Full ZIP Package (`PATPRS-v3.10.1-windows.zip`)
+### 2. Full ZIP Package (`PATPRS-v3.10.2-windows.zip`)
 Includes all three maintenance tools (both `.bat` and `.exe`):
 - **Setup:** `Install-PATPRS.bat` / `PATPRS-Setup.exe`
 - **Repair:** `Repair-PATPRS.bat` / `PATPRS-Repair.exe` (restores files & shortcuts without losing data)

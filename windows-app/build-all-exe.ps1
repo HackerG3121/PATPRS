@@ -1,8 +1,8 @@
-# © 2026 HackerG · PATPRS v3.10.1 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v3.10.2 · https://github.com/HackerG3121/PATPRS
 # Compiles PATPRS.exe, PATPRS-Repair.exe, PATPRS-Uninstall.exe, and the
 # self-extracting smart PATPRS-Setup.exe (first run: Install; next run: Repair / Uninstall).
 param(
-  [string]$Version = '3.10.1',
+  [string]$Version = '3.10.2',
   [string]$PayloadZip = ''
 )
 

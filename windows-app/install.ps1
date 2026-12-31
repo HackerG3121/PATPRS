@@ -1,4 +1,4 @@
-# © 2026 HackerG · PATPRS v3.10.1 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v3.10.2 · https://github.com/HackerG3121/PATPRS
 # PATPRS Setup Wizard — Classic Two-Column Windows Installer (Python Setup style)
 # - First run (not installed): Install Now / Customize installation
 # - Next runs (already installed): Modify Setup -> Modify / Repair / Uninstall
@@ -21,7 +21,7 @@ $IconSrc = Join-Path $ScriptDir 'patprs.ico'
 $LogoPng = Join-Path $ScriptDir 'patprs-logo.png'
 if (-not (Test-Path $LogoPng)) { $LogoPng = Join-Path $RepoRoot 'assets\patprs-logo-256x256.png' }
 $PsExe = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
-$AppVersion = '3.10.1'
+$AppVersion = '3.10.2'
 $RegPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PATPRS'
 
 $IsInstalled = Test-Path $InstalledMarker

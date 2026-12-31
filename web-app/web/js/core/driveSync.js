@@ -256,6 +256,10 @@ window.PATPRS.DriveSync = (function () {
       setState({ status: 'synced', lastSyncedAt: ts, lastError: '' });
       return { skipped: false, merged, remoteWins, localWins, fileId: state.fileId, syncedAt: ts };
     } catch (err) {
+      if (err && err.status === 404) {
+        state.fileId = null;
+        state.folderId = null;
+      }
       setState({ status: 'error', lastError: (err && err.message) || 'Drive sync failed.' });
       throw err;
     }

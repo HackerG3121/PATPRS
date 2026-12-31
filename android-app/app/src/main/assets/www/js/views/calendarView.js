@@ -128,8 +128,8 @@ window.PATPRS.Views = window.PATPRS.Views || {};
           el('span', { className: 'badge ' + (connected ? 'badge-green' : googleMode ? 'badge-cyan' : 'badge-warn'), text: connected ? 'CONNECTED' : googleMode ? 'READY' : 'LOCAL MODE' }),
         ]),
         el('p', { className: 'card-subtitle', text: googleMode
-          ? (connected ? `Synced read-only with ${user.email} (last 7 days + next 30 days).` : `Connect read-only Google Calendar for ${user.email} to view events and meetings.`)
-          : 'Sign in with Google to view events and meetings from your Google Calendar.' }),
+          ? (connected ? `Synced two-way with ${user.email} (last 7 days + next 30 days · Birthdays & Holidays excluded).` : `Connect Google Calendar for ${user.email} to view and create events and meetings.`)
+          : 'Sign in with Google to view and create events and meetings in your Google Calendar.' }),
       ]),
       el('div', { className: 'toolbar-group' }, [
         googleMode

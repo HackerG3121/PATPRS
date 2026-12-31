@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.9.1 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.10.2 · https://github.com/HackerG3121/PATPRS */
 package com.hackerg.patprs.v3
 
 import android.Manifest
@@ -13,8 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
-import androidx.core.content.ContextCompat
-import androidx.core.view.WindowInsetsControllerCompat
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -22,9 +21,16 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.gms.auth.GoogleAuthUtil
 import com.google.android.gms.auth.UserRecoverableAuthException
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -35,6 +41,7 @@ import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
 import org.json.JSONObject
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 class MainActivity : AppCompatActivity() {
 
@@ -45,14 +52,51 @@ class MainActivity : AppCompatActivity() {
         private const val OAUTH_CALENDAR_SCOPE = "oauth2:$CALENDAR_EVENTS_SCOPE"
         private const val GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
         private const val OAUTH_GMAIL_SEND_SCOPE = "oauth2:$GMAIL_SEND_SCOPE"
+        private const val KEY_PENDING_EMAIL = "pending_google_email"
+        private val ALLOWED_LAUNCH_ACTIONS = setOf("quick_log", "timer", "tasks")
     }
 
+    private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
     private lateinit var googleSignInClient: GoogleSignInClient
     private val bgExecutor = Executors.newSingleThreadExecutor()
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingAccount: GoogleSignInAccount? = null
+    private var pendingEmail: String? = null
     private var pendingLaunchAction: String? = null
+
+    private fun safeRunBg(block: () -> Unit) {
+        if (isFinishing || isDestroyed) return
+        try {
+            bgExecutor.execute(block)
+        } catch (_: RejectedExecutionException) {
+            // Activity shutting down
+        }
+    }
+
+    private fun safeEvalJs(js: String) {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed && ::webView.isInitialized) {
+                try {
+                    webView.evaluateJavascript(js, null)
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
+    private fun resolveTargetAccount(fallbackEmail: String? = null): GoogleSignInAccount? {
+        val last = GoogleSignIn.getLastSignedInAccount(this)
+        if (last != null) {
+            if (fallbackEmail.isNullOrBlank() || last.email.equals(fallbackEmail, ignoreCase = true)) {
+                return last
+            }
+        }
+        return pendingAccount
+    }
+
+    private fun resolveEmail(account: GoogleSignInAccount?): String? {
+        return account?.email ?: pendingEmail
+    }
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -97,6 +141,7 @@ class MainActivity : AppCompatActivity() {
             val account = task.getResult(ApiException::class.java)
             if (account != null && !account.email.isNullOrBlank()) {
                 pendingAccount = account
+                pendingEmail = account.email
                 fetchDriveTokenInBackground(account, isRefresh = false)
             } else {
                 sendAuthCallback(JSONObject().put("error", "No Google account was returned."))
@@ -115,7 +160,7 @@ class MainActivity : AppCompatActivity() {
     private val driveConsentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val account = pendingAccount
+        val account = resolveTargetAccount(pendingEmail)
         if (result.resultCode == RESULT_OK && account != null) {
             fetchDriveTokenInBackground(account, isRefresh = false)
         } else {
@@ -123,83 +168,83 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val calendarConsentLauncher = registerForActivityResult(
+    private val calendarConsentLauncher: ActivityResultLauncher<Intent> = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val account = pendingAccount ?: GoogleSignIn.getLastSignedInAccount(this)
-        if (result.resultCode == RESULT_OK && account != null) {
-            fetchCalendarTokenInBackground(account)
+        val account = resolveTargetAccount(pendingEmail)
+        val email = resolveEmail(account)
+        if (result.resultCode == RESULT_OK && !email.isNullOrBlank()) {
+            fetchScopedTokenInBackground(
+                email = email,
+                account = account,
+                scope = OAUTH_CALENDAR_SCOPE,
+                label = "Google Calendar",
+                onResult = ::sendCalendarTokenCallback,
+                onConsent = { intent -> calendarConsentLauncher.launch(intent) }
+            )
         } else {
             sendCalendarTokenCallback(JSONObject().put("error", "Google Calendar permission was not granted."))
         }
     }
 
-    private val gmailConsentLauncher = registerForActivityResult(
+    private val gmailConsentLauncher: ActivityResultLauncher<Intent> = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val account = pendingAccount ?: GoogleSignIn.getLastSignedInAccount(this)
-        if (result.resultCode == RESULT_OK && account != null) {
-            fetchGmailTokenInBackground(account)
+        val account = resolveTargetAccount(pendingEmail)
+        val email = resolveEmail(account)
+        if (result.resultCode == RESULT_OK && !email.isNullOrBlank()) {
+            fetchScopedTokenInBackground(
+                email = email,
+                account = account,
+                scope = OAUTH_GMAIL_SEND_SCOPE,
+                label = "Gmail send",
+                onResult = ::sendGmailTokenCallback,
+                onConsent = { intent -> gmailConsentLauncher.launch(intent) }
+            )
         } else {
             sendGmailTokenCallback(JSONObject().put("error", "Gmail send permission was not granted."))
         }
     }
 
-    private fun fetchGmailTokenInBackground(account: GoogleSignInAccount) {
-        val email = account.email ?: return
-        bgExecutor.execute {
+    private fun fetchScopedTokenInBackground(
+        email: String,
+        account: GoogleSignInAccount?,
+        scope: String,
+        label: String,
+        onResult: (JSONObject) -> Unit,
+        onConsent: (Intent) -> Unit
+    ) {
+        safeRunBg {
             try {
-                val androidAccount = Account(email, "com.google")
-                val token = GoogleAuthUtil.getToken(this, androidAccount, OAUTH_GMAIL_SEND_SCOPE)
+                val androidAccount = account?.account ?: Account(email, "com.google")
+                val token = GoogleAuthUtil.getToken(this, androidAccount, scope)
                 val payload = JSONObject()
                     .put("email", email)
                     .put("accessToken", token)
                     .put("expiresIn", 3000)
-                sendGmailTokenCallback(payload)
+                onResult(payload)
             } catch (recoverable: UserRecoverableAuthException) {
                 val intent = recoverable.intent
                 if (intent != null) {
                     pendingAccount = account
-                    runOnUiThread { gmailConsentLauncher.launch(intent) }
+                    pendingEmail = email
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) onConsent(intent)
+                    }
                 } else {
-                    sendGmailTokenCallback(JSONObject().put("error", "Gmail send access needs one-time approval."))
+                    onResult(JSONObject().put("error", "$label access needs one-time approval."))
                 }
             } catch (e: Exception) {
-                sendGmailTokenCallback(JSONObject().put("error", e.message ?: "Failed to obtain Gmail send token."))
-            }
-        }
-    }
-
-    private fun fetchCalendarTokenInBackground(account: GoogleSignInAccount) {
-        val email = account.email ?: return
-        bgExecutor.execute {
-            try {
-                val androidAccount = Account(email, "com.google")
-                val token = GoogleAuthUtil.getToken(this, androidAccount, OAUTH_CALENDAR_SCOPE)
-                val payload = JSONObject()
-                    .put("email", email)
-                    .put("accessToken", token)
-                    .put("expiresIn", 3000)
-                sendCalendarTokenCallback(payload)
-            } catch (recoverable: UserRecoverableAuthException) {
-                val intent = recoverable.intent
-                if (intent != null) {
-                    pendingAccount = account
-                    runOnUiThread { calendarConsentLauncher.launch(intent) }
-                } else {
-                    sendCalendarTokenCallback(JSONObject().put("error", "Google Calendar access needs one-time approval."))
-                }
-            } catch (e: Exception) {
-                sendCalendarTokenCallback(JSONObject().put("error", e.message ?: "Failed to obtain Google Calendar token."))
+                onResult(JSONObject().put("error", e.message ?: "Failed to obtain $label token."))
             }
         }
     }
 
     private fun fetchDriveTokenInBackground(account: GoogleSignInAccount, isRefresh: Boolean) {
         val email = account.email ?: return
-        bgExecutor.execute {
+        safeRunBg {
             try {
-                val androidAccount = Account(email, "com.google")
+                val androidAccount = account.account ?: Account(email, "com.google")
                 val token = GoogleAuthUtil.getToken(this, androidAccount, OAUTH_DRIVE_SCOPE)
                 val payload = JSONObject()
                     .put("sub", account.id ?: email)
@@ -217,7 +262,10 @@ class MainActivity : AppCompatActivity() {
                 val intent = recoverable.intent
                 if (intent != null && !isRefresh) {
                     pendingAccount = account
-                    runOnUiThread { driveConsentLauncher.launch(intent) }
+                    pendingEmail = email
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) driveConsentLauncher.launch(intent)
+                    }
                 } else {
                     val err = JSONObject().put("error", "Google Drive access needs one-time approval.")
                     if (isRefresh) sendTokenCallback(err) else sendAuthCallback(err)
@@ -230,51 +278,62 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun sendAuthCallback(json: JSONObject) {
-        val js = "window.__patprsNativeAuthCallback && window.__patprsNativeAuthCallback(${json});"
-        runOnUiThread { webView.evaluateJavascript(js, null) }
+        safeEvalJs("window.__patprsNativeAuthCallback && window.__patprsNativeAuthCallback(${json});")
     }
 
     private fun sendTokenCallback(json: JSONObject) {
-        val js = "window.__patprsNativeTokenCallback && window.__patprsNativeTokenCallback(${json});"
-        runOnUiThread { webView.evaluateJavascript(js, null) }
+        safeEvalJs("window.__patprsNativeTokenCallback && window.__patprsNativeTokenCallback(${json});")
     }
 
     private fun sendCalendarTokenCallback(json: JSONObject) {
-        val js = "window.__patprsNativeCalendarTokenCallback && window.__patprsNativeCalendarTokenCallback(${json});"
-        runOnUiThread { webView.evaluateJavascript(js, null) }
+        safeEvalJs("window.__patprsNativeCalendarTokenCallback && window.__patprsNativeCalendarTokenCallback(${json});")
     }
 
     private fun sendGmailTokenCallback(json: JSONObject) {
-        val js = "window.__patprsNativeGmailTokenCallback && window.__patprsNativeGmailTokenCallback(${json});"
-        runOnUiThread { webView.evaluateJavascript(js, null) }
+        safeEvalJs("window.__patprsNativeGmailTokenCallback && window.__patprsNativeGmailTokenCallback(${json});")
     }
 
     inner class NativeBridge {
         @JavascriptInterface
         fun saveFile(filename: String, mime: String, content: String) {
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 val share = Intent(Intent.ACTION_SEND).apply {
                     type = if (mime.isNotBlank()) mime else "text/plain"
                     putExtra(Intent.EXTRA_SUBJECT, filename)
                     putExtra(Intent.EXTRA_TEXT, content)
                 }
-                startActivity(Intent.createChooser(share, "Export $filename"))
+                try {
+                    startActivity(Intent.createChooser(share, "Export $filename"))
+                } catch (_: Exception) {}
             }
         }
 
         @JavascriptInterface
         fun startNativeGoogleSignIn() {
             runOnUiThread {
-                // Force the account picker sheet so user chooses whichever Gmail they want
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 googleSignInClient.signOut().addOnCompleteListener {
-                    googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                    if (!isFinishing && !isDestroyed) {
+                        googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                    }
                 }
             }
         }
 
         @JavascriptInterface
+        fun clearNativeToken(token: String) {
+            if (token.isBlank()) return
+            safeRunBg {
+                try {
+                    GoogleAuthUtil.clearToken(this@MainActivity, token)
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
         fun refreshNativeGoogleToken(email: String) {
-            val last = GoogleSignIn.getLastSignedInAccount(this@MainActivity)
+            val last = resolveTargetAccount(email)
             if (last != null && last.email.equals(email, ignoreCase = true)) {
                 fetchDriveTokenInBackground(last, isRefresh = true)
             } else {
@@ -284,9 +343,17 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun requestCalendarToken(email: String) {
-            val last = GoogleSignIn.getLastSignedInAccount(this@MainActivity)
+            val last = resolveTargetAccount(email)
             if (last != null && last.email.equals(email, ignoreCase = true)) {
-                fetchCalendarTokenInBackground(last)
+                pendingEmail = email
+                fetchScopedTokenInBackground(
+                    email = email,
+                    account = last,
+                    scope = OAUTH_CALENDAR_SCOPE,
+                    label = "Google Calendar",
+                    onResult = ::sendCalendarTokenCallback,
+                    onConsent = { intent -> calendarConsentLauncher.launch(intent) }
+                )
             } else {
                 sendCalendarTokenCallback(JSONObject().put("error", "Please sign in with Google first."))
             }
@@ -294,9 +361,17 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun requestGmailSendToken(email: String) {
-            val last = GoogleSignIn.getLastSignedInAccount(this@MainActivity)
+            val last = resolveTargetAccount(email)
             if (last != null && last.email.equals(email, ignoreCase = true)) {
-                fetchGmailTokenInBackground(last)
+                pendingEmail = email
+                fetchScopedTokenInBackground(
+                    email = email,
+                    account = last,
+                    scope = OAUTH_GMAIL_SEND_SCOPE,
+                    label = "Gmail send",
+                    onResult = ::sendGmailTokenCallback,
+                    onConsent = { intent -> gmailConsentLauncher.launch(intent) }
+                )
             } else {
                 sendGmailTokenCallback(JSONObject().put("error", "Please sign in with Google first."))
             }
@@ -307,6 +382,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 googleSignInClient.signOut()
                 pendingAccount = null
+                pendingEmail = null
             }
         }
 
@@ -356,36 +432,54 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun triggerHaptic() {
             runOnUiThread {
-                webView.performHapticFeedback(
-                    HapticFeedbackConstants.CLOCK_TICK,
-                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-                )
+                if (::webView.isInitialized) {
+                    webView.performHapticFeedback(
+                        HapticFeedbackConstants.CLOCK_TICK,
+                        HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+                    )
+                }
             }
         }
     }
 
     private fun applySystemBars(isLight: Boolean) {
         val bg = if (isLight) Color.parseColor("#f8fafc") else Color.parseColor("#090d14")
+        if (::rootContainer.isInitialized) rootContainer.setBackgroundColor(bg)
+        if (::webView.isInitialized) webView.setBackgroundColor(bg)
+        @Suppress("DEPRECATION")
         window.statusBarColor = bg
+        @Suppress("DEPRECATION")
         window.navigationBarColor = bg
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         controller.isAppearanceLightStatusBars = isLight
         controller.isAppearanceLightNavigationBars = isLight
     }
 
+    private fun sanitizeLaunchAction(raw: String?): String? {
+        return if (raw != null && ALLOWED_LAUNCH_ACTIONS.contains(raw)) raw else null
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (!pendingEmail.isNullOrBlank()) {
+            outState.putString(KEY_PENDING_EMAIL, pendingEmail)
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val action = intent.getStringExtra("launch_action") ?: return
-        runOnUiThread {
-            webView.evaluateJavascript("window.__patprsHandleLaunch && window.__patprsHandleLaunch('$action');", null)
-        }
+        val action = sanitizeLaunchAction(intent.getStringExtra("launch_action")) ?: return
+        pendingLaunchAction = action
+        val quoted = JSONObject.quote(action)
+        safeEvalJs("if (window.__patprsHandleLaunch) { if (window.PATPRS_NATIVE && window.PATPRS_NATIVE.consumeLaunchAction) window.PATPRS_NATIVE.consumeLaunchAction(); window.__patprsHandleLaunch($quoted); }")
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingLaunchAction = intent?.getStringExtra("launch_action")
+        pendingEmail = savedInstanceState?.getString(KEY_PENDING_EMAIL)
+        pendingLaunchAction = sanitizeLaunchAction(intent?.getStringExtra("launch_action"))
         ReminderReceiver.ensureChannel(this)
         val prefs = getSharedPreferences(ReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE)
         if (!prefs.contains(ReminderReceiver.KEY_ENABLED)) {
@@ -399,10 +493,34 @@ class MainActivity : AppCompatActivity() {
             .build()
         googleSignInClient = GoogleSignIn.getClient(this, gso)
 
-        webView = WebView(this)
-        webView.overScrollMode = View.OVER_SCROLL_NEVER
-        webView.setBackgroundColor(Color.parseColor("#090d14"))
-        setContentView(webView)
+        // Android 15 (targetSdk 35) edge-to-edge safe inset container
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        rootContainer = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#090d14"))
+        }
+
+        webView = WebView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            overScrollMode = View.OVER_SCROLL_NEVER
+            setBackgroundColor(Color.parseColor("#090d14"))
+        }
+        rootContainer.addView(webView)
+        setContentView(rootContainer)
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            windowInsets
+        }
         applySystemBars(false)
 
         webView.settings.apply {
@@ -461,11 +579,17 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (isFinishing || isDestroyed || !::webView.isInitialized) return
                 webView.evaluateJavascript("window.__patprsHandleBack ? window.__patprsHandleBack() : 'exit';") { result ->
+                    if (isFinishing || isDestroyed) return@evaluateJavascript
                     if (result != "\"handled\"") {
                         runOnUiThread {
-                            isEnabled = false
-                            onBackPressedDispatcher.onBackPressed()
+                            try {
+                                isEnabled = false
+                                onBackPressedDispatcher.onBackPressed()
+                            } finally {
+                                if (!isFinishing && !isDestroyed) isEnabled = true
+                            }
                         }
                     }
                 }
@@ -474,8 +598,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        bgExecutor.shutdownNow()
-        webView.destroy()
+        bgExecutor.shutdown()
+        if (::webView.isInitialized) {
+            webView.destroy()
+        }
         super.onDestroy()
     }
 }

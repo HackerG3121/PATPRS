@@ -2,6 +2,14 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.10.2] - 2026-12-31
+### Fixed
+- **Android 15 (`targetSdk = 35`) edge-to-edge layout fix** (`MainActivity.kt`): wrapped WebView in a theme-synced `FrameLayout` with dynamic `systemBars() | displayCutout() | ime()` insets so top bar, bottom nav, and soft keyboard never overlap system bars.
+- **Google OAuth stale-token `401` loop fix** (`MainActivity.kt`, `auth.js`): added `clearNativeToken()` calling `GoogleAuthUtil.clearToken()` before refreshing Drive, Calendar, and Gmail tokens on Android so expired cached tokens always refresh cleanly.
+- **Android lifecycle & stability hardening** (`MainActivity.kt`): saved/restored `pendingEmail` across `onSaveInstanceState` (fixes consent callbacks on low-RAM phones), guarded background executor against shutdown races, fixed permanent Back-button disable bug (`isEnabled` restored in `finally`), and strictly allowlisted/quoted `launch_action` in `onNewIntent` (preventing duplicate launches and unsafe interpolation).
+- **Android notification icon fix** (`ReminderReceiver.kt`, `ic_stat_patprs.xml`): replaced multi-layer launcher icon with a crisp monochrome vector silhouette and `#10b981` accent color so status bar notifications render cleanly instead of a white square.
+- **Web & sync fixes**: cleared stale Drive `fileId`/`folderId` on HTTP `404` (`driveSync.js`), guarded background Drive sync re-renders while a modal is open (`app.js`), prevented pull-to-refresh inside scrollable tables/heatmaps/lists (`app.js`), stopped auto-landscape Focus Mode from overwriting saved `last_route` (`app.js`), and corrected two-way Calendar subtitle wording (`calendarView.js`).
+
 ## [v3.10.1] - 2026-12-31
 ### Added
 - **Smart Windows Installer & Repair suite (`PATPRS-Setup.exe` + ZIP):**

@@ -358,6 +358,7 @@ window.PATPRS.Auth = (function () {
   function refreshGoogleToken(silent) {
     if (!isGoogleMode()) return Promise.reject(new Error('Not signed in with Google.'));
     if (isNativeAndroidAuth() && typeof window.PATPRS_NATIVE.refreshNativeGoogleToken === 'function') {
+      const oldTok = accessToken || '';
       return new Promise((resolve, reject) => {
         window.__patprsNativeTokenCallback = (resp) => {
           window.__patprsNativeTokenCallback = null;
@@ -368,7 +369,15 @@ window.PATPRS.Auth = (function () {
           saveSession(currentUser, resp.accessToken, resp.expiresIn || 3000);
           resolve(currentUser);
         };
-        window.PATPRS_NATIVE.refreshNativeGoogleToken(currentUser.email);
+        try {
+          if (typeof window.PATPRS_NATIVE.clearNativeToken === 'function' && oldTok) {
+            window.PATPRS_NATIVE.clearNativeToken(oldTok);
+          }
+          window.PATPRS_NATIVE.refreshNativeGoogleToken(currentUser.email);
+        } catch (err) {
+          window.__patprsNativeTokenCallback = null;
+          reject(err);
+        }
       });
     }
     return signInWithGoogle({
@@ -382,6 +391,7 @@ window.PATPRS.Auth = (function () {
       return Promise.reject(new Error('Sign in with Google first to connect Google Calendar.'));
     }
     if (isNativeAndroidAuth() && typeof window.PATPRS_NATIVE.requestCalendarToken === 'function') {
+      const oldCalTok = calToken || '';
       return new Promise((resolve, reject) => {
         window.__patprsNativeCalendarTokenCallback = (resp) => {
           window.__patprsNativeCalendarTokenCallback = null;
@@ -393,6 +403,9 @@ window.PATPRS.Auth = (function () {
           resolve(resp.accessToken);
         };
         try {
+          if (typeof window.PATPRS_NATIVE.clearNativeToken === 'function' && oldCalTok) {
+            window.PATPRS_NATIVE.clearNativeToken(oldCalTok);
+          }
           window.PATPRS_NATIVE.requestCalendarToken(currentUser.email);
         } catch (err) {
           window.__patprsNativeCalendarTokenCallback = null;
@@ -438,6 +451,7 @@ window.PATPRS.Auth = (function () {
       return Promise.reject(new Error('Sign in with Google first to send reports directly via Gmail.'));
     }
     if (isNativeAndroidAuth() && typeof window.PATPRS_NATIVE.requestGmailSendToken === 'function') {
+      const oldGmailTok = gmailToken || '';
       return new Promise((resolve, reject) => {
         window.__patprsNativeGmailTokenCallback = (resp) => {
           window.__patprsNativeGmailTokenCallback = null;
@@ -449,6 +463,9 @@ window.PATPRS.Auth = (function () {
           resolve(resp.accessToken);
         };
         try {
+          if (typeof window.PATPRS_NATIVE.clearNativeToken === 'function' && oldGmailTok) {
+            window.PATPRS_NATIVE.clearNativeToken(oldGmailTok);
+          }
           window.PATPRS_NATIVE.requestGmailSendToken(currentUser.email);
         } catch (err) {
           window.__patprsNativeGmailTokenCallback = null;
