@@ -1,4 +1,4 @@
-<!-- © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS -->
+<!-- © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS -->
 # PATPRS — Developer Tooling (`dev/`)
 
 Zero-dependency scripts to run, sync, bump versions, and verify all 4 platforms.
@@ -15,5 +15,5 @@ Zero-dependency scripts to run, sync, bump versions, and verify all 4 platforms.
 node dev/localServer.js              # Run web app locally at http://localhost:3100
 node dev/syncWebToAndroid.js         # Sync web-app/web/ -> android-app assets
 node dev/verifyV3.js                 # Run all 18 automated checks
-node dev/bumpVersion.js 4.1.0 29     # Bump version + Android versionCode
+node dev/bumpVersion.js 4.1.1 30     # Bump version + Android versionCode
 ```

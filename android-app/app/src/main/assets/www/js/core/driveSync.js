@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS — Direct Google Drive v3 Sync Engine (Self-Hosted, `drive.file` scope ONLY)
  *

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS
 # Clean uninstaller for Ubuntu & Kali Linux (use --purge to also delete ~/.config/patprs)
 
 set -euo pipefail

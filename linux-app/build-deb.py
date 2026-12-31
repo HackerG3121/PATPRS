@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS
 """
 Cross-platform Debian (.deb) + Portable (.tar.gz) builder for Ubuntu & Kali Linux.
 Produces valid Unix `ar` `.deb` packages (Architecture: all) with pure Python stdlib —
@@ -15,7 +15,7 @@ import tarfile
 import time
 from pathlib import Path
 
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "4.1.0"
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "4.1.1"
 LINUX_DIR = Path(__file__).resolve().parent
 REPO_ROOT = LINUX_DIR.parent
 OUT_DIR = REPO_ROOT / "releases" / f"v{VERSION}" / "linux"

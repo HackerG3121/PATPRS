@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Insight Views: Notion-Style Knowledge Base, Achievements Timeline, Analytics, Reports
  * Strictly DOM-safe (zero HTML string injection).
@@ -747,21 +747,23 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const autoCfg = D.getAutoWeeklyReportConfig();
     const autoToggleSel = UI.selectInput([{ value: 'true', label: 'Enabled' }, { value: 'false', label: 'Disabled' }], autoCfg.enabled ? 'true' : 'false');
     const autoDaySel = UI.selectInput(DAY_OPTS, String(autoCfg.dayOfWeek));
+    const autoTimeIn = el('input', { className: 'input', type: 'time', value: autoCfg.sendTime || '09:00' });
     const autoBadge = el('span', {
       className: 'badge ' + (autoCfg.enabled ? 'badge-green' : ''),
-      text: autoCfg.enabled ? `AUTO ON · ${DAY_SHORT[autoCfg.dayOfWeek]}` : 'OFF',
+      text: autoCfg.enabled ? `AUTO ON · ${DAY_SHORT[autoCfg.dayOfWeek]} ${autoCfg.sendTime}` : 'OFF',
     });
     const autoCard = el('div', { className: 'card stack' }, [
       el('div', { className: 'card-header' }, [
         el('div', {}, [
           el('h3', { className: 'card-title', text: 'Auto-Send Weekly Report' }),
-          el('p', { className: 'card-subtitle', text: 'Automatically saves & emails last week’s summary to your Primary + Alternative (CC) email each week.' }),
+          el('p', { className: 'card-subtitle', text: 'Automatically saves & emails last week’s PDF + classic text summary to your Primary + Alternative (CC) email.' }),
         ]),
         autoBadge,
       ]),
       el('div', { className: 'form-grid' }, [
         UI.field('Auto Weekly Report', autoToggleSel),
         UI.field('Send On Day', autoDaySel, 'Reports the previous full week (Mon–Sun).'),
+        UI.field('Send Time (IST)', autoTimeIn, '24-hour IST time (e.g. 09:00 or 20:30).'),
       ]),
       autoCfg.lastSentWeek ? el('div', { className: 'form-hint', text: `Last auto-sent week starting: ${autoCfg.lastSentWeek}` }) : null,
       el('div', { className: 'toolbar-group' }, [
@@ -772,15 +774,16 @@ window.PATPRS.Views = window.PATPRS.Views || {};
           onClick: () => {
             try {
               if (primaryIn.value.trim()) D.saveReportEmails(primaryIn.value, altIn.value);
-              const saved = D.saveAutoWeeklyReportConfig(autoToggleSel.value === 'true', Number(autoDaySel.value));
+              const saved = D.saveAutoWeeklyReportConfig(autoToggleSel.value === 'true', Number(autoDaySel.value), autoTimeIn.value);
+              autoTimeIn.value = saved.sendTime;
               autoBadge.className = 'badge ' + (saved.enabled ? 'badge-green' : '');
-              autoBadge.textContent = saved.enabled ? `AUTO ON · ${DAY_SHORT[saved.dayOfWeek]}` : 'OFF';
-              UI.toast(saved.enabled ? `Auto weekly report scheduled for ${DAY_OPTS.find((x) => Number(x.value) === saved.dayOfWeek).label}!` : 'Auto weekly report disabled.', 'success');
+              autoBadge.textContent = saved.enabled ? `AUTO ON · ${DAY_SHORT[saved.dayOfWeek]} ${saved.sendTime}` : 'OFF';
+              UI.toast(saved.enabled ? `Auto weekly report scheduled for ${DAY_OPTS.find((x) => Number(x.value) === saved.dayOfWeek).label} at ${saved.sendTime} IST!` : 'Auto weekly report disabled.', 'success');
             } catch (err) { UI.toast(err.message, 'error'); }
           },
         }),
       ]),
-      el('div', { className: 'form-hint', text: 'Checks automatically on app open each week on/after your chosen day and sends via Gmail when connected (or saves a snapshot & prompts Email App otherwise).' }),
+      el('div', { className: 'form-hint', text: 'Checks automatically on app open each week on/after your chosen day & time and sends via Gmail when connected (or saves a snapshot & prompts Email App otherwise).' }),
     ]);
 
     function renderBarList(rows, labelFn, colorFn) {

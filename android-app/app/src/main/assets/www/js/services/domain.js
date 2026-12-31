@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Domain Services (All 19 Modules)
  * Strictly operates against the currently signed-in user's isolated DB.
@@ -1226,19 +1226,28 @@ window.PATPRS.Domain = (function () {
     return DB.list('weekly_reports').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   }
 
+  function normalizeHm(raw) {
+    const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(raw || '').trim());
+    if (!m) return '09:00';
+    return `${String(m[1]).padStart(2, '0')}:${m[2]}`;
+  }
+
   function getAutoWeeklyReportConfig() {
     const enabled = DB.getSetting('report_auto_weekly_enabled', 'false') === 'true';
     const rawDay = Number(DB.getSetting('report_auto_weekly_day', '1'));
     const dayOfWeek = Number.isFinite(rawDay) && rawDay >= 0 && rawDay <= 6 ? Math.round(rawDay) : 1;
+    const sendTime = normalizeHm(DB.getSetting('report_auto_weekly_time', '09:00'));
     const lastSentWeek = String(DB.getSetting('report_auto_weekly_last_sent_week', '') || '');
-    return { enabled, dayOfWeek, lastSentWeek };
+    return { enabled, dayOfWeek, sendTime, lastSentWeek };
   }
 
-  function saveAutoWeeklyReportConfig(enabled, dayOfWeek) {
+  function saveAutoWeeklyReportConfig(enabled, dayOfWeek, sendTime) {
     const safeDay = Math.max(0, Math.min(6, Math.round(Number(dayOfWeek) || 0)));
+    const safeTime = normalizeHm(sendTime);
     DB.setSetting('report_auto_weekly_enabled', enabled ? 'true' : 'false', 'boolean', 'reports', 'Automatically send weekly summary report');
     DB.setSetting('report_auto_weekly_day', String(safeDay), 'number', 'reports', 'Day of week for auto weekly report (0=Sun..6=Sat)');
-    return { enabled: Boolean(enabled), dayOfWeek: safeDay, lastSentWeek: getAutoWeeklyReportConfig().lastSentWeek };
+    DB.setSetting('report_auto_weekly_time', safeTime, 'string', 'reports', 'Time of day (IST HH:MM) for auto weekly report');
+    return { enabled: Boolean(enabled), dayOfWeek: safeDay, sendTime: safeTime, lastSentWeek: getAutoWeeklyReportConfig().lastSentWeek };
   }
 
   function getIstDayOfWeek() {
@@ -1259,6 +1268,12 @@ window.PATPRS.Domain = (function () {
     const rank = (d) => (d === 0 ? 7 : d);
     if (rank(todayDow) < rank(cfg.dayOfWeek)) {
       return { skipped: true, reason: 'not_due_yet' };
+    }
+    if (rank(todayDow) === rank(cfg.dayOfWeek)) {
+      const p = S.istParts(new Date());
+      if (`${p.hour}:${p.minute}` < cfg.sendTime) {
+        return { skipped: true, reason: 'not_due_time' };
+      }
     }
 
     const emails = getReportEmails();

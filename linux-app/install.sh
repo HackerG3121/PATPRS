@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS
 # Portable Linux Installer for Ubuntu, Kali Linux & Debian derivatives
 # Installs system-wide with sudo (/opt/patprs) OR per-user without sudo (~/.local/share/patprs).
 
@@ -20,7 +20,7 @@ else
   ICON_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
 fi
 
-echo "Installing PATPRS v4.1.0 to: $APP_DIR"
+echo "Installing PATPRS v4.1.1 to: $APP_DIR"
 mkdir -p "$APP_DIR/web-app" "$APP_DIR/dev" "$APP_DIR/linux-app" "$BIN_DIR" "$APPS_DIR" \
   "$ICON_BASE/128x128/apps" "$ICON_BASE/256x256/apps" "$ICON_BASE/512x512/apps"
 

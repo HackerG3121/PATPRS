@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Core Views: Overview Dashboard, Activity Manager, Time Tracker, Task Manager
  * Strictly DOM-safe (zero HTML string injection).
@@ -153,6 +153,65 @@ window.PATPRS.Views = window.PATPRS.Views || {};
 
     const wrap = el('div', { className: 'stack' });
 
+    const reportTypeSel = UI.selectInput([
+      { value: 'today', label: 'Today (Daily)' },
+      { value: 'yesterday', label: 'Yesterday (Daily)' },
+      { value: 'rolling', label: 'Current Week (7d)' },
+      { value: 'prev_week', label: 'Previous Week' },
+      { value: 'month', label: 'This Month' },
+    ], 'today', { style: 'width:auto;min-width:148px;', 'aria-label': 'Report period' });
+
+    const quickSendBtn = el('button', {
+      type: 'button',
+      className: 'btn',
+      onClick: async () => {
+        const mode = reportTypeSel.value || 'today';
+        const emails = D.getReportEmails();
+        const isGoogle = Boolean(window.PATPRS.Auth && window.PATPRS.Auth.isGoogleMode());
+        quickSendBtn.disabled = true;
+        try {
+          const rep = D.buildReport(mode);
+          if (isGoogle) {
+            if (!emails.primary) {
+              UI.toast('Add your email address in Reports first.', 'warn');
+              app.navigate('reports');
+              return;
+            }
+            const res = await D.sendReportViaGmail(rep, emails.primary, emails.alt, { attachPdf: true });
+            UI.toast(`${rep.period_label} (PDF + text) sent to ${res.to}${res.cc ? ' (CC: ' + res.cc + ')' : ''}!`, 'success');
+            return;
+          }
+          const Rpdf = window.PATPRS.ReportPdf;
+          const msg = D.formatReportEmail(rep);
+          const pdfName = Rpdf.filenameFor(rep);
+          if (window.PATPRS_NATIVE && typeof window.PATPRS_NATIVE.shareEmailWithPdf === 'function') {
+            window.PATPRS_NATIVE.shareEmailWithPdf(emails.primary || '', emails.alt || '', msg.subject, msg.body, pdfName, Rpdf.generateBase64(rep));
+            UI.toast(`Opening mail app with ${rep.period_label}...`, 'success');
+            return;
+          }
+          const pdfBlob = Rpdf.generateBlob(rep);
+          const pdfFile = typeof File === 'function' ? new File([pdfBlob], pdfName, { type: 'application/pdf' }) : null;
+          if (pdfFile && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({ title: msg.subject, text: msg.body, files: [pdfFile] });
+            UI.toast('Shared PDF + classic text report!', 'success');
+            return;
+          }
+          Rpdf.downloadPdf(rep);
+          if (emails.primary) {
+            window.location.href = D.buildReportMailtoUrl(rep, emails.primary, emails.alt);
+            UI.toast('PDF downloaded! Attach it to the opened email draft.', 'info');
+          } else {
+            UI.toast('PDF downloaded! Add an email in Reports to pre-fill drafts.', 'success');
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          UI.toast(err.message, 'error');
+        } finally {
+          quickSendBtn.disabled = false;
+        }
+      },
+    }, [UI.icon('report', 15), 'Send Report']);
+
     const hero = el('div', { className: 'card', style: 'display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;' }, [
       el('div', {}, [
         el('h2', { style: 'margin:0 0 4px;font-size:18px;', text: `Welcome back, ${displayName}` }),
@@ -161,6 +220,8 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       el('div', { className: 'toolbar-group' }, [
         el('button', { type: 'button', className: 'btn btn-primary', onClick: () => openActivityModal(null, () => app.rerender()) }, [UI.icon('plus', 15), 'Log Activity']),
         el('button', { type: 'button', className: 'btn', onClick: () => app.navigate('timer') }, [UI.icon('clock', 15), 'Start Timer']),
+        reportTypeSel,
+        quickSendBtn,
       ]),
     ]);
     wrap.appendChild(hero);

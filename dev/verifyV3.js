@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Comprehensive Automated Verification Suite
  * Verifies:
@@ -384,6 +384,12 @@ check('Daily & Weekly reports support primary + alternative email formatting and
   assert.ok(pdfStr.includes('xref\n'), 'PDF must contain xref table');
   assert.ok(pdfStr.trim().endsWith('%%EOF'), 'PDF must end with %%EOF trailer');
   assert.strictEqual(ReportPdf.pdfSafe('Test (a\\b) — ok → done'), 'Test \\(a\\\\b\\) - ok -> done');
+
+  const autoSaved = Domain.saveAutoWeeklyReportConfig(true, 1, '20:30');
+  assert.strictEqual(autoSaved.enabled, true);
+  assert.strictEqual(autoSaved.dayOfWeek, 1);
+  assert.strictEqual(autoSaved.sendTime, '20:30');
+  assert.strictEqual(Domain.saveAutoWeeklyReportConfig(false, 1, 'invalid').sendTime, '09:00');
 
   // Verify Gmail multipart/mixed MIME builder executes cleanly with zero missing helpers
   assert.strictEqual(typeof Security.makeId, 'function');

@@ -1,5 +1,5 @@
-<!-- © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — Android App (`v4.1.0`)
+<!-- © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — Android App (`v4.1.1`)
 
 Lightweight native Android WebView wrapper (`com.hackerg.patprs.v3`, Android 7.0–15+ / API 24–35) bundling `web-app/web/` offline with all-in-one native Google Sign-In, Android 15 edge-to-edge safe insets, multi-file upload + `FileProvider` open/share, recurring check-in notifications, home-screen widget, and app shortcuts.
 
@@ -7,10 +7,10 @@ Lightweight native Android WebView wrapper (`com.hackerg.patprs.v3`, Android 7.0
 ```text
 android-app/
 ├── README.md
-├── PATPRS-v3-final.apk           # Latest ready-to-install APK (v4.1.0)
+├── PATPRS-v3-final.apk           # Latest ready-to-install APK (v4.1.1)
 ├── build.gradle.kts / settings.gradle.kts
 └── app/
-    ├── build.gradle.kts          # versionCode = 29, versionName = "4.1.0"
+    ├── build.gradle.kts          # versionCode = 30, versionName = "4.1.1"
     └── src/main/
         ├── AndroidManifest.xml   # Permissions, FileProvider, shortcuts, widget & receiver
         ├── assets/www/           # Synced automatically by `node dev/syncWebToAndroid.js`

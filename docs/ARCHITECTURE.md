@@ -1,5 +1,5 @@
-<!-- © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — System Architecture (`v4.1.0`)
+<!-- © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — System Architecture (`v4.1.1`)
 
 **PATPRS** (*Personal Activity Tracking & Progress Reporting System*) is a zero-backend, privacy-first personal productivity suite running identically across **Web**, **Windows**, **Linux (Ubuntu & Kali)**, and **Android**.
 
@@ -57,8 +57,9 @@
 1. **Two clean start modes:** **Sign in with Google** (cross-device sync) or **Local Database** (this device only).
 2. **All-in-one Google OAuth:** Requests `openid email profile`, `drive.file`, `calendar.events`, `calendar.calendarlist.readonly`, and `gmail.send` in **one single consent prompt** (with graceful Drive-only fallback on Android if optional APIs aren't enabled yet).
 3. **5 MB local file attachments (`files.js`):** Activities and Projects save lightweight metadata in `attachments_json` while storing binary blobs per-user in **IndexedDB** (`patprs_files_v1`), keeping `localStorage` and Drive sync fast. On Android, `MainActivity.kt` handles multi-file selection and opens files via `FileProvider`.
-4. **First-time-only mode choice:** Web (`localStorage`), Windows (`%LOCALAPPDATA%\PATPRS\config.json`), and Linux (`~/.config/patprs/config.json`) remember your chosen mode and launch straight into your workspace on every subsequent open.
-5. **Auto-recovery:** HTTP `404` resets stale Drive `fileId`/`folderId`; Android calls `GoogleAuthUtil.clearToken()` before refreshing expired tokens to avoid `401` loops.
+4. **Offline dark dashboard PDF reports (`reportPdf.js`):** Zero-dependency A4 PDF generator (`%PDF-1.4`) renders dark cards, target bar, KPI tiles, vector bar & doughnut charts, and paginated tables; attached automatically inside Gmail `multipart/mixed` emails (and Android `shareEmailWithPdf` intents) alongside the classic plain-text format.
+5. **First-time-only mode choice:** Web (`localStorage`), Windows (`%LOCALAPPDATA%\PATPRS\config.json`), and Linux (`~/.config/patprs/config.json`) remember your chosen mode and launch straight into your workspace on every subsequent open.
+6. **Auto-recovery:** HTTP `404` resets stale Drive `fileId`/`folderId`; Android calls `GoogleAuthUtil.clearToken()` before refreshing expired tokens to avoid `401` loops.
 
 ---
 

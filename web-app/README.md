@@ -1,5 +1,5 @@
-<!-- © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — Self-Hosted Web App (`v4.1.0`)
+<!-- © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — Self-Hosted Web App (`v4.1.1`)
 
 `web-app/web/` is a **100% static web application** (HTML5, CSS3, vanilla JavaScript, Chart.js) with **zero Google Apps Script dependency**. Deploy it on **any** static host you control.
 
@@ -20,7 +20,7 @@ web-app/
     │   └── components.css  # Cards, modals, tables, attachments, GitHub heatmap & UI kit
     └── js/
         ├── app.js          # Auth gate, router, sync pill, Ctrl+K palette, pull-to-refresh
-        ├── core/           # constants, security, theme, auth, driveSync, calendarSync, db, files, ui, charts, reminders
+        ├── core/           # constants, security, theme, auth, driveSync, calendarSync, db, files, reportPdf, ui, charts, reminders
         ├── services/       # domain.js (CRUD, rollups, heatmap, analytics, email reports, search, backups)
         └── views/          # coreViews, calendarView, growthViews, insightViews, systemViews
 ```

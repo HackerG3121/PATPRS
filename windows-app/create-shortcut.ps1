@@ -1,4 +1,4 @@
-# © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS
 # Creates Desktop and Start Menu shortcuts for PATPRS Windows App
 # Uses Microsoft-signed powershell.exe launching launch-patprs.ps1 so Windows Application Control allows it cleanly.
 $WinDir = Split-Path -Parent $MyInvocation.MyCommand.Path

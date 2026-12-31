@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS — Two-Way Google Calendar Sync (Events & Meetings)
  * Uses the SAME signed-in Google account with least-privilege `calendar.events`

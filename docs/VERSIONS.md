@@ -1,5 +1,5 @@
-<!-- © 2026 HackerG · PATPRS v4.1.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — Versions & Live Links (`v4.1.0`)
+<!-- © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — Versions & Live Links (`v4.1.1`)
 
 Complete version catalog, live URLs, and platform downloads for **PATPRS**.
 
@@ -18,16 +18,17 @@ Complete version catalog, live URLs, and platform downloads for **PATPRS**.
 
 ---
 
-## Current Release — `v4.1.0` (`versionCode = 29`)
-- **Android:** [`releases/v4.1.0/android/PATPRS-v4.1.0-android.apk`](../releases/v4.1.0/android/PATPRS-v4.1.0-android.apk)
-- **Windows:** [`releases/v4.1.0/windows/PATPRS-Setup.exe`](../releases/v4.1.0/windows/PATPRS-Setup.exe) *(single all-in-one installer)*
-- **Linux (Ubuntu & Kali):** [`releases/v4.1.0/linux/PATPRS-v4.1.0-linux-all.deb`](../releases/v4.1.0/linux/PATPRS-v4.1.0-linux-all.deb) · [`releases/v4.1.0/linux/PATPRS-v4.1.0-linux.tar.gz`](../releases/v4.1.0/linux/PATPRS-v4.1.0-linux.tar.gz)
+## Current Release — `v4.1.1` (`versionCode = 30`)
+- **Android:** [`releases/v4.1.1/android/PATPRS-v4.1.1-android.apk`](../releases/v4.1.1/android/PATPRS-v4.1.1-android.apk)
+- **Windows:** [`releases/v4.1.1/windows/PATPRS-Setup.exe`](../releases/v4.1.1/windows/PATPRS-Setup.exe) *(single all-in-one installer)*
+- **Linux (Ubuntu & Kali):** [`releases/v4.1.1/linux/PATPRS-v4.1.1-linux-all.deb`](../releases/v4.1.1/linux/PATPRS-v4.1.1-linux-all.deb) · [`releases/v4.1.1/linux/PATPRS-v4.1.1-linux.tar.gz`](../releases/v4.1.1/linux/PATPRS-v4.1.1-linux.tar.gz)
 
 ---
 
 ## Release History
 | Version | Highlights |
 | --- | --- |
+| **`v4.1.1`** | **Dark dashboard vector PDF reports** (`reportPdf.js` + doughnut chart), **classic text card**, **single default Send via Gmail/Email**, **Home Quick Report dropdown**, **Auto-Send Weekly time picker (IST)**, and **Gmail MIME boundary fix** (`S.makeId()`) |
 | **`v4.1.0`** | **5 MB file uploads** on Activities & Projects (IndexedDB + Android multi-file picker & `FileProvider`), **logo-only navigation** (zero `≡` menu icons across Web, Windows, Linux & Android), **`dev/bumpVersion.js`** one-command bumper, **`docs/README.md`**, duplicate cleanup in `releases/README.md`, and **18 automated QA checks** |
 | **`v4.0.0`** | Major unified release across **Web, Windows, Linux & Android**: key-free **Connect GitHub**, GitHub-style **Delete Account** modal (phrase-only for Local users), one-time **Home Notification Setup**, **Auto-Send Weekly Report**, and **IST New Year year-list fix** |
 | **`v3.12.0`** | Unified `v3.12.0` headers, developer folder guides (`dev/`, `assets/`, `archive-v2/`), refreshed docs & freshly rebuilt Web, Windows, Linux & Android packages + Google Search Console verification tag |
