@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Domain Services (All 19 Modules)
  * Strictly operates against the currently signed-in user's isolated DB.
@@ -577,7 +577,9 @@ window.PATPRS.Domain = (function () {
     const curYear = Number(S.todayIst().slice(0, 4)) || 2026;
     const savedStart = Number(DB.getSetting('first_login_year', ''));
     const user = window.PATPRS.Auth && window.PATPRS.Auth.getUser ? window.PATPRS.Auth.getUser() : null;
-    const sessionYear = user && user.signedInAt ? Number(String(user.signedInAt).slice(0, 4)) : curYear;
+    const sessionYear = user && user.signedInAt
+      ? (isNaN(new Date(user.signedInAt).getTime()) ? curYear : Number(S.istParts(new Date(user.signedInAt)).year) || curYear)
+      : curYear;
     let startYear = (savedStart >= 2000 && savedStart <= curYear)
       ? savedStart
       : (sessionYear >= 2000 && sessionYear <= curYear ? sessionYear : curYear);
@@ -951,6 +953,64 @@ window.PATPRS.Domain = (function () {
     return DB.list('weekly_reports').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   }
 
+  function getAutoWeeklyReportConfig() {
+    const enabled = DB.getSetting('report_auto_weekly_enabled', 'false') === 'true';
+    const rawDay = Number(DB.getSetting('report_auto_weekly_day', '1'));
+    const dayOfWeek = Number.isFinite(rawDay) && rawDay >= 0 && rawDay <= 6 ? Math.round(rawDay) : 1;
+    const lastSentWeek = String(DB.getSetting('report_auto_weekly_last_sent_week', '') || '');
+    return { enabled, dayOfWeek, lastSentWeek };
+  }
+
+  function saveAutoWeeklyReportConfig(enabled, dayOfWeek) {
+    const safeDay = Math.max(0, Math.min(6, Math.round(Number(dayOfWeek) || 0)));
+    DB.setSetting('report_auto_weekly_enabled', enabled ? 'true' : 'false', 'boolean', 'reports', 'Automatically send weekly summary report');
+    DB.setSetting('report_auto_weekly_day', String(safeDay), 'number', 'reports', 'Day of week for auto weekly report (0=Sun..6=Sat)');
+    return { enabled: Boolean(enabled), dayOfWeek: safeDay, lastSentWeek: getAutoWeeklyReportConfig().lastSentWeek };
+  }
+
+  function getIstDayOfWeek() {
+    const ymd = S.todayIst();
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  }
+
+  async function maybeRunAutoWeeklyReport() {
+    const cfg = getAutoWeeklyReportConfig();
+    if (!cfg.enabled) return { skipped: true, reason: 'disabled' };
+    const report = buildReport('prev_week');
+    if (!report || !report.week_start) return { skipped: true, reason: 'no_report' };
+    if (cfg.lastSentWeek === report.week_start) return { skipped: true, reason: 'already_sent' };
+
+    const todayDow = getIstDayOfWeek();
+    // Monday-based comparison so Sunday (0) sits at end of week cleanly
+    const rank = (d) => (d === 0 ? 7 : d);
+    if (rank(todayDow) < rank(cfg.dayOfWeek)) {
+      return { skipped: true, reason: 'not_due_yet' };
+    }
+
+    const emails = getReportEmails();
+    const Auth = window.PATPRS.Auth;
+    if (Auth && Auth.isGoogleMode() && Auth.hasGmailSendToken() && emails.primary) {
+      try {
+        saveReportSnapshot('prev_week');
+        const res = await sendReportViaGmail(report, emails.primary, emails.alt);
+        DB.setSetting('report_auto_weekly_last_sent_week', report.week_start, 'string', 'reports', 'Last week_start automatically reported');
+        DB.log('INFO', 'reports', 'auto_weekly_send', `Auto-sent weekly report (${report.week_start}) to ${res.to}`);
+        return { sent: true, week: report.week_start, to: res.to, cc: res.cc };
+      } catch (err) {
+        DB.log('WARN', 'reports', 'auto_weekly_fail', err.message);
+        return { skipped: true, reason: 'send_failed', error: err.message };
+      }
+    }
+
+    // Fallback when direct Gmail token isn't active: auto-save snapshot once and notify
+    const alreadySaved = listReports().some((x) => x.week_start === report.week_start && x.week_end === report.week_end);
+    if (!alreadySaved) {
+      saveReportSnapshot('prev_week');
+    }
+    return { pendingManual: true, week: report.week_start, reason: emails.primary ? 'gmail_not_ready' : 'missing_email' };
+  }
+
   // ---------- 13. Google & 14. GitHub Integrations (Read-Only, On-Demand) ----------
   function getIntegration(provider) {
     return DB.getById('integrations', provider) || {
@@ -1258,6 +1318,7 @@ window.PATPRS.Domain = (function () {
     buildHeatmapDays, computeStreaks, getDashboardData, getAnalytics,
     buildReport, saveReportSnapshot, listReports,
     getReportEmails, saveReportEmails, formatReportEmail, buildReportMailtoUrl, sendReportViaGmail,
+    getAutoWeeklyReportConfig, saveAutoWeeklyReportConfig, maybeRunAutoWeeklyReport,
     getIntegration, syncGitHubRepos, connectGitHubAccount, disconnectGitHub,
     createBackup, listBackups, previewRestore, restoreFromSnapshot,
     IMPORTABLE_TABLES, exportTableCsv, importCsv,

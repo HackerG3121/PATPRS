@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Insight Views: Notion-Style Knowledge Base, Achievements Timeline, Analytics, Reports
  * Strictly DOM-safe (zero HTML string injection).
@@ -684,6 +684,57 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     ]));
     emailCard.appendChild(el('div', { className: 'form-hint', text: '“Send via Email App” works immediately on Web, Windows & Android with zero extra setup. “Send via Gmail” sends directly inside PATPRS once Gmail API & `gmail.send` are enabled in Google Cloud Console.' }));
 
+    const DAY_OPTS = [
+      { value: '1', label: 'Monday' },
+      { value: '2', label: 'Tuesday' },
+      { value: '3', label: 'Wednesday' },
+      { value: '4', label: 'Thursday' },
+      { value: '5', label: 'Friday' },
+      { value: '6', label: 'Saturday' },
+      { value: '0', label: 'Sunday' },
+    ];
+    const DAY_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    const autoCfg = D.getAutoWeeklyReportConfig();
+    const autoToggleSel = UI.selectInput([{ value: 'true', label: 'Enabled' }, { value: 'false', label: 'Disabled' }], autoCfg.enabled ? 'true' : 'false');
+    const autoDaySel = UI.selectInput(DAY_OPTS, String(autoCfg.dayOfWeek));
+    const autoBadge = el('span', {
+      className: 'badge ' + (autoCfg.enabled ? 'badge-green' : ''),
+      text: autoCfg.enabled ? `AUTO ON · ${DAY_SHORT[autoCfg.dayOfWeek]}` : 'OFF',
+    });
+    const autoCard = el('div', { className: 'card stack' }, [
+      el('div', { className: 'card-header' }, [
+        el('div', {}, [
+          el('h3', { className: 'card-title', text: 'Auto-Send Weekly Report' }),
+          el('p', { className: 'card-subtitle', text: 'Automatically saves & emails last week’s summary to your Primary + Alternative (CC) email each week.' }),
+        ]),
+        autoBadge,
+      ]),
+      el('div', { className: 'form-grid' }, [
+        UI.field('Auto Weekly Report', autoToggleSel),
+        UI.field('Send On Day', autoDaySel, 'Reports the previous full week (Mon–Sun).'),
+      ]),
+      autoCfg.lastSentWeek ? el('div', { className: 'form-hint', text: `Last auto-sent week starting: ${autoCfg.lastSentWeek}` }) : null,
+      el('div', { className: 'toolbar-group' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary',
+          text: 'Save Auto Schedule',
+          onClick: () => {
+            try {
+              if (primaryIn.value.trim()) D.saveReportEmails(primaryIn.value, altIn.value);
+              const saved = D.saveAutoWeeklyReportConfig(autoToggleSel.value === 'true', Number(autoDaySel.value));
+              autoBadge.className = 'badge ' + (saved.enabled ? 'badge-green' : '');
+              autoBadge.textContent = saved.enabled ? `AUTO ON · ${DAY_SHORT[saved.dayOfWeek]}` : 'OFF';
+              UI.toast(saved.enabled ? `Auto weekly report scheduled for ${DAY_OPTS.find((x) => Number(x.value) === saved.dayOfWeek).label}!` : 'Auto weekly report disabled.', 'success');
+            } catch (err) {
+              UI.toast(err.message, 'error');
+            }
+          },
+        }),
+      ]),
+      el('div', { className: 'form-hint', text: 'Because PATPRS runs without a central server, it checks on open each week on/after your chosen day and sends automatically via Gmail when connected (or saves a snapshot & prompts Email App otherwise).' }),
+    ]);
+
     function draw() {
       btnToday.classList.toggle('active', mode === 'today');
       btnYest.classList.toggle('active', mode === 'yesterday');
@@ -750,6 +801,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     ]));
     wrap.appendChild(previewCard);
     wrap.appendChild(emailCard);
+    wrap.appendChild(autoCard);
     wrap.appendChild(historyCard);
     root.appendChild(wrap);
     draw();

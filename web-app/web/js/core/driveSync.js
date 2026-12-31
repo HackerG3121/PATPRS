@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS — Direct Google Drive v3 Sync Engine (Self-Hosted, `drive.file` scope ONLY)
  *
@@ -265,6 +265,44 @@ window.PATPRS.DriveSync = (function () {
     }
   }
 
+  async function findFolder(token) {
+    if (state.folderId) return state.folderId;
+    const q = encodeURIComponent(`name = '${FOLDER_NAME.replace(/'/g, "\\'")}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+    const res = await driveFetch(`${DRIVE_API}/files?q=${q}&fields=files(id,name)&pageSize=5`, {}, token);
+    const data = await res.json();
+    if (data.files && data.files.length) {
+      state.folderId = data.files[0].id;
+      return state.folderId;
+    }
+    return null;
+  }
+
+  async function deleteDriveData() {
+    const Auth = window.PATPRS.Auth;
+    if (!Auth.isGoogleMode()) return { deleted: false, reason: 'local_mode' };
+    if (!navigator.onLine) return { deleted: false, reason: 'offline' };
+    const token = Auth.getAccessToken();
+    if (!token) return { deleted: false, reason: 'token_expired' };
+
+    const folderId = await findFolder(token);
+    let deletedCount = 0;
+    if (folderId) {
+      const fileId = await findFile(folderId, token);
+      if (fileId) {
+        await driveFetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}`, { method: 'DELETE' }, token);
+        deletedCount++;
+      }
+      try {
+        await driveFetch(`${DRIVE_API}/files/${encodeURIComponent(folderId)}`, { method: 'DELETE' }, token);
+        deletedCount++;
+      } catch (_) {}
+    }
+    state.fileId = null;
+    state.folderId = null;
+    setState({ status: 'idle', lastSyncedAt: null, lastError: '' });
+    return { deleted: true, deletedCount };
+  }
+
   return {
     FOLDER_NAME,
     FILE_NAME,
@@ -274,5 +312,6 @@ window.PATPRS.DriveSync = (function () {
     sanitizeSnapshotForDrive,
     mergeSnapshots,
     syncWithDrive,
+    deleteDriveData,
   };
 })();

@@ -1,5 +1,5 @@
 <!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — Self-Hosted Web App (`v3.12.0`)
+# PATPRS — Self-Hosted Web App (`v4.0.0`)
 
 `web-app/web/` is a **100% static web application** (HTML5, CSS3, vanilla JavaScript, Chart.js) with **zero Google Apps Script dependency**. Deploy it on **any** static host you control.
 

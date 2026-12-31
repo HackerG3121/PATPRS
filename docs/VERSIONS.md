@@ -1,5 +1,5 @@
-<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — Versions & Live Links (`v3.12.0`)
+<!-- © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — Versions & Live Links (`v4.0.0`)
 
 Complete version catalog, live URLs, and platform downloads for **PATPRS**.
 
@@ -18,16 +18,17 @@ Complete version catalog, live URLs, and platform downloads for **PATPRS**.
 
 ---
 
-## Current Release — `v3.12.0` (`versionCode = 27`)
-- **Android:** [`releases/v3.12.0/android/PATPRS-v3.12.0-android.apk`](../releases/v3.12.0/android/PATPRS-v3.12.0-android.apk)
-- **Windows:** [`releases/v3.12.0/windows/PATPRS-Setup.exe`](../releases/v3.12.0/windows/PATPRS-Setup.exe) *(single all-in-one installer)*
-- **Linux (Ubuntu & Kali):** [`releases/v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb`](../releases/v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [`releases/v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz`](../releases/v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz)
+## Current Release — `v4.0.0` (`versionCode = 28`)
+- **Android:** [`releases/v4.0.0/android/PATPRS-v4.0.0-android.apk`](../releases/v4.0.0/android/PATPRS-v4.0.0-android.apk)
+- **Windows:** [`releases/v4.0.0/windows/PATPRS-Setup.exe`](../releases/v4.0.0/windows/PATPRS-Setup.exe) *(single all-in-one installer)*
+- **Linux (Ubuntu & Kali):** [`releases/v4.0.0/linux/PATPRS-v4.0.0-linux-all.deb`](../releases/v4.0.0/linux/PATPRS-v4.0.0-linux-all.deb) · [`releases/v4.0.0/linux/PATPRS-v4.0.0-linux.tar.gz`](../releases/v4.0.0/linux/PATPRS-v4.0.0-linux.tar.gz)
 
 ---
 
 ## Release History
 | Version | Highlights |
 | --- | --- |
+| **`v4.0.0`** | Major unified release across **Web, Windows, Linux & Android**: key-free **Connect GitHub**, GitHub-style **Delete Account** modal (phrase-only for Local users), one-time **Home Notification Setup**, **Auto-Send Weekly Report**, and **IST New Year year-list fix** |
 | **`v3.12.0`** | Unified `v3.12.0` headers, developer folder guides (`dev/`, `assets/`, `archive-v2/`), refreshed docs & freshly rebuilt Web, Windows, Linux & Android packages + Google Search Console verification tag |
 | **`v3.11.0`** | **All-in-One Google Sign-In** (Drive + Calendar + Gmail in one prompt), **Linux Ubuntu & Kali `.deb` & `.tar.gz`**, single Windows `PATPRS-Setup.exe` |
 | **`v3.10.3`** | Single all-in-one Python-style Windows `PATPRS-Setup.exe` (`Install / Modify / Repair / Uninstall`), first-time-only mode picker & instant tray reopen (`EventWaitHandle`) |

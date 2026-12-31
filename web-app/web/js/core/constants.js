@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Schemas, Enums, Structural Defaults & Navigation Metadata
  * Strictly zero invented activity data.
@@ -6,7 +6,7 @@
 window.PATPRS = window.PATPRS || {};
 
 window.PATPRS.CONSTANTS = (function () {
-  const APP_VERSION = '3.12.0';
+  const APP_VERSION = '4.0.0';
   const TIMEZONE = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.TIMEZONE) || 'Asia/Kolkata';
 
   const TABLES = {
@@ -114,8 +114,12 @@ window.PATPRS.CONSTANTS = (function () {
     { key: 'drive_auto_sync', value: 'true', type: 'boolean', group: 'sync', description: 'Automatically sync changes to your Google Drive' },
     { key: 'reminder_enabled', value: 'true', type: 'boolean', group: 'reminders', description: 'Enable periodic activity check-in notifications' },
     { key: 'reminder_interval_min', value: '180', type: 'number', group: 'reminders', description: 'Activity reminder interval in minutes (default 3 hours)' },
+    { key: 'reminder_setup_done', value: 'false', type: 'boolean', group: 'reminders', description: 'Whether first-time reminder prompt on Home was completed' },
     { key: 'report_primary_email', value: '', type: 'string', group: 'reports', description: 'Primary email for daily and weekly reports' },
     { key: 'report_alt_email', value: '', type: 'string', group: 'reports', description: 'Alternative CC email for daily and weekly reports' },
+    { key: 'report_auto_weekly_enabled', value: 'false', type: 'boolean', group: 'reports', description: 'Automatically send weekly summary report' },
+    { key: 'report_auto_weekly_day', value: '1', type: 'number', group: 'reports', description: 'Day of week for auto weekly report (0=Sun..6=Sat)' },
+    { key: 'report_auto_weekly_last_sent_week', value: '', type: 'string', group: 'reports', description: 'Last week_start automatically reported' },
   ];
 
   const ENUMS = {

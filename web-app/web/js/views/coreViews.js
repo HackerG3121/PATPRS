@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Core Views: Overview Dashboard, Activity Manager, Time Tracker, Task Manager
  * Strictly DOM-safe (zero HTML string injection).
@@ -158,6 +158,54 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       ]),
     ]);
     wrap.appendChild(hero);
+
+    // First-time-only notification setup card on Home page
+    const Rem = window.PATPRS.Reminders;
+    if (Rem && !Rem.isSetupDone()) {
+      const curMin = Rem.getIntervalMinutes();
+      const intervalSel = UI.selectInput([
+        { value: '30', label: 'Every 30 minutes' },
+        { value: '60', label: 'Every 1 hour' },
+        { value: '120', label: 'Every 2 hours' },
+        { value: '180', label: 'Every 3 hours (Default)' },
+        { value: '240', label: 'Every 4 hours' },
+        { value: '360', label: 'Every 6 hours' },
+      ], [30, 60, 120, 180, 240, 360].includes(curMin) ? String(curMin) : '180', { style: 'width:auto;min-width:190px;' });
+
+      const setupCard = el('div', { className: 'card stack', style: 'border:1px solid rgba(34,211,238,0.4);gap:10px;' }, [
+        el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+          el('div', {}, [
+            el('h3', { className: 'card-title', text: 'Set up activity check-in notifications' }),
+            el('p', { className: 'card-subtitle', text: 'Shown once — after setup, reminders arrive automatically on your timer. You can change this anytime in Settings.' }),
+          ]),
+          el('span', { className: 'badge badge-cyan', text: 'ONE-TIME SETUP' }),
+        ]),
+        el('div', { className: 'toolbar-group' }, [
+          intervalSel,
+          el('button', {
+            type: 'button',
+            className: 'btn btn-primary',
+            text: 'Enable Reminders',
+            onClick: () => {
+              const res = Rem.setConfig(true, Number(intervalSel.value));
+              UI.toast(`Reminders enabled: every ${Rem.formatInterval(res.intervalMin)}.`, 'success');
+              app.rerender();
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-ghost',
+            text: 'Not now',
+            onClick: () => {
+              Rem.setConfig(false, Number(intervalSel.value));
+              UI.toast('Reminders off. You can turn them on anytime in Settings.', 'info');
+              app.rerender();
+            },
+          }),
+        ]),
+      ]);
+      wrap.appendChild(setupCard);
+    }
 
     // Thumb-friendly 1-tap mobile quick actions strip
     wrap.appendChild(el('div', { className: 'mobile-quick-actions' }, [

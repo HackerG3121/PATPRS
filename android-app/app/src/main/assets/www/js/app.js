@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Application Shell, Auth Gate, Router, Sync Pill & Command Palette
  */
@@ -280,6 +280,7 @@
 
   function handleSignOut() {
     if (miniTimerIv) { clearInterval(miniTimerIv); miniTimerIv = null; }
+    if (window.__patprsAutoWeeklyIv) { clearInterval(window.__patprsAutoWeeklyIv); window.__patprsAutoWeeklyIv = null; }
     Charts.destroyAll();
     DB.unload();
     Auth.signOut();
@@ -530,6 +531,19 @@
     initPullToRefresh();
     initLandscapeAutoTimer();
     if (window.PATPRS.Reminders) window.PATPRS.Reminders.init();
+    const runAutoWeekly = () => {
+      if (!Auth.isSignedIn() || !window.PATPRS.Domain || !window.PATPRS.Domain.maybeRunAutoWeeklyReport) return;
+      window.PATPRS.Domain.maybeRunAutoWeeklyReport().then((res) => {
+        if (res && res.sent) {
+          UI.toast(`Weekly report auto-sent to ${res.to}${res.cc ? ' (CC: ' + res.cc + ')' : ''}!`, 'success');
+        } else if (res && res.pendingManual) {
+          UI.toast('Your weekly report snapshot is ready in Reports — tap Send via Email App!', 'info');
+        }
+      }).catch(() => {});
+    };
+    setTimeout(runAutoWeekly, 2500);
+    if (window.__patprsAutoWeeklyIv) clearInterval(window.__patprsAutoWeeklyIv);
+    window.__patprsAutoWeeklyIv = setInterval(runAutoWeekly, 3600000);
     window.__patprsOpenQuickLog = () => handleLaunchAction('quick_log');
     window.__patprsHandleLaunch = handleLaunchAction;
     window.__patprsHandleBack = () => {

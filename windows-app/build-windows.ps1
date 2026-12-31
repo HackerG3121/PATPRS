@@ -1,4 +1,4 @@
-# © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS
 # Builds standalone native Windows executable PATPRS.exe using built-in .NET csc.exe
 $ErrorActionPreference = 'Stop'
 $WinDir = Split-Path -Parent $MyInvocation.MyCommand.Path

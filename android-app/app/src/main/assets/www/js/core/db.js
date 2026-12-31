@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Per-User Namespaced Local Database (`patprs_u_<googleSub>_db`)
  *
@@ -87,8 +87,14 @@ window.PATPRS.DB = (function () {
 
     if (!existingSettings.has('first_login_year')) {
       const curYear = Number(now.slice(0, 4)) || 2026;
-      const createdYear = base.created_at ? Number(String(base.created_at).slice(0, 4)) : curYear;
-      const signedYear = user && user.signedInAt ? Number(String(user.signedInAt).slice(0, 4)) : curYear;
+      const toIstYear = (raw) => {
+        if (!raw) return curYear;
+        const dt = new Date(raw);
+        if (!isNaN(dt.getTime()) && S.istParts) return Number(S.istParts(dt).year) || curYear;
+        return Number(String(raw).slice(0, 4)) || curYear;
+      };
+      const createdYear = toIstYear(base.created_at);
+      const signedYear = toIstYear(user && user.signedInAt);
       const startYear = Math.min(
         createdYear >= 2000 && createdYear <= curYear ? createdYear : curYear,
         signedYear >= 2000 && signedYear <= curYear ? signedYear : curYear
@@ -377,11 +383,39 @@ window.PATPRS.DB = (function () {
     return () => onChangeListeners.delete(fn);
   }
 
+  function deleteUserData(sub) {
+    const targetSub = sub || activeSub;
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = null;
+    }
+    if (targetSub) {
+      const safePart = S.safeStorageKeyPart(targetSub);
+      const secPrefix = 'patprs_u_' + safePart + '_sec_';
+      try {
+        localStorage.removeItem(keyFor(targetSub));
+        localStorage.removeItem(timerKeyFor(targetSub));
+        const toRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(secPrefix)) toRemove.push(k);
+        }
+        toRemove.forEach((k) => localStorage.removeItem(k));
+        localStorage.removeItem('patprs_v3_last_route');
+      } catch (_) {}
+    }
+    if (!sub || sub === activeSub) {
+      activeSub = null;
+      store = null;
+    }
+  }
+
   return {
     getActiveSub: () => activeSub,
     keyFor,
     loadForUser,
     unload,
+    deleteUserData,
     syncNow,
     list,
     getById,

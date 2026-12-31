@@ -1,4 +1,4 @@
-<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
+<!-- © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS -->
 # PATPRS
 
 **Personal Activity Tracking & Progress Reporting System** — *Built by **HackerG***
@@ -14,9 +14,9 @@
 
 | Platform          | Package                                                                                                                                      | Download                                                                                                                                                                                                           |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Android** | `PATPRS-v3.12.0-android.apk` (Android 7.0–15+, **all-in-one Google Sign-In** for Drive + Calendar + Gmail, edge-to-edge safe insets, daily & weekly email reports, adaptive GitHub heatmap, landscape Focus Mode, 3h reminders, Widget) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.12.0/android/PATPRS-v3.12.0-android.apk) |
-| **Windows** | **Single all-in-one `PATPRS-Setup.exe`** (`v3.12.0`, Python Setup style — **Install, Modify, Repair & Uninstall** + first-time-only mode choice & instant reopen) | [**Download PATPRS-Setup.exe**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.12.0/windows/PATPRS-Setup.exe) |
-| **Linux (Ubuntu & Kali)** | **Universal Debian `.deb`** (`Architecture: all`, `126 KB`) + **portable `.tar.gz`** (`zenity`/Tkinter first-run mode choice, Chromium/Chrome `--app` window, Node/Python3 offline server) | [**Download .deb**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [**Download .tar.gz**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) |
+| **Android** | `PATPRS-v4.0.0-android.apk` (Android 7.0–15+, `versionCode = 28`, all-in-one Google Sign-In, one-time Home reminder setup, key-free Connect GitHub, Delete Account modal, Auto-Send Weekly Report, landscape Focus Mode, Widget) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v4.0.0/android/PATPRS-v4.0.0-android.apk) |
+| **Windows** | **Single all-in-one `PATPRS-Setup.exe`** (`v4.0.0`, Python Setup style — **Install, Modify, Repair & Uninstall** + first-time-only mode choice & instant reopen) | [**Download PATPRS-Setup.exe**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v4.0.0/windows/PATPRS-Setup.exe) |
+| **Linux (Ubuntu & Kali)** | **Universal Debian `.deb`** (`Architecture: all`) + **portable `.tar.gz`** (`zenity`/Tkinter first-run mode choice, Chromium/Chrome `--app` window, Node/Python3 offline server) | [**Download .deb**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v4.0.0/linux/PATPRS-v4.0.0-linux-all.deb) · [**Download .tar.gz**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v4.0.0/linux/PATPRS-v4.0.0-linux.tar.gz) |
 | **Web App** | Self-hosted static app (`web-app/web/`) — live on GitHub Pages                                                                               | [**Open Web App**](https://hackerg3121.github.io/PATPRS/) · [**Web Guide**](web-app/README.md)                                                                                                                   |
 
 All versions ordered by release: [**`releases/`**](releases/README.md) · [**GitHub Releases →**](https://github.com/HackerG3121/PATPRS/releases)
@@ -76,10 +76,10 @@ PATPRS/
 node dev/localServer.js                  # Run web app locally at http://localhost:3100
 node dev/syncWebToAndroid.js             # Sync web-app/web/ -> android-app assets
 node dev/verifyV3.js                     # Run all 17 automated QA & security checks
-python3 linux-app/build-deb.py 3.12.0    # Build Linux .deb & portable .tar.gz
+python3 linux-app/build-deb.py 4.0.0    # Build Linux .deb & portable .tar.gz
 ```
 ```powershell
-powershell -ExecutionPolicy Bypass -File windows-app\build-all-exe.ps1 -Version 3.12.0
+powershell -ExecutionPolicy Bypass -File windows-app\build-all-exe.ps1 -Version 4.0.0
 ```
 
 ---
@@ -93,4 +93,4 @@ powershell -ExecutionPolicy Bypass -File windows-app\build-all-exe.ps1 -Version 
 
 ---
 
-<sub>© 2026 **HackerG** · PATPRS v3.12.0</sub>
+<sub>© 2026 **HackerG** · PATPRS v4.0.0</sub>

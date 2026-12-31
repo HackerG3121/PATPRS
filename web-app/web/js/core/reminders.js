@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS — Activity Check-In Reminders (Default: every 3 hours, customizable)
  *          & Android Home-Screen Widget Live Bridge
@@ -68,10 +68,19 @@ window.PATPRS.Reminders = (function () {
     syncWidget();
   }
 
+  function isSetupDone() {
+    return window.PATPRS.DB.getSetting('reminder_setup_done', 'false') === 'true';
+  }
+
+  function markSetupDone() {
+    window.PATPRS.DB.setSetting('reminder_setup_done', 'true', 'boolean', 'reminders', 'Completed first-time reminder setup prompt');
+  }
+
   function setConfig(enabled, intervalMinutes) {
     const safeMin = Math.min(720, Math.max(15, Math.round(Number(intervalMinutes) || 180)));
     window.PATPRS.DB.setSetting('reminder_enabled', enabled ? 'true' : 'false', 'boolean', 'reminders', 'Periodic activity check-in notifications');
     window.PATPRS.DB.setSetting('reminder_interval_min', String(safeMin), 'number', 'reminders', 'Check-in reminder interval in minutes');
+    markSetupDone();
 
     if (enabled && typeof Notification !== 'undefined' && Notification.permission === 'default' && !window.PATPRS_NATIVE) {
       try { Notification.requestPermission().catch(() => {}); } catch (_) {}
@@ -117,6 +126,8 @@ window.PATPRS.Reminders = (function () {
 
   return {
     isEnabled,
+    isSetupDone,
+    markSetupDone,
     getIntervalMinutes,
     formatInterval,
     setConfig,

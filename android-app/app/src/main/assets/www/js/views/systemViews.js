@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — System Views: Integrations, Backup/Restore/Import/Export, Categories, Search, Settings
  */
@@ -660,13 +660,139 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       ], D.listLogs(), 'No log entries yet.'),
     ]);
 
+    function openDeleteAccountModal() {
+      const isGoogle = Auth.isGoogleMode();
+      const expectedEmail = String((user && user.email) || '').trim();
+      const verifyPhrase = 'delete my account';
+      const actCount = DB.list('activities').length;
+      const taskCount = DB.list('tasks').length;
+      const noteCount = DB.list('knowledge_notes').length;
+      const projCount = DB.list('projects').length;
+      const goalCount = DB.list('goals').length;
+
+      const warnIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      warnIcon.setAttribute('viewBox', '0 0 24 24');
+      warnIcon.setAttribute('width', '18');
+      warnIcon.setAttribute('height', '18');
+      warnIcon.setAttribute('fill', 'none');
+      warnIcon.setAttribute('stroke', 'currentColor');
+      warnIcon.setAttribute('stroke-width', '2');
+      warnIcon.setAttribute('stroke-linecap', 'round');
+      warnIcon.setAttribute('stroke-linejoin', 'round');
+      const wp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      wp.setAttribute('d', 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01');
+      warnIcon.appendChild(wp);
+
+      const emailIn = isGoogle
+        ? el('input', { className: 'input', type: 'email', autocomplete: 'off', placeholder: expectedEmail })
+        : null;
+      const phraseIn = el('input', { className: 'input', type: 'text', autocomplete: 'off', placeholder: verifyPhrase });
+      const delDriveChk = el('input', { type: 'checkbox', checked: isGoogle });
+      const statusBox = el('div');
+
+      const confirmBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-danger-full',
+        disabled: true,
+        text: 'Permanently delete this account',
+      });
+
+      function validate() {
+        const emailOk = !isGoogle || emailIn.value.trim().toLowerCase() === expectedEmail.toLowerCase();
+        const phraseOk = phraseIn.value.trim() === verifyPhrase;
+        confirmBtn.disabled = !(emailOk && phraseOk);
+      }
+      if (emailIn) emailIn.addEventListener('input', validate);
+      phraseIn.addEventListener('input', validate);
+
+      let modal = null;
+      confirmBtn.addEventListener('click', async () => {
+        if (confirmBtn.disabled) return;
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Deleting account data...';
+        UI.clear(statusBox);
+        let driveNote = '';
+        try {
+          if (isGoogle && delDriveChk.checked) {
+            try {
+              if (!Auth.hasLiveToken()) await Auth.refreshGoogleToken(false);
+              const dr = await DriveSync.deleteDriveData();
+              if (dr && dr.deleted) driveNote = ' and Google Drive backup';
+              else driveNote = ' (local data removed; Drive backup could not be reached)';
+            } catch (err) {
+              driveNote = ' (local data removed; Drive backup skipped: ' + err.message + ')';
+            }
+          }
+          DB.deleteUserData(user && user.sub);
+          modal.close();
+          UI.toast('Account data permanently deleted' + driveNote + '.', 'info');
+          app.handleSignOut();
+        } catch (err) {
+          statusBox.appendChild(el('div', { className: 'callout warn', text: err.message }));
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = 'Permanently delete this account';
+        }
+      });
+
+      modal = UI.openModal({
+        title: 'Are you sure you want to do this?',
+        body: el('div', { className: 'stack', style: 'gap:14px;' }, [
+          el('div', { className: 'delete-modal-alert' }, [warnIcon, 'This is extremely important.']),
+          el('p', { className: 'delete-modal-copy' }, [
+            'We will ',
+            el('strong', { text: 'immediately delete all of your PATPRS data' }),
+            ` (${actCount} activities, ${taskCount} tasks, ${noteCount} notes, ${projCount} projects, ${goalCount} goals) along with your timer state and local keys on this device.`,
+          ]),
+          isGoogle
+            ? el('p', { className: 'delete-modal-copy', text: 'Your Google account, Gmail messages, and Google Calendar events will NOT be deleted.' })
+            : null,
+          isGoogle
+            ? el('label', { style: 'display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;' }, [
+              delDriveChk,
+              `Also delete PATPRS Data/${DriveSync.FILE_NAME} from my Google Drive`,
+            ])
+            : null,
+          isGoogle ? UI.field('Your email:', emailIn) : null,
+          el('div', { className: 'form-group' }, [
+            el('span', { className: 'form-label' }, [
+              'To verify, type ',
+              el('em', { text: verifyPhrase, style: 'font-weight:700;' }),
+              ' exactly as it appears:',
+            ]),
+            phraseIn,
+          ]),
+          statusBox,
+          confirmBtn,
+        ]),
+      });
+      setTimeout(() => (emailIn || phraseIn).focus(), 40);
+    }
+
+    const deleteAccountCard = el('div', { className: 'card danger-zone-card stack' }, [
+      el('div', { className: 'card-header' }, [
+        el('div', {}, [
+          el('h3', { className: 'card-title danger-zone-title', text: 'Delete account' }),
+          el('p', { className: 'card-subtitle', text: 'Once you delete your PATPRS account data, there is no going back. Please be certain.' }),
+        ]),
+        el('span', { className: 'badge badge-danger', text: 'DANGER ZONE' }),
+      ]),
+      el('div', {}, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-danger',
+          text: 'Delete your account',
+          onClick: openDeleteAccountModal,
+        }),
+      ]),
+    ]);
+
     const brandFooter = el('div', {
       className: 'form-hint',
       style: 'text-align:center;font-family:var(--font-mono);font-size:11px;opacity:0.75;padding:6px 0;',
       text: `PATPRS v${C.APP_VERSION} · © 2026 HackerG`,
     });
 
-    root.appendChild(el('div', { className: 'stack' }, [accountCard, prefCard, reminderCard, logsCard, brandFooter]));
+    root.appendChild(el('div', { className: 'stack' }, [accountCard, prefCard, reminderCard, logsCard, deleteAccountCard, brandFooter]));
   }
 
   window.PATPRS.Views.integrations = renderIntegrations;

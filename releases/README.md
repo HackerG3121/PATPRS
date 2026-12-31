@@ -1,31 +1,30 @@
-<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
-
-<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
+<!-- © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS -->
 # PATPRS Releases
 
 Downloadable **Windows**, **Linux (Ubuntu & Kali)**, and **Android** builds ordered newest first.
 
 > [!TIP]
-> **Looking for the latest release?** Grab **`v3.12.0`** below — or visit [**GitHub Releases**](https://github.com/HackerG3121/PATPRS/releases).
+> **Looking for the latest release?** Grab **`v4.0.0`** below — or visit [**GitHub Releases**](https://github.com/HackerG3121/PATPRS/releases).
 
 ---
 
-## Latest Release — `v3.12.0`
+## Latest Release — `v4.0.0`
 
-| Platform                        | Download                                                                                                                                            | Notes                                                                                                                             |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Windows**               | [**PATPRS-Setup.exe**](v3.12.0/windows/PATPRS-Setup.exe)                                                                                       | Single all-in-one installer (`Install` · `Modify` · `Repair` · `Uninstall`), first-time-only mode choice & tray reopen |
-| **Linux (Ubuntu & Kali)** | [**PATPRS-v3.12.0-linux-all.deb**](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [**tar.gz**](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) | Universal `Architecture: all` (`amd64` & `arm64`), Node/Python3 offline server & app menu entry                             |
-| **Android**               | [**PATPRS-v3.12.0-android.apk**](v3.12.0/android/PATPRS-v3.12.0-android.apk)                                                                   | Android 7.0–15+ (`versionCode = 27`), all-in-one Google Sign-In, edge-to-edge insets, widget & reminders                       |
-| **Web App**               | [**Open Live App**](https://hackerg3121.github.io/PATPRS/)                                                                                     | Self-hosted static web app (GitHub Pages)                                                                                         |
+| Platform | Download | Notes |
+| --- | --- | --- |
+| **Windows** | [**PATPRS-Setup.exe**](v4.0.0/windows/PATPRS-Setup.exe) | Single all-in-one installer (`Install` · `Modify` · `Repair` · `Uninstall`), first-time-only mode choice & tray reopen |
+| **Linux (Ubuntu & Kali)** | [**PATPRS-v4.0.0-linux-all.deb**](v4.0.0/linux/PATPRS-v4.0.0-linux-all.deb) · [**tar.gz**](v4.0.0/linux/PATPRS-v4.0.0-linux.tar.gz) | Universal `Architecture: all` (`amd64` & `arm64`), Node/Python3 offline server & app menu entry |
+| **Android** | [**PATPRS-v4.0.0-android.apk**](v4.0.0/android/PATPRS-v4.0.0-android.apk) | Android 7.0–15+ (`versionCode = 28`), all-in-one Google Sign-In, one-time reminders, Delete Account & Auto Weekly Report |
+| **Web App** | [**Open Live App**](https://hackerg3121.github.io/PATPRS/) | Self-hosted static web app (GitHub Pages) |
 
 ---
 
 ## All Versions
 
-| Version               | Highlights                                           | Windows                                                                                      | Linux                                                                                                    | Android                                          |
-| --------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| **`v3.12.0`** | Unified headers, dev docs & Search Console tag       | [Setup EXE](v3.12.0/windows/PATPRS-Setup.exe)                                                 | [.deb](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [.tar.gz](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) | [APK](v3.12.0/android/PATPRS-v3.12.0-android.apk) |
+| Version | Highlights | Windows | Linux | Android |
+| --- | --- | --- | --- | --- |
+| **`v4.0.0`** | Major release: Connect GitHub, Delete Account, Home reminders, Auto Weekly Report & IST fix | [Setup EXE](v4.0.0/windows/PATPRS-Setup.exe) | [.deb](v4.0.0/linux/PATPRS-v4.0.0-linux-all.deb) · [.tar.gz](v4.0.0/linux/PATPRS-v4.0.0-linux.tar.gz) | [APK](v4.0.0/android/PATPRS-v4.0.0-android.apk) |
+| **`v3.12.0`** | Unified headers, dev docs & Search Console tag | [Setup EXE](v3.12.0/windows/PATPRS-Setup.exe) | [.deb](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [.tar.gz](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) | [APK](v3.12.0/android/PATPRS-v3.12.0-android.apk) |
 | **`v3.11.0`** | All-in-one Google Sign-In + new Linux app            | [Setup EXE](v3.11.0/windows/PATPRS-Setup.exe)                                                 | [.deb](v3.11.0/linux/PATPRS-v3.11.0-linux-all.deb) · [.tar.gz](v3.11.0/linux/PATPRS-v3.11.0-linux.tar.gz) | [APK](v3.11.0/android/PATPRS-v3.11.0-android.apk) |
 | **`v3.10.3`** | Single all-in-one Windows Setup EXE                  | [Setup EXE](v3.10.3/windows/PATPRS-Setup.exe)                                                 | —                                                                                                       | *Use v3.10.2*                                  |
 | **`v3.10.2`** | Android 15 insets, `401` token fix & audit         | [Setup](v3.10.2/windows/PATPRS-Setup.exe) · [ZIP](v3.10.2/windows/PATPRS-v3.10.2-windows.zip) | —                                                                                                       | [APK](v3.10.2/android/PATPRS-v3.10.2-android.apk) |
@@ -150,4 +149,4 @@ releases/
 
 ---
 
-<sub>© 2026 **HackerG** · PATPRS v3.12.0</sub>
+<sub>© 2026 **HackerG** · PATPRS v4.0.0</sub>

@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS */
 .card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-card); }
 .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .card-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
@@ -337,6 +337,18 @@ dialog.app-modal::backdrop { background: rgba(5, 8, 13, 0.72); backdrop-filter: 
 
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(34, 211, 238, 0.25); border-top-color: var(--accent-cyan); animation: patprs-spin 0.7s linear infinite; display: inline-block; }
 @keyframes patprs-spin { to { transform: rotate(360deg); } }
+
+.danger-zone-card { border: 1px solid rgba(239, 68, 68, 0.45); }
+.danger-zone-title { color: #f87171; }
+:root[data-theme="light"] .danger-zone-title { color: #dc2626; }
+.delete-modal-alert { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius-sm); background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; font-size: 13px; font-weight: 600; }
+:root[data-theme="light"] .delete-modal-alert { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.delete-modal-copy { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-primary); }
+.delete-modal-copy strong { font-weight: 700; }
+.btn-danger-full { width: 100%; min-height: 40px; font-weight: 600; background: #da3633; color: #ffffff; border: 1px solid rgba(248, 113, 113, 0.4); }
+.btn-danger-full:hover:not(:disabled) { background: #b91c1c; }
+.btn-danger-full:disabled { opacity: 0.45; cursor: not-allowed; background: var(--bg-elevated); color: #f87171; border-color: var(--border-strong); }
+:root[data-theme="light"] .btn-danger-full:disabled { color: #dc2626; }
 
 @media (max-width: 640px) {
   .form-grid { grid-template-columns: minmax(0, 1fr); }

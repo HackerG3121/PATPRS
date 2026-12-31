@@ -1,4 +1,4 @@
-# © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS
 # PATPRS v3 — Native Windows Desktop App Launcher (System Tray + Dedicated App Window)
 # - First time only: asks "Sign in with Google" or "Use Local Data" and remembers your choice.
 # - Every next time: opens straight into your chosen PATPRS workspace (no repeat start page).
@@ -233,7 +233,7 @@ $btnOffline.Add_Click({
 $card.Controls.Add($btnOffline)
 
 $lblMark = New-Object System.Windows.Forms.Label
-$lblMark.Text = 'PATPRS v3.12.0 · Built by HackerG'
+$lblMark.Text = 'PATPRS v4.0.0 · Built by HackerG'
 $lblMark.Font = New-Object System.Drawing.Font 'Consolas', 8
 $lblMark.ForeColor = $txtSub
 $lblMark.TextAlign = 'MiddleCenter'

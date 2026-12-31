@@ -2,12 +2,25 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v4.0.0] - 2027-01-01
+### Added
+- **Major Unified Cross-Platform Release (`Web`, `Windows`, `Linux Ubuntu/Kali`, `Android` `versionCode = 28`):**
+  - **Key-free `Connect GitHub`** button & modal inside **Integrations → GitHub** (optional token tucked neatly under Advanced).
+  - **GitHub-style `Delete account` Danger Zone** inside **Settings** (live record counts, dual check for Google users, phrase-only `delete my account` for Local users, optional Google Drive backup deletion).
+  - **One-time Notification Setup card on the Home page** (`30m`–`6h`, default `3h`, **Enable Reminders** / **Not now**).
+  - **Auto-Send Weekly Report** schedule inside **Reports** (`Mon`–`Sun`, direct Gmail API when connected, deduplicated per week, Email App fallback).
+### Fixed
+- **New Year IST timezone fix** (`db.js`, `domain.js`): `first_login_year` now converts UTC ISO timestamps to IST year so new accounts created between `00:00–05:30 IST` on Jan 1 stay in the current year.
+
 ## [v3.12.0] - 2026-12-31
 ### Changed
 - **Unified `v3.12.0` Cross-Platform Release (Web, Windows, Linux & Android):**
   - Includes **Google Search Console verification meta tag** inside `web-app/web/index.html` and Android asset bundle for live `https://hackerg3121.github.io/PATPRS/` ownership verification.
   - Aligned version `3.12.0` (`versionCode = 27` on Android) and freshly rebuilt **Windows single `PATPRS-Setup.exe`**, **Linux Ubuntu/Kali `.deb` & `.tar.gz`**, and **Android APK** in `releases/v3.12.0/`.
   - Added **`Connect GitHub`** button right inside **Integrations → GitHub** as an easy alternative to manually pasting a GitHub key: instant key-free public account connect (with profile verification, avatar & repo count), auto-username detection if a token is provided, one-click pre-filled GitHub token helper link, **`Switch Account`**, and **`Disconnect`**.
+  - Added GitHub-style **Danger Zone — Delete Account** inside **Settings** (`systemViews.js`, `db.js`, `driveSync.js`, `components.css`): shows live record counts, optional Google Drive backup deletion, dual verification (`Your email` + exact phrase `delete my account` for Google users; `delete my account` only for Local users), permanently wipes all per-user local data & secrets, and signs out cleanly.
+  - Added **one-time Notification Setup card on the Home page** (`coreViews.js`, `reminders.js`, `constants.js`): pick your reminder timer (`30m`–`6h`, default `3h`) and tap **Enable Reminders** (or **Not now**) once — never shown again afterward, and notifications fire automatically by timer (changeable anytime in Settings).
+  - Added **Auto-Send Weekly Report** setup inside **Reports** (`insightViews.js`, `domain.js`, `app.js`, `constants.js`): choose Enabled/Disabled + day of week (`Mon`–`Sun`), automatically saves the previous week snapshot and sends via Gmail API when connected (deduplicated per week, with graceful Email App prompt fallback).
 
 ## [v3.11.0] - 2026-12-31
 ### Changed

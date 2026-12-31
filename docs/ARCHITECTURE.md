@@ -1,5 +1,5 @@
-<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
-# PATPRS — System Architecture (`v3.12.0`)
+<!-- © 2026 HackerG · PATPRS v4.0.0 · https://github.com/HackerG3121/PATPRS -->
+# PATPRS — System Architecture (`v4.0.0`)
 
 **PATPRS** (*Personal Activity Tracking & Progress Reporting System*) is a zero-backend, privacy-first personal productivity suite running identically across **Web**, **Windows**, **Linux (Ubuntu & Kali)**, and **Android**.
 
