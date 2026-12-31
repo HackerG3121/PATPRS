@@ -658,106 +658,62 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const emails = D.getReportEmails();
     const primaryIn = el('input', { className: 'input', type: 'email', placeholder: 'your-email@example.com', value: emails.primary || '' });
     const altIn = el('input', { className: 'input', type: 'email', placeholder: 'Optional second email (CC)', value: emails.alt || '' });
-    const attachPdfChk = el('input', { type: 'checkbox', checked: true });
 
-    const saveEmailsBtn = el('button', {
-      type: 'button',
-      className: 'btn',
-      text: 'Save Emails',
-      onClick: () => {
-        try {
-          D.saveReportEmails(primaryIn.value, altIn.value);
-          UI.toast('Report email recipients saved!', 'success');
-        } catch (err) { UI.toast(err.message, 'error'); }
-      },
-    });
+    const autoSaveRecipients = () => {
+      try {
+        const p = primaryIn.value.trim();
+        const a = altIn.value.trim();
+        if (p || a) D.saveReportEmails(p, a);
+      } catch (_) {}
+    };
+    primaryIn.addEventListener('change', autoSaveRecipients);
+    altIn.addEventListener('change', autoSaveRecipients);
 
-    const shareEmailPdfBtn = el('button', {
+    const isGoogle = Boolean(window.PATPRS.Auth && window.PATPRS.Auth.isGoogleMode());
+
+    const sendPrimaryBtn = el('button', {
       type: 'button',
       className: 'btn btn-primary',
-      text: 'Email Report + PDF',
+      text: isGoogle ? 'Send via Gmail' : 'Send via Email',
       onClick: async () => {
+        sendPrimaryBtn.disabled = true;
         try {
           const p = primaryIn.value.trim();
           const a = altIn.value.trim();
-          if (p || a) D.saveReportEmails(p, a);
           const rep = currentReport();
-          const msg = D.formatReportEmail(rep);
-          const Rpdf = window.PATPRS.ReportPdf;
-          if (!attachPdfChk.checked || !Rpdf) {
-            const url = D.buildReportMailtoUrl(rep, p, a);
-            window.location.href = url;
-            UI.toast('Opened email app with text report!', 'info');
+          if (isGoogle) {
+            const res = await D.sendReportViaGmail(rep, p, a, { attachPdf: true });
+            UI.toast(`PDF + classic text report sent to ${res.to}${res.cc ? ' (CC: ' + res.cc + ')' : ''}!`, 'success');
             return;
           }
+          if (p || a) D.saveReportEmails(p, a);
+          const msg = D.formatReportEmail(rep);
+          const Rpdf = window.PATPRS.ReportPdf;
           const pdfName = Rpdf.filenameFor(rep);
           if (window.PATPRS_NATIVE && typeof window.PATPRS_NATIVE.shareEmailWithPdf === 'function') {
             window.PATPRS_NATIVE.shareEmailWithPdf(p, a, msg.subject, msg.body, pdfName, Rpdf.generateBase64(rep));
-            UI.toast('Opening mail app with PDF + text summary...', 'success');
+            UI.toast('Opening mail app with PDF + classic text...', 'success');
             return;
           }
           const pdfBlob = Rpdf.generateBlob(rep);
           const pdfFile = typeof File === 'function' ? new File([pdfBlob], pdfName, { type: 'application/pdf' }) : null;
           if (pdfFile && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
             await navigator.share({ title: msg.subject, text: msg.body, files: [pdfFile] });
-            UI.toast('Shared PDF report + text summary!', 'success');
+            UI.toast('Shared PDF + classic text report!', 'success');
             return;
           }
           Rpdf.downloadPdf(rep);
           if (p) {
             window.location.href = D.buildReportMailtoUrl(rep, p, a);
-            UI.toast('PDF downloaded! Attach it to the opened email draft (text summary is pre-filled).', 'info');
+            UI.toast('PDF downloaded! Attach it to the opened email draft (classic text is pre-filled).', 'info');
           } else {
             UI.toast('PDF downloaded! Enter an email to pre-fill a mail draft too.', 'success');
           }
         } catch (err) {
           if (err && err.name === 'AbortError') return;
           UI.toast(err.message, 'error');
-        }
-      },
-    });
-
-    const sendMailTextBtn = el('button', {
-      type: 'button',
-      className: 'btn',
-      text: 'Text Only (Email App)',
-      onClick: () => {
-        try {
-          D.saveReportEmails(primaryIn.value, altIn.value);
-          const url = D.buildReportMailtoUrl(currentReport(), primaryIn.value, altIn.value);
-          window.location.href = url;
-          UI.toast('Opened your email app with classic text report!', 'info');
-        } catch (err) { UI.toast(err.message, 'error'); }
-      },
-    });
-
-    const sendGmailBtn = el('button', {
-      type: 'button',
-      className: 'btn',
-      text: 'Send via Gmail',
-      onClick: async () => {
-        sendGmailBtn.disabled = true;
-        try {
-          const res = await D.sendReportViaGmail(currentReport(), primaryIn.value, altIn.value, { attachPdf: attachPdfChk.checked });
-          UI.toast(`Report${res.pdfAttached ? ' + PDF' : ' (text)'} sent to ${res.to}${res.cc ? ' (CC: ' + res.cc + ')' : ''}!`, 'success');
-        } catch (err) { UI.toast(err.message, 'error'); }
-        finally { sendGmailBtn.disabled = false; }
-      },
-    });
-
-    const copyBtn = el('button', {
-      type: 'button',
-      className: 'btn btn-sm',
-      text: 'Copy Text',
-      onClick: async () => {
-        const rep = currentReport();
-        const msg = D.formatReportEmail(rep);
-        try {
-          await navigator.clipboard.writeText(`${msg.subject}\n\n${msg.body}`);
-          UI.toast('Classic text report copied to clipboard!', 'success');
-        } catch (_) {
-          UI.downloadFile(`patprs_report_${rep.week_start}.txt`, `${msg.subject}\n\n${msg.body}`, 'text/plain');
-          UI.toast('Text report downloaded.', 'info');
+        } finally {
+          sendPrimaryBtn.disabled = false;
         }
       },
     });
@@ -765,7 +721,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     emailCard.appendChild(el('div', { className: 'card-header' }, [
       el('div', {}, [
         el('h3', { className: 'card-title', text: 'Email Report (PDF + Classic Text)' }),
-        el('p', { className: 'card-subtitle', text: 'Share the generated PDF report together with the classic plain-text summary to your primary & optional CC email.' }),
+        el('p', { className: 'card-subtitle', text: 'Sends both the dark dashboard PDF report and the classic plain-text summary to your primary & optional CC email.' }),
       ]),
       el('span', { className: 'badge badge-cyan', text: 'PDF + Text' }),
     ]));
@@ -773,18 +729,13 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       UI.field('Your Email (Primary)', primaryIn, 'Auto-filled from your signed-in Google account when available.'),
       UI.field('Alternative Email (Optional CC)', altIn, 'Receives an identical copy of the report.'),
     ]));
-    emailCard.appendChild(el('label', { style: 'display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;' }, [
-      attachPdfChk,
-      'Attach PDF report alongside classic text format',
-    ]));
-    emailCard.appendChild(el('div', { className: 'toolbar-group' }, [
-      shareEmailPdfBtn,
-      window.PATPRS.Auth && window.PATPRS.Auth.isGoogleMode() ? sendGmailBtn : null,
-      sendMailTextBtn,
-      saveEmailsBtn,
-      copyBtn,
-    ]));
-    emailCard.appendChild(el('div', { className: 'form-hint', text: 'On Android, “Email Report + PDF” opens your mail app with To, CC, text summary & PDF already attached. On Desktop Web/Windows/Linux, it shares via system share sheet or downloads the PDF alongside the pre-filled email draft. “Send via Gmail” attaches the PDF directly via MIME multipart.' }));
+    emailCard.appendChild(el('div', { className: 'toolbar-group' }, [sendPrimaryBtn]));
+    emailCard.appendChild(el('div', {
+      className: 'form-hint',
+      text: isGoogle
+        ? 'Emails save automatically and send directly via Gmail with both the PDF report and classic text summary attached by default.'
+        : 'Emails save automatically and open your mail app with both the PDF report and classic text summary ready to send.',
+    }));
 
     const DAY_OPTS = [
       { value: '1', label: 'Monday' }, { value: '2', label: 'Tuesday' },
