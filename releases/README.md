@@ -1,51 +1,153 @@
+<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
+
+<!-- © 2026 HackerG · PATPRS v3.12.0 · https://github.com/HackerG3121/PATPRS -->
 # PATPRS Releases
 
-All downloadable **Windows**, **Linux (Ubuntu & Kali)**, and **Android** builds ordered by version (newest first).
+Downloadable **Windows**, **Linux (Ubuntu & Kali)**, and **Android** builds ordered newest first.
 
-| Version | Release Notes | Windows | Android |
-| --- | --- | --- | --- |
-| **`v3.12.0`** *(Latest)* | **Unified Cross-Platform `v3.12.0` Release**: Web (Search Console verification tag), **Linux (Ubuntu & Kali):** [`.deb`](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [`.tar.gz`](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz), Windows single EXE & Android APK (`versionCode = 27`) | [`PATPRS-Setup.exe`](v3.12.0/windows/PATPRS-Setup.exe) | [`PATPRS-v3.12.0-android.apk`](v3.12.0/android/PATPRS-v3.12.0-android.apk) |
-| **`v3.11.0`** | **All-in-One Google Sign-In (Drive + Calendar + Gmail in ONE tap)** + single Windows `PATPRS-Setup.exe` + **NEW Linux (Ubuntu & Kali):** [`.deb`](v3.11.0/linux/PATPRS-v3.11.0-linux-all.deb) · [`.tar.gz`](v3.11.0/linux/PATPRS-v3.11.0-linux.tar.gz) | [`PATPRS-Setup.exe`](v3.11.0/windows/PATPRS-Setup.exe) | [`PATPRS-v3.11.0-android.apk`](v3.11.0/android/PATPRS-v3.11.0-android.apk) |
-| **`v3.10.3`** | **Single All-in-One Windows EXE (`PATPRS-Setup.exe`)**: consolidated **Install, Modify, Repair & Uninstall** into one single Python-style `.exe` (`166 KB`) with clean `Settings → Apps` uninstall & crisp launcher logo | [`PATPRS-Setup.exe`](v3.10.3/windows/PATPRS-Setup.exe) | Use [`v3.10.2` Android APK](v3.10.2/android/PATPRS-v3.10.2-android.apk) |
-| **`v3.10.2`** | **Full-Project Audit & Android Bug-Fix Release**: Android 15 edge-to-edge insets, stale OAuth token clear (`401` fix), lifecycle/back-button hardening, crisp monochrome notification icon, Drive `404` recovery & modal-safe sync | [`PATPRS-Setup.exe`](v3.10.2/windows/PATPRS-Setup.exe) · [`PATPRS-v3.10.2-windows.zip`](v3.10.2/windows/PATPRS-v3.10.2-windows.zip) · [`PATPRS-Repair.exe`](v3.10.2/windows/PATPRS-Repair.exe) · [`PATPRS-Uninstall.exe`](v3.10.2/windows/PATPRS-Uninstall.exe) · [`PATPRS.exe`](v3.10.2/windows/PATPRS.exe) | [`PATPRS-v3.10.2-android.apk`](v3.10.2/android/PATPRS-v3.10.2-android.apk) |
-| **`v3.10.1`** | **Smart Windows Installer & Repair (Two-Column Wizard UI)**: standalone **`PATPRS-Setup.exe`** (1st run: **Install Now / Customize** → next run: **Modify / Repair / Uninstall**) + **ZIP** with **Setup, Repair & Uninstall** | [`PATPRS-Setup.exe`](v3.10.1/windows/PATPRS-Setup.exe) · [`PATPRS-v3.10.1-windows.zip`](v3.10.1/windows/PATPRS-v3.10.1-windows.zip) · [`PATPRS-Repair.exe`](v3.10.1/windows/PATPRS-Repair.exe) · [`PATPRS-Uninstall.exe`](v3.10.1/windows/PATPRS-Uninstall.exe) · [`PATPRS.exe`](v3.10.1/windows/PATPRS.exe) | Use [`v3.10.0` Android APK](v3.10.0/android/PATPRS-v3.10.0-android.apk) |
-| **`v3.10.0`** | **Daily & Weekly Email Reports**: send Day/Week reports to **Primary + Alternative (CC) email** via Email App, direct **Gmail API**, or Copy | [`PATPRS-v3.10.0-windows.zip`](v3.10.0/windows/PATPRS-v3.10.0-windows.zip) · [`PATPRS-Setup.exe`](v3.10.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.10.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.10.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.10.0-android.apk`](v3.10.0/android/PATPRS-v3.10.0-android.apk) |
-| **`v3.9.1`** | **All Google Calendars (excluding Birthdays & Holidays)**: syncs every personal/work/project calendar, skips Birthdays & Holidays, shows calendar badges | [`PATPRS-v3.9.1-windows.zip`](v3.9.1/windows/PATPRS-v3.9.1-windows.zip) · [`PATPRS-Setup.exe`](v3.9.1/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.9.1/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.9.1/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.9.1-android.apk`](v3.9.1/android/PATPRS-v3.9.1-android.apk) |
-| **`v3.9.0`** | **Two-way Google Calendar save (`calendar.events`)**: **`+ Add Event`** modal on Calendar/Overview + **`Also save to Google Calendar`** inside Log Activity | [`PATPRS-v3.9.0-windows.zip`](v3.9.0/windows/PATPRS-v3.9.0-windows.zip) · [`PATPRS-Setup.exe`](v3.9.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.9.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.9.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.9.0-android.apk`](v3.9.0/android/PATPRS-v3.9.0-android.apk) |
-| **`v3.8.0`** | **Replaced Desktop Monitor with Google Calendar**: removed Desktop Monitor everywhere (Web, Windows, local server, docs) and added dedicated **Calendar** page (`Upcoming` / `Today` / `Past 7 Days`) | [`PATPRS-v3.8.0-windows.zip`](v3.8.0/windows/PATPRS-v3.8.0-windows.zip) · [`PATPRS-Setup.exe`](v3.8.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.8.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.8.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.8.0-android.apk`](v3.8.0/android/PATPRS-v3.8.0-android.apk) |
-| **`v3.7.0`** | **Google Calendar Integration (Events & Meetings)**: read-only sync from the same signed-in Google account on Web/Windows/Android, safe `Join Meet` links, one-tap & bulk meeting logging | [`PATPRS-v3.7.0-windows.zip`](v3.7.0/windows/PATPRS-v3.7.0-windows.zip) · [`PATPRS-Setup.exe`](v3.7.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.7.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.7.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.7.0-android.apk`](v3.7.0/android/PATPRS-v3.7.0-android.apk) |
-| **`v3.6.4`** | **Adaptive GitHub Heatmap**: fits **4 months** edge-to-edge in **portrait** and full **1 year (`Jan`–`Dec`)** edge-to-edge in **landscape / desktop** with zero horizontal scroll | [`PATPRS-v3.6.4-windows.zip`](v3.6.4/windows/PATPRS-v3.6.4-windows.zip) · [`PATPRS-Setup.exe`](v3.6.4/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.6.4/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.6.4/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.6.4-android.apk`](v3.6.4/android/PATPRS-v3.6.4-android.apk) |
-| **`v3.6.3`** | **6-Month GitHub Heatmap (`26` weeks / `182` days)**: crisp `13px` squares, month labels, `Mon`/`Wed`/`Fri` axis, auto-scroll to latest week, year switcher from user's login year | [`PATPRS-v3.6.3-windows.zip`](v3.6.3/windows/PATPRS-v3.6.3-windows.zip) · [`PATPRS-Setup.exe`](v3.6.3/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.6.3/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.6.3/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.6.3-android.apk`](v3.6.3/android/PATPRS-v3.6.3-android.apk) |
-| **`v3.6.2`** | **4-Week GitHub Heatmap from login year** + full 13-check app audit: crisp `24px` squares, `Mon`/`Wed`/`Fri` labels, dynamic year switcher starting at user's first login year | [`PATPRS-v3.6.2-windows.zip`](v3.6.2/windows/PATPRS-v3.6.2-windows.zip) · [`PATPRS-Setup.exe`](v3.6.2/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.6.2/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.6.2/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.6.2-android.apk`](v3.6.2/android/PATPRS-v3.6.2-android.apk) |
-| **`v3.6.1`** | **GitHub-exact Contribution Heatmap**: full-year `Jan`–`Dec` months, `Mon`/`Wed`/`Fri` labels, solid GitHub greens, **year switcher (`2026`/`2025`/`2024`)**, `Less → More` legend | [`PATPRS-v3.6.1-windows.zip`](v3.6.1/windows/PATPRS-v3.6.1-windows.zip) · [`PATPRS-Setup.exe`](v3.6.1/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.6.1/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.6.1/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.6.1-android.apk`](v3.6.1/android/PATPRS-v3.6.1-android.apk) |
-| **`v3.6.0`** | **GitHub-style 8-Week Heatmap**: `Sun–Sat` weekday axis, week-start **date headers**, day-of-month inside each cell, **Today** highlight & full day/date tap detail | [`PATPRS-v3.6.0-windows.zip`](v3.6.0/windows/PATPRS-v3.6.0-windows.zip) · [`PATPRS-Setup.exe`](v3.6.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.6.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.6.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.6.0-android.apk`](v3.6.0/android/PATPRS-v3.6.0-android.apk) |
-| **`v3.5.8`** | **Pinned To-Do List title header**: keeps the **To-Do List** title fixed flush at the top while tasks scroll underneath in landscape Focus Mode | [`PATPRS-v3.5.8-windows.zip`](v3.5.8/windows/PATPRS-v3.5.8-windows.zip) · [`PATPRS-Setup.exe`](v3.5.8/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.5.8/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.5.8/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.5.8-android.apk`](v3.5.8/android/PATPRS-v3.5.8-android.apk) |
-| **`v3.5.7`** | **Scrollable To-Do List & Session Label cards**: both 50/50 right-side cards scroll smoothly inside their own boxes while Timer & page stay locked | [`PATPRS-v3.5.7-windows.zip`](v3.5.7/windows/PATPRS-v3.5.7-windows.zip) · [`PATPRS-Setup.exe`](v3.5.7/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.5.7/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.5.7/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.5.7-android.apk`](v3.5.7/android/PATPRS-v3.5.7-android.apk) |
-| **`v3.5.6`** | **Scrollable Session Label card** (keeps exact `v3.5.4` layout): all fields (**Label**, **Category**, **Project**, **Linked Task**) stay visible and scroll smoothly inside the top-right 50% box | [`PATPRS-v3.5.6-windows.zip`](v3.5.6/windows/PATPRS-v3.5.6-windows.zip) · [`PATPRS-Setup.exe`](v3.5.6/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.5.6/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.5.6/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.5.6-android.apk`](v3.5.6/android/PATPRS-v3.5.6-android.apk) |
-| **`v3.5.4`** | **Resized Timer circle & 50/50 right split**: proper SVG ring scaling (`clamp(148px, 60vh, 212px)`), balanced **50/50** height for **Session Label** (top) and **To-Do List** (bottom) | [`PATPRS-v3.5.4-windows.zip`](v3.5.4/windows/PATPRS-v3.5.4-windows.zip) · [`PATPRS-Setup.exe`](v3.5.4/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.5.4/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.5.4/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.5.4-android.apk`](v3.5.4/android/PATPRS-v3.5.4-android.apk) |
-| **`v3.5.3`** | **Scroll-locked Landscape Focus Mode**: zero outer page scroll or pull-to-refresh bounce, responsive timer ring fit, contained To-Do list scroll | [`PATPRS-v3.5.3-windows.zip`](v3.5.3/windows/PATPRS-v3.5.3-windows.zip) · [`PATPRS-Setup.exe`](v3.5.3/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.5.3/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.5.3/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.5.3-android.apk`](v3.5.3/android/PATPRS-v3.5.3-android.apk) |
-| **`v3.5.2`** | Refined **Landscape Focus Split**: **Timer ONLY** on the left, **X-axis split** on the right (**Session Label** on top, scrollable **To-Do List** below), zero menus | [`PATPRS-v3.5.2-windows.zip`](v3.5.2/windows/PATPRS-v3.5.2-windows.zip) · [`PATPRS-Setup.exe`](v3.5.2/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.5.2/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.5.2/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.5.2-android.apk`](v3.5.2/android/PATPRS-v3.5.2-android.apk) |
-| **`v3.5.1`** | Full-screen distraction-free **Landscape Focus Mode** (hides topbar, bottom nav, and sidebar menus so Reverse Timer + To-Do List fill the entire screen) | [`PATPRS-v3.5.1-windows.zip`](v3.5.1/windows/PATPRS-v3.5.1-windows.zip) · [`PATPRS-Setup.exe`](v3.5.1/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.5.1/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.5.1/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.5.1-android.apk`](v3.5.1/android/PATPRS-v3.5.1-android.apk) |
-| **`v3.5.0`** | **Auto Landscape Focus Mode**: rotating your phone sideways automatically opens **Reverse Countdown Timer** (`15m/25m/45m/60m`) side-by-side with an interactive **To-Do Task List** (check off, add, or tap to focus!) and restores your previous tab when rotating back | [`PATPRS-v3.5.0-windows.zip`](v3.5.0/windows/PATPRS-v3.5.0-windows.zip) · [`PATPRS-Setup.exe`](v3.5.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.5.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.5.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.5.0-android.apk`](v3.5.0/android/PATPRS-v3.5.0-android.apk) |
-| **`v3.4.0`** | **Native mobile polish**: synced status/nav bar Dark↔Light theme, haptic feedback, long-press launcher **App Shortcuts** (`Log Activity`, `Start Timer`, `Tasks`), smart Android Back button, **Pull-to-Refresh** Drive sync, last-tab restore & dashboard quick-action strip | [`PATPRS-v3.4.0-windows.zip`](v3.4.0/windows/PATPRS-v3.4.0-windows.zip) · [`PATPRS-Setup.exe`](v3.4.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.4.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.4.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.4.0-android.apk`](v3.4.0/android/PATPRS-v3.4.0-android.apk) |
-| **`v3.3.0`** | **Recurring check-in push notifications** (default **every 3h**, changeable 15m–12h + test button, tap opens Quick Log), **Android Home-Screen Widget** (`PATPRS Quick Log`: Today / Streak / Open Tasks / `+ Log Current Activity`) | [`PATPRS-v3.3.0-windows.zip`](v3.3.0/windows/PATPRS-v3.3.0-windows.zip) · [`PATPRS-Setup.exe`](v3.3.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.3.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.3.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.3.0-android.apk`](v3.3.0/android/PATPRS-v3.3.0-android.apk) |
-| **`v3.2.1`** | Unified **Google Sign-In & Drive sync across ALL environments** (Web / GitHub Pages, Windows, Android) using the same `PATPRS` Google Cloud project | [`PATPRS-v3.2.1-windows.zip`](v3.2.1/windows/PATPRS-v3.2.1-windows.zip) · [`PATPRS-Setup.exe`](v3.2.1/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.2.1/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.2.1/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.2.1-android.apk`](v3.2.1/android/PATPRS-v3.2.1-android.apk) |
-| **`v3.2.0`** | **Native Android Google Sign-In** (`play-services-auth`, native Gmail picker right over the app + background `GoogleAuthUtil` Drive sync), `privacy.html` & `terms.html`, PNG logo kit (`assets/`), GitHub Pages workflow | Use [`v3.1.1` Windows bundle](v3.1.1/windows/PATPRS-v3.1.1-windows.zip) | [`PATPRS-v3.2.0-android.apk`](v3.2.0/android/PATPRS-v3.2.0-android.apk) |
-| **`v3.1.1`** | Full Android **landscape mode** (`fullSensor` rotation + responsive landscape CSS), Windows one-click **Installer & Uninstaller** (`PATPRS-Setup.exe`, `PATPRS-Uninstall.exe`, `PATPRS.exe`, and `.zip`), zero Apps Script dependency | [`PATPRS-v3.1.1-windows.zip`](v3.1.1/windows/PATPRS-v3.1.1-windows.zip) · [`PATPRS-Setup.exe`](v3.1.1/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.1.1/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.1.1/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.1.1-android.apk`](v3.1.1/android/PATPRS-v3.1.1-android.apk) |
-| **`v3.1.0`** | Self-hosted, zero Google Apps Script dependency, persistent login (never auto-logs out), exact 2-option start screen (`Sign in with Google` & `Local Database`), Desktop Monitor Auto-Sync, Dark/Light theme, shield-pulse logo | [`PATPRS-v3.1.0-windows.zip`](v3.1.0/windows/PATPRS-v3.1.0-windows.zip) · [`PATPRS-Setup.exe`](v3.1.0/windows/PATPRS-Setup.exe) · [`PATPRS.exe`](v3.1.0/windows/PATPRS.exe) · [`PATPRS-Uninstall.exe`](v3.1.0/windows/PATPRS-Uninstall.exe) | [`PATPRS-v3.1.0-android.apk`](v3.1.0/android/PATPRS-v3.1.0-android.apk) |
+> [!TIP]
+> **Looking for the latest release?** Grab **`v3.12.0`** below — or visit [**GitHub Releases**](https://github.com/HackerG3121/PATPRS/releases).
 
-## Folder Convention
+---
+
+## Latest Release — `v3.12.0`
+
+| Platform                        | Download                                                                                                                                            | Notes                                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Windows**               | [**PATPRS-Setup.exe**](v3.12.0/windows/PATPRS-Setup.exe)                                                                                       | Single all-in-one installer (`Install` · `Modify` · `Repair` · `Uninstall`), first-time-only mode choice & tray reopen |
+| **Linux (Ubuntu & Kali)** | [**PATPRS-v3.12.0-linux-all.deb**](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [**tar.gz**](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) | Universal `Architecture: all` (`amd64` & `arm64`), Node/Python3 offline server & app menu entry                             |
+| **Android**               | [**PATPRS-v3.12.0-android.apk**](v3.12.0/android/PATPRS-v3.12.0-android.apk)                                                                   | Android 7.0–15+ (`versionCode = 27`), all-in-one Google Sign-In, edge-to-edge insets, widget & reminders                       |
+| **Web App**               | [**Open Live App**](https://hackerg3121.github.io/PATPRS/)                                                                                     | Self-hosted static web app (GitHub Pages)                                                                                         |
+
+---
+
+## All Versions
+
+| Version               | Highlights                                           | Windows                                                                                      | Linux                                                                                                    | Android                                          |
+| --------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| **`v3.12.0`** | Unified headers, dev docs & Search Console tag       | [Setup EXE](v3.12.0/windows/PATPRS-Setup.exe)                                                 | [.deb](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [.tar.gz](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) | [APK](v3.12.0/android/PATPRS-v3.12.0-android.apk) |
+| **`v3.11.0`** | All-in-one Google Sign-In + new Linux app            | [Setup EXE](v3.11.0/windows/PATPRS-Setup.exe)                                                 | [.deb](v3.11.0/linux/PATPRS-v3.11.0-linux-all.deb) · [.tar.gz](v3.11.0/linux/PATPRS-v3.11.0-linux.tar.gz) | [APK](v3.11.0/android/PATPRS-v3.11.0-android.apk) |
+| **`v3.10.3`** | Single all-in-one Windows Setup EXE                  | [Setup EXE](v3.10.3/windows/PATPRS-Setup.exe)                                                 | —                                                                                                       | *Use v3.10.2*                                  |
+| **`v3.10.2`** | Android 15 insets, `401` token fix & audit         | [Setup](v3.10.2/windows/PATPRS-Setup.exe) · [ZIP](v3.10.2/windows/PATPRS-v3.10.2-windows.zip) | —                                                                                                       | [APK](v3.10.2/android/PATPRS-v3.10.2-android.apk) |
+| **`v3.10.1`** | Two-column Windows Setup wizard UI                   | [Setup](v3.10.1/windows/PATPRS-Setup.exe) · [ZIP](v3.10.1/windows/PATPRS-v3.10.1-windows.zip) | —                                                                                                       | *Use v3.10.0*                                  |
+| **`v3.10.0`** | Daily & Weekly email reports (primary + CC)          | [Setup](v3.10.0/windows/PATPRS-Setup.exe) · [ZIP](v3.10.0/windows/PATPRS-v3.10.0-windows.zip) | —                                                                                                       | [APK](v3.10.0/android/PATPRS-v3.10.0-android.apk) |
+| **`v3.9.1`**  | All Google Calendars (no Birthdays/Holidays)         | [Setup](v3.9.1/windows/PATPRS-Setup.exe) · [ZIP](v3.9.1/windows/PATPRS-v3.9.1-windows.zip)    | —                                                                                                       | [APK](v3.9.1/android/PATPRS-v3.9.1-android.apk)   |
+| **`v3.9.0`**  | Two-way Google Calendar event creation               | [Setup](v3.9.0/windows/PATPRS-Setup.exe) · [ZIP](v3.9.0/windows/PATPRS-v3.9.0-windows.zip)    | —                                                                                                       | [APK](v3.9.0/android/PATPRS-v3.9.0-android.apk)   |
+| **`v3.8.0`**  | Dedicated Calendar page (removed Desktop Monitor)    | [Setup](v3.8.0/windows/PATPRS-Setup.exe) · [ZIP](v3.8.0/windows/PATPRS-v3.8.0-windows.zip)    | —                                                                                                       | [APK](v3.8.0/android/PATPRS-v3.8.0-android.apk)   |
+| **`v3.7.0`**  | Read-only Google Calendar sync                       | [Setup](v3.7.0/windows/PATPRS-Setup.exe) · [ZIP](v3.7.0/windows/PATPRS-v3.7.0-windows.zip)    | —                                                                                                       | [APK](v3.7.0/android/PATPRS-v3.7.0-android.apk)   |
+| **`v3.6.4`**  | Adaptive GitHub heatmap (4m portrait / 1y landscape) | [Setup](v3.6.4/windows/PATPRS-Setup.exe) · [ZIP](v3.6.4/windows/PATPRS-v3.6.4-windows.zip)    | —                                                                                                       | [APK](v3.6.4/android/PATPRS-v3.6.4-android.apk)   |
+| **`v3.6.3`**  | 6-month GitHub heatmap                               | [Setup](v3.6.3/windows/PATPRS-Setup.exe) · [ZIP](v3.6.3/windows/PATPRS-v3.6.3-windows.zip)    | —                                                                                                       | [APK](v3.6.3/android/PATPRS-v3.6.3-android.apk)   |
+| **`v3.6.2`**  | 4-week heatmap from login year + 13-check audit      | [Setup](v3.6.2/windows/PATPRS-Setup.exe) · [ZIP](v3.6.2/windows/PATPRS-v3.6.2-windows.zip)    | —                                                                                                       | [APK](v3.6.2/android/PATPRS-v3.6.2-android.apk)   |
+| **`v3.6.1`**  | GitHub-exact contribution heatmap + year switcher    | [Setup](v3.6.1/windows/PATPRS-Setup.exe) · [ZIP](v3.6.1/windows/PATPRS-v3.6.1-windows.zip)    | —                                                                                                       | [APK](v3.6.1/android/PATPRS-v3.6.1-android.apk)   |
+| **`v3.6.0`**  | 8-week heatmap with day & date headers               | [Setup](v3.6.0/windows/PATPRS-Setup.exe) · [ZIP](v3.6.0/windows/PATPRS-v3.6.0-windows.zip)    | —                                                                                                       | [APK](v3.6.0/android/PATPRS-v3.6.0-android.apk)   |
+| **`v3.5.8`**  | Pinned To-Do header in Focus Mode                    | [Setup](v3.5.8/windows/PATPRS-Setup.exe) · [ZIP](v3.5.8/windows/PATPRS-v3.5.8-windows.zip)    | —                                                                                                       | [APK](v3.5.8/android/PATPRS-v3.5.8-android.apk)   |
+| **`v3.5.7`**  | Scrollable To-Do & Session Label cards               | [Setup](v3.5.7/windows/PATPRS-Setup.exe) · [ZIP](v3.5.7/windows/PATPRS-v3.5.7-windows.zip)    | —                                                                                                       | [APK](v3.5.7/android/PATPRS-v3.5.7-android.apk)   |
+| **`v3.5.6`**  | Scrollable Session Label card                        | [Setup](v3.5.6/windows/PATPRS-Setup.exe) · [ZIP](v3.5.6/windows/PATPRS-v3.5.6-windows.zip)    | —                                                                                                       | [APK](v3.5.6/android/PATPRS-v3.5.6-android.apk)   |
+| **`v3.5.4`**  | Resized timer ring & 50/50 right split               | [Setup](v3.5.4/windows/PATPRS-Setup.exe) · [ZIP](v3.5.4/windows/PATPRS-v3.5.4-windows.zip)    | —                                                                                                       | [APK](v3.5.4/android/PATPRS-v3.5.4-android.apk)   |
+| **`v3.5.3`**  | Scroll-locked landscape Focus Mode                   | [Setup](v3.5.3/windows/PATPRS-Setup.exe) · [ZIP](v3.5.3/windows/PATPRS-v3.5.3-windows.zip)    | —                                                                                                       | [APK](v3.5.3/android/PATPRS-v3.5.3-android.apk)   |
+| **`v3.5.2`**  | Timer-only left & X-axis right split                 | [Setup](v3.5.2/windows/PATPRS-Setup.exe) · [ZIP](v3.5.2/windows/PATPRS-v3.5.2-windows.zip)    | —                                                                                                       | [APK](v3.5.2/android/PATPRS-v3.5.2-android.apk)   |
+| **`v3.5.1`**  | Distraction-free landscape Focus Mode                | [Setup](v3.5.1/windows/PATPRS-Setup.exe) · [ZIP](v3.5.1/windows/PATPRS-v3.5.1-windows.zip)    | —                                                                                                       | [APK](v3.5.1/android/PATPRS-v3.5.1-android.apk)   |
+| **`v3.5.0`**  | Auto landscape Focus Mode (timer + to-do)            | [Setup](v3.5.0/windows/PATPRS-Setup.exe) · [ZIP](v3.5.0/windows/PATPRS-v3.5.0-windows.zip)    | —                                                                                                       | [APK](v3.5.0/android/PATPRS-v3.5.0-android.apk)   |
+| **`v3.4.0`**  | Native polish (theme bars, haptics, shortcuts, PTR)  | [Setup](v3.4.0/windows/PATPRS-Setup.exe) · [ZIP](v3.4.0/windows/PATPRS-v3.4.0-windows.zip)    | —                                                                                                       | [APK](v3.4.0/android/PATPRS-v3.4.0-android.apk)   |
+| **`v3.3.0`**  | 3h check-in reminders & Quick Log widget             | [Setup](v3.3.0/windows/PATPRS-Setup.exe) · [ZIP](v3.3.0/windows/PATPRS-v3.3.0-windows.zip)    | —                                                                                                       | [APK](v3.3.0/android/PATPRS-v3.3.0-android.apk)   |
+| **`v3.2.1`**  | Unified Google Sign-In across all platforms          | [Setup](v3.2.1/windows/PATPRS-Setup.exe) · [ZIP](v3.2.1/windows/PATPRS-v3.2.1-windows.zip)    | —                                                                                                       | [APK](v3.2.1/android/PATPRS-v3.2.1-android.apk)   |
+| **`v3.2.0`**  | Native Android Google Sign-In & Pages                | *Use v3.1.1*                                                                               | —                                                                                                       | [APK](v3.2.0/android/PATPRS-v3.2.0-android.apk)   |
+| **`v3.1.1`**  | Landscape rotation & Windows installer               | [Setup](v3.1.1/windows/PATPRS-Setup.exe) · [ZIP](v3.1.1/windows/PATPRS-v3.1.1-windows.zip)    | —                                                                                                       | [APK](v3.1.1/android/PATPRS-v3.1.1-android.apk)   |
+| **`v3.1.0`**  | Self-hosted, zero Apps Script, persistent login      | [Setup](v3.1.0/windows/PATPRS-Setup.exe) · [ZIP](v3.1.0/windows/PATPRS-v3.1.0-windows.zip)    | —                                                                                                       | [APK](v3.1.0/android/PATPRS-v3.1.0-android.apk)   |
+
+---
+
+## Folder Convention (`v3.12.0+`)
+
 ```text
 releases/
 ├── README.md
 └── vX.Y.Z/
     ├── windows/
-    │   ├── PATPRS-vX.Y.Z-windows.zip
-    │   ├── PATPRS.exe
-    │   ├── PATPRS-Setup.exe
-    │   └── PATPRS-Uninstall.exe
+    │   └── PATPRS-Setup.exe                 # All-in-one (Install, Modify, Repair, Uninstall)
+    ├── linux/
+    │   ├── PATPRS-vX.Y.Z-linux-all.deb      # Ubuntu / Kali / Debian (Architecture: all)
+    │   └── PATPRS-vX.Y.Z-linux.tar.gz       # Portable tarball (no sudo needed)
     └── android/
-        └── PATPRS-vX.Y.Z-android.apk
+        └── PATPRS-vX.Y.Z-android.apk        # Android 7.0–15+ APK
 ```
 
-> **Windows Smart App Control note:** Unsigned `.exe` files may trigger a Windows warning on strict PCs. Both `.exe` files **and** the `.zip` package (with `Install-PATPRS.bat` / `Uninstall-PATPRS.bat`) are provided for compatibility.
+> [!NOTE]
+> **Windows Smart App Control:** Unsigned `.exe` files may trigger a warning on strict Windows 11 PCs. You can use the live [**Web App**](https://hackerg3121.github.io/PATPRS/) (Edge/Chrome → **Install app**) or the signed-host `.bat` wrappers inside `windows-app/`.
+>
+> **Older releases (`v3.1.0`–`v3.10.2`):** Legacy per-version Windows folders also include separate `PATPRS.exe`, `PATPRS-Repair.exe`, and `PATPRS-Uninstall.exe` files inside each folder.
+
+---
+
+<sub>© 2026  · PATPRS v3.12.0</sub>
+
+## Latest Release — `v3.12.0`
+
+| Platform | Download | Notes |
+| --- | --- | --- |
+| **Windows** | [**PATPRS-Setup.exe**](v3.12.0/windows/PATPRS-Setup.exe) | Single all-in-one installer (`Install` · `Modify` · `Repair` · `Uninstall`), first-time-only mode choice & tray reopen |
+| **Linux (Ubuntu & Kali)** | [**PATPRS-v3.12.0-linux-all.deb**](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [**tar.gz**](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) | Universal `Architecture: all` (`amd64` & `arm64`), Node/Python3 offline server & app menu entry |
+| **Android** | [**PATPRS-v3.12.0-android.apk**](v3.12.0/android/PATPRS-v3.12.0-android.apk) | Android 7.0–15+ (`versionCode = 27`), all-in-one Google Sign-In, edge-to-edge insets, widget & reminders |
+| **Web App** | [**Open Live App**](https://hackerg3121.github.io/PATPRS/) | Self-hosted static web app (GitHub Pages) |
+
+---
+
+## All Versions
+
+| Version | Highlights | Windows | Linux | Android |
+| --- | --- | --- | --- | --- |
+| **`v3.12.0`** | Unified headers, dev docs & Search Console tag | [Setup EXE](v3.12.0/windows/PATPRS-Setup.exe) | [.deb](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [.tar.gz](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) | [APK](v3.12.0/android/PATPRS-v3.12.0-android.apk) |
+| **`v3.11.0`** | All-in-one Google Sign-In + new Linux app | [Setup EXE](v3.11.0/windows/PATPRS-Setup.exe) | [.deb](v3.11.0/linux/PATPRS-v3.11.0-linux-all.deb) · [.tar.gz](v3.11.0/linux/PATPRS-v3.11.0-linux.tar.gz) | [APK](v3.11.0/android/PATPRS-v3.11.0-android.apk) |
+| **`v3.10.3`** | Single all-in-one Windows Setup EXE | [Setup EXE](v3.10.3/windows/PATPRS-Setup.exe) | — | *Use v3.10.2* |
+| **`v3.10.2`** | Android 15 insets, `401` token fix & audit | [Setup](v3.10.2/windows/PATPRS-Setup.exe) · [ZIP](v3.10.2/windows/PATPRS-v3.10.2-windows.zip) | — | [APK](v3.10.2/android/PATPRS-v3.10.2-android.apk) |
+| **`v3.10.1`** | Two-column Windows Setup wizard UI | [Setup](v3.10.1/windows/PATPRS-Setup.exe) · [ZIP](v3.10.1/windows/PATPRS-v3.10.1-windows.zip) | — | *Use v3.10.0* |
+| **`v3.10.0`** | Daily & Weekly email reports (primary + CC) | [Setup](v3.10.0/windows/PATPRS-Setup.exe) · [ZIP](v3.10.0/windows/PATPRS-v3.10.0-windows.zip) | — | [APK](v3.10.0/android/PATPRS-v3.10.0-android.apk) |
+| **`v3.9.1`** | All Google Calendars (no Birthdays/Holidays) | [Setup](v3.9.1/windows/PATPRS-Setup.exe) · [ZIP](v3.9.1/windows/PATPRS-v3.9.1-windows.zip) | — | [APK](v3.9.1/android/PATPRS-v3.9.1-android.apk) |
+| **`v3.9.0`** | Two-way Google Calendar event creation | [Setup](v3.9.0/windows/PATPRS-Setup.exe) · [ZIP](v3.9.0/windows/PATPRS-v3.9.0-windows.zip) | — | [APK](v3.9.0/android/PATPRS-v3.9.0-android.apk) |
+| **`v3.8.0`** | Dedicated Calendar page (removed Desktop Monitor) | [Setup](v3.8.0/windows/PATPRS-Setup.exe) · [ZIP](v3.8.0/windows/PATPRS-v3.8.0-windows.zip) | — | [APK](v3.8.0/android/PATPRS-v3.8.0-android.apk) |
+| **`v3.7.0`** | Read-only Google Calendar sync | [Setup](v3.7.0/windows/PATPRS-Setup.exe) · [ZIP](v3.7.0/windows/PATPRS-v3.7.0-windows.zip) | — | [APK](v3.7.0/android/PATPRS-v3.7.0-android.apk) |
+| **`v3.6.4`** | Adaptive GitHub heatmap (4m portrait / 1y landscape) | [Setup](v3.6.4/windows/PATPRS-Setup.exe) · [ZIP](v3.6.4/windows/PATPRS-v3.6.4-windows.zip) | — | [APK](v3.6.4/android/PATPRS-v3.6.4-android.apk) |
+| **`v3.6.3`** | 6-month GitHub heatmap | [Setup](v3.6.3/windows/PATPRS-Setup.exe) · [ZIP](v3.6.3/windows/PATPRS-v3.6.3-windows.zip) | — | [APK](v3.6.3/android/PATPRS-v3.6.3-android.apk) |
+| **`v3.6.2`** | 4-week heatmap from login year + 13-check audit | [Setup](v3.6.2/windows/PATPRS-Setup.exe) · [ZIP](v3.6.2/windows/PATPRS-v3.6.2-windows.zip) | — | [APK](v3.6.2/android/PATPRS-v3.6.2-android.apk) |
+| **`v3.6.1`** | GitHub-exact contribution heatmap + year switcher | [Setup](v3.6.1/windows/PATPRS-Setup.exe) · [ZIP](v3.6.1/windows/PATPRS-v3.6.1-windows.zip) | — | [APK](v3.6.1/android/PATPRS-v3.6.1-android.apk) |
+| **`v3.6.0`** | 8-week heatmap with day & date headers | [Setup](v3.6.0/windows/PATPRS-Setup.exe) · [ZIP](v3.6.0/windows/PATPRS-v3.6.0-windows.zip) | — | [APK](v3.6.0/android/PATPRS-v3.6.0-android.apk) |
+| **`v3.5.8`** | Pinned To-Do header in Focus Mode | [Setup](v3.5.8/windows/PATPRS-Setup.exe) · [ZIP](v3.5.8/windows/PATPRS-v3.5.8-windows.zip) | — | [APK](v3.5.8/android/PATPRS-v3.5.8-android.apk) |
+| **`v3.5.7`** | Scrollable To-Do & Session Label cards | [Setup](v3.5.7/windows/PATPRS-Setup.exe) · [ZIP](v3.5.7/windows/PATPRS-v3.5.7-windows.zip) | — | [APK](v3.5.7/android/PATPRS-v3.5.7-android.apk) |
+| **`v3.5.6`** | Scrollable Session Label card | [Setup](v3.5.6/windows/PATPRS-Setup.exe) · [ZIP](v3.5.6/windows/PATPRS-v3.5.6-windows.zip) | — | [APK](v3.5.6/android/PATPRS-v3.5.6-android.apk) |
+| **`v3.5.4`** | Resized timer ring & 50/50 right split | [Setup](v3.5.4/windows/PATPRS-Setup.exe) · [ZIP](v3.5.4/windows/PATPRS-v3.5.4-windows.zip) | — | [APK](v3.5.4/android/PATPRS-v3.5.4-android.apk) |
+| **`v3.5.3`** | Scroll-locked landscape Focus Mode | [Setup](v3.5.3/windows/PATPRS-Setup.exe) · [ZIP](v3.5.3/windows/PATPRS-v3.5.3-windows.zip) | — | [APK](v3.5.3/android/PATPRS-v3.5.3-android.apk) |
+| **`v3.5.2`** | Timer-only left & X-axis right split | [Setup](v3.5.2/windows/PATPRS-Setup.exe) · [ZIP](v3.5.2/windows/PATPRS-v3.5.2-windows.zip) | — | [APK](v3.5.2/android/PATPRS-v3.5.2-android.apk) |
+| **`v3.5.1`** | Distraction-free landscape Focus Mode | [Setup](v3.5.1/windows/PATPRS-Setup.exe) · [ZIP](v3.5.1/windows/PATPRS-v3.5.1-windows.zip) | — | [APK](v3.5.1/android/PATPRS-v3.5.1-android.apk) |
+| **`v3.5.0`** | Auto landscape Focus Mode (timer + to-do) | [Setup](v3.5.0/windows/PATPRS-Setup.exe) · [ZIP](v3.5.0/windows/PATPRS-v3.5.0-windows.zip) | — | [APK](v3.5.0/android/PATPRS-v3.5.0-android.apk) |
+| **`v3.4.0`** | Native polish (theme bars, haptics, shortcuts, PTR) | [Setup](v3.4.0/windows/PATPRS-Setup.exe) · [ZIP](v3.4.0/windows/PATPRS-v3.4.0-windows.zip) | — | [APK](v3.4.0/android/PATPRS-v3.4.0-android.apk) |
+| **`v3.3.0`** | 3h check-in reminders & Quick Log widget | [Setup](v3.3.0/windows/PATPRS-Setup.exe) · [ZIP](v3.3.0/windows/PATPRS-v3.3.0-windows.zip) | — | [APK](v3.3.0/android/PATPRS-v3.3.0-android.apk) |
+| **`v3.2.1`** | Unified Google Sign-In across all platforms | [Setup](v3.2.1/windows/PATPRS-Setup.exe) · [ZIP](v3.2.1/windows/PATPRS-v3.2.1-windows.zip) | — | [APK](v3.2.1/android/PATPRS-v3.2.1-android.apk) |
+| **`v3.2.0`** | Native Android Google Sign-In & Pages | *Use v3.1.1* | — | [APK](v3.2.0/android/PATPRS-v3.2.0-android.apk) |
+| **`v3.1.1`** | Landscape rotation & Windows installer | [Setup](v3.1.1/windows/PATPRS-Setup.exe) · [ZIP](v3.1.1/windows/PATPRS-v3.1.1-windows.zip) | — | [APK](v3.1.1/android/PATPRS-v3.1.1-android.apk) |
+| **`v3.1.0`** | Self-hosted, zero Apps Script, persistent login | [Setup](v3.1.0/windows/PATPRS-Setup.exe) · [ZIP](v3.1.0/windows/PATPRS-v3.1.0-windows.zip) | — | [APK](v3.1.0/android/PATPRS-v3.1.0-android.apk) |
+
+---
+
+## Folder Convention (`v3.11.0+`)
+
+```text
+releases/
+├── README.md
+└── vX.Y.Z/
+    ├── windows/
+    │   └── PATPRS-Setup.exe                 # All-in-one (Install, Modify, Repair, Uninstall)
+    ├── linux/
+    │   ├── PATPRS-vX.Y.Z-linux-all.deb      # Ubuntu / Kali / Debian (Architecture: all)
+    │   └── PATPRS-vX.Y.Z-linux.tar.gz       # Portable tarball (no sudo needed)
+    └── android/
+        └── PATPRS-vX.Y.Z-android.apk        # Android 7.0–15+ APK
+```
+
+> [!NOTE]
+> **Windows Smart App Control:** Unsigned `.exe` files may trigger a warning on strict Windows 11 PCs. You can use the live [**Web App**](https://hackerg3121.github.io/PATPRS/) (Edge/Chrome → **Install app**) or the signed-host `.bat` wrappers inside `windows-app/`.
+>
+> **Older releases (`v3.1.0`–`v3.10.2`):** Legacy per-version Windows folders also include separate `PATPRS.exe`, `PATPRS-Repair.exe`, and `PATPRS-Uninstall.exe` files inside each folder.
+
+---
+
+<sub>© 2026 **HackerG** · PATPRS v3.12.0</sub>

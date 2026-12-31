@@ -965,8 +965,55 @@ window.PATPRS.Domain = (function () {
     };
   }
 
-  async function syncGitHubRepos(username, pat) {
-    const cleanUser = cleanStr(username);
+  async function connectGitHubAccount(username, pat) {
+    const cleanUser = cleanStr(username).replace(/^@+/, '');
+    const cleanPat = cleanStr(pat);
+    if (!cleanUser && !cleanPat) {
+      throw new Error('Enter your GitHub username or paste a read-only token.');
+    }
+    if (pat !== undefined && cleanPat) DB.setLocalSecret('github_pat', cleanPat);
+    const activePat = cleanPat || DB.getLocalSecret('github_pat');
+    const headers = { Accept: 'application/vnd.github+json' };
+    if (activePat) headers.Authorization = 'Bearer ' + activePat;
+
+    const profileUrl = activePat && !cleanUser
+      ? 'https://api.github.com/user'
+      : `https://api.github.com/users/${encodeURIComponent(cleanUser)}`;
+    const profRes = await fetch(profileUrl, { headers });
+    if (!profRes.ok) {
+      if (profRes.status === 404) throw new Error(`GitHub user "@${cleanUser}" was not found.`);
+      if (profRes.status === 401) throw new Error('Invalid or expired GitHub token.');
+      throw new Error('GitHub API returned HTTP ' + profRes.status + '. Check username or token.');
+    }
+    const prof = await profRes.json();
+    const resolvedUser = cleanStr(prof && prof.login) || cleanUser;
+    if (!resolvedUser) throw new Error('Could not resolve GitHub username.');
+
+    const safeAvatar = prof && prof.avatar_url && S.isSafeHttpUrl(prof.avatar_url) ? String(prof.avatar_url) : '';
+    const syncRes = await syncGitHubRepos(resolvedUser, undefined, {
+      display_name: cleanStr(prof && prof.name) || resolvedUser,
+      avatar_url: safeAvatar,
+      public_repos: Number((prof && prof.public_repos) || 0),
+    });
+    return { username: resolvedUser, display_name: cleanStr(prof && prof.name) || resolvedUser, ...syncRes };
+  }
+
+  function disconnectGitHub() {
+    DB.setLocalSecret('github_pat', '');
+    DB.upsert('integrations', {
+      provider: 'github',
+      enabled: false,
+      account_label: '',
+      scopes: 'public_events (read-only)',
+      last_status: 'DISCONNECTED',
+      last_summary: 'GitHub disconnected.',
+      config_json: JSON.stringify({ username: '', has_pat: false }),
+    });
+    DB.log('INFO', 'github', 'disconnect', 'Disconnected GitHub account.');
+  }
+
+  async function syncGitHubRepos(username, pat, profileMeta) {
+    const cleanUser = cleanStr(username).replace(/^@+/, '');
     if (!cleanUser) throw new Error('GitHub username is required.');
     if (pat !== undefined) DB.setLocalSecret('github_pat', pat);
     const savedPat = DB.getLocalSecret('github_pat');
@@ -1001,16 +1048,26 @@ window.PATPRS.Domain = (function () {
       imported++;
     });
 
+    const existing = getIntegration('github');
+    let prevCfg = {};
+    try { prevCfg = JSON.parse(existing.config_json || '{}') || {}; } catch (_) {}
+    const meta = profileMeta || {};
     const summary = `Checked ${(events || []).length} recent public events for @${cleanUser}; imported ${imported} new coding log(s).`;
     DB.upsert('integrations', {
       provider: 'github',
       enabled: true,
       account_label: '@' + cleanUser,
-      scopes: 'public_events (read-only)',
+      scopes: savedPat ? 'read:user, public_repo (local token)' : 'public_events (no key required)',
       last_sync_at: S.nowIstIso(),
       last_status: 'OK',
       last_summary: summary,
-      config_json: JSON.stringify({ username: cleanUser, has_pat: Boolean(savedPat) }),
+      config_json: JSON.stringify({
+        username: cleanUser,
+        display_name: meta.display_name || prevCfg.display_name || '',
+        avatar_url: meta.avatar_url || prevCfg.avatar_url || '',
+        public_repos: meta.public_repos != null ? meta.public_repos : (prevCfg.public_repos || 0),
+        has_pat: Boolean(savedPat),
+      }),
     });
     DB.log('INFO', 'github', 'sync', summary);
     return { imported, summary };
@@ -1201,7 +1258,7 @@ window.PATPRS.Domain = (function () {
     buildHeatmapDays, computeStreaks, getDashboardData, getAnalytics,
     buildReport, saveReportSnapshot, listReports,
     getReportEmails, saveReportEmails, formatReportEmail, buildReportMailtoUrl, sendReportViaGmail,
-    getIntegration, syncGitHubRepos,
+    getIntegration, syncGitHubRepos, connectGitHubAccount, disconnectGitHub,
     createBackup, listBackups, previewRestore, restoreFromSnapshot,
     IMPORTABLE_TABLES, exportTableCsv, importCsv,
     globalSearch,

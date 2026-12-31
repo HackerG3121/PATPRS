@@ -25,9 +25,80 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const ghPatIn = el('input', { className: 'input', type: 'password', placeholder: 'Optional fine-grained read-only token (stored on this device only)' });
     const driveState = DriveSync.getState();
 
+    function githubLogoSvg() {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '15');
+      svg.setAttribute('height', '15');
+      svg.setAttribute('fill', 'currentColor');
+      svg.setAttribute('aria-hidden', 'true');
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', 'M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z');
+      svg.appendChild(p);
+      return svg;
+    }
+
+    function openConnectGitHubModal(onDone) {
+      const uIn = el('input', { className: 'input', type: 'text', placeholder: 'e.g., HackerG3121', value: (ghUserIn.value || ghCfg.username || '').trim() });
+      const tIn = el('input', { className: 'input', type: 'password', placeholder: 'Optional GitHub key (ghp_... / github_pat_...)' });
+      const msgBox = el('div');
+      const connectSubmit = el('button', {
+        type: 'button',
+        className: 'btn btn-primary',
+        onClick: async () => {
+          connectSubmit.disabled = true;
+          UI.clear(msgBox);
+          try {
+            const res = await D.connectGitHubAccount(uIn.value, tIn.value || undefined);
+            tIn.value = '';
+            modal.close();
+            UI.toast(`Connected @${res.username}! ${res.summary}`, 'success');
+            if (onDone) onDone();
+          } catch (err) {
+            msgBox.appendChild(el('div', { className: 'callout warn', text: err.message }));
+          } finally {
+            connectSubmit.disabled = false;
+          }
+        },
+      }, [githubLogoSvg(), 'Connect GitHub']);
+
+      const tokenHelperUrl = 'https://github.com/settings/tokens/new?description=PATPRS+Read-Only&scopes=read:user,public_repo';
+      let modal = null;
+      const tokenDetails = el('details', { style: 'margin-top:4px;' }, [
+        el('summary', { className: 'form-hint', style: 'cursor:pointer;user-select:none;', text: 'Advanced: Use a read-only GitHub key (optional)' }),
+        el('div', { className: 'stack', style: 'gap:8px;margin-top:8px;' }, [
+          UI.field('Optional Read-Only GitHub Key', tIn, 'Stored strictly on this device (never uploaded to Drive). Leave empty to connect with username only.'),
+          UI.safeExternalAnchor(tokenHelperUrl, 'Create Pre-Filled Key on GitHub ↗', 'btn btn-sm'),
+        ]),
+      ]);
+      uIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') connectSubmit.click(); });
+      modal = UI.openModal({
+        title: 'Connect GitHub',
+        body: el('div', { className: 'stack', style: 'gap:12px;' }, [
+          el('div', { className: 'callout info', text: 'Just enter your GitHub username — no key or password required.' }),
+          UI.field('GitHub Username', uIn, 'Verifies your profile and imports recent public Push & PR events.'),
+          tokenDetails,
+          msgBox,
+        ]),
+        footer: [
+          el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: () => modal.close() }),
+          connectSubmit,
+        ],
+      });
+      setTimeout(() => uIn.focus(), 40);
+    }
+
+    const ghConnected = Boolean(gh.enabled && ghCfg.username);
+    const ghConnectBtn = el('button', {
+      type: 'button',
+      className: 'btn' + (ghConnected ? '' : ' btn-primary'),
+      onClick: () => openConnectGitHubModal(() => app.rerender()),
+    }, [githubLogoSvg(), ghConnected ? 'Switch Account' : 'Connect GitHub']);
+
     const ghBtn = el('button', {
       type: 'button',
-      className: 'btn btn-primary',
+      className: 'btn' + (ghConnected ? ' btn-primary' : ''),
       text: 'Sync GitHub Events',
       onClick: async () => {
         ghBtn.disabled = true;
@@ -81,18 +152,34 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       el('div', { className: 'card-header' }, [
         el('div', {}, [
           el('h3', { className: 'card-title', text: 'GitHub Read-Only Sync' }),
-          el('p', { className: 'card-subtitle', text: 'On-demand import of public Push & PR events into Activities.' }),
+          el('p', { className: 'card-subtitle', text: 'Connect with your GitHub username — no key required. Imports public Push & PR events into Activities.' }),
         ]),
-        el('span', { className: 'badge ' + (gh.last_status === 'OK' ? 'badge-green' : ''), text: gh.last_status || 'READY' }),
+        el('span', { className: 'badge ' + (ghConnected && gh.last_status === 'OK' ? 'badge-green' : ''), text: ghConnected ? 'CONNECTED' : (gh.last_status || 'READY') }),
       ]),
-      el('div', { className: 'form-grid' }, [
-        UI.field('GitHub Username', ghUserIn),
-        UI.field('Optional Read-Only Token', ghPatIn, DB.getLocalSecret('github_pat') ? 'A token is saved locally on this device (excluded from Drive backups).' : 'Only needed to avoid public API rate limits.'),
-      ]),
+      ghConnected
+        ? el('div', { className: 'checkin-row' }, [
+          el('div', { style: 'display:flex;align-items:center;gap:10px;min-width:0;' }, [
+            ghCfg.avatar_url && S.isSafeHttpUrl(ghCfg.avatar_url)
+              ? el('img', { src: ghCfg.avatar_url, alt: ghCfg.username, style: 'width:34px;height:34px;border-radius:50%;flex-shrink:0;' })
+              : el('span', { className: 'badge badge-cyan', text: '@' }),
+            el('div', { style: 'min-width:0;' }, [
+              el('div', { style: 'font-weight:600;', text: `${ghCfg.display_name || ghCfg.username} (@${ghCfg.username})` }),
+              el('div', { className: 'form-hint', text: `${ghCfg.has_pat ? 'Using optional local key' : 'Connected via username (no key)'}` + (ghCfg.public_repos ? ` · ${ghCfg.public_repos} public repos` : '') }),
+            ]),
+          ]),
+          UI.safeExternalAnchor(`https://github.com/${encodeURIComponent(ghCfg.username)}`, 'Profile ↗', 'btn btn-sm'),
+        ])
+        : UI.field('GitHub Username', ghUserIn, 'Enter your username and click Connect GitHub (no key needed).'),
       gh.last_summary ? el('div', { className: 'form-hint', text: `Last run: ${gh.last_summary}` }) : null,
       el('div', { className: 'toolbar-group' }, [
-        ghBtn,
+        ghConnectBtn,
+        ghConnected ? ghBtn : null,
         DB.getLocalSecret('github_pat') ? el('button', { type: 'button', className: 'btn btn-danger btn-sm', text: 'Clear Saved Token', onClick: () => { DB.setLocalSecret('github_pat', ''); UI.toast('Local GitHub token cleared.', 'info'); app.rerender(); } }) : null,
+        ghConnected ? el('button', { type: 'button', className: 'btn btn-danger btn-sm', text: 'Disconnect', onClick: () => { D.disconnectGitHub(); UI.toast('GitHub disconnected.', 'info'); app.rerender(); } }) : null,
+      ]),
+      el('details', {}, [
+        el('summary', { className: 'form-hint', style: 'cursor:pointer;user-select:none;', text: 'Advanced: Use an optional read-only GitHub key' }),
+        el('div', { style: 'margin-top:8px;' }, UI.field('Optional Read-Only GitHub Key', ghPatIn, DB.getLocalSecret('github_pat') ? 'A key is saved locally on this device (excluded from Drive backups).' : 'Only needed for higher GitHub API rate limits.')),
       ]),
     ]);
 

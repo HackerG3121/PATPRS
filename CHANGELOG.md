@@ -7,6 +7,7 @@ All notable changes to **PATPRS** are documented here.
 - **Unified `v3.12.0` Cross-Platform Release (Web, Windows, Linux & Android):**
   - Includes **Google Search Console verification meta tag** inside `web-app/web/index.html` and Android asset bundle for live `https://hackerg3121.github.io/PATPRS/` ownership verification.
   - Aligned version `3.12.0` (`versionCode = 27` on Android) and freshly rebuilt **Windows single `PATPRS-Setup.exe`**, **Linux Ubuntu/Kali `.deb` & `.tar.gz`**, and **Android APK** in `releases/v3.12.0/`.
+  - Added **`Connect GitHub`** button right inside **Integrations → GitHub** as an easy alternative to manually pasting a GitHub key: instant key-free public account connect (with profile verification, avatar & repo count), auto-username detection if a token is provided, one-click pre-filled GitHub token helper link, **`Switch Account`**, and **`Disconnect`**.
 
 ## [v3.11.0] - 2026-12-31
 ### Changed
