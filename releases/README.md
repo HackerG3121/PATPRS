@@ -1,20 +1,20 @@
-<!-- © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS -->
+<!-- © 2026 HackerG · PATPRS v3.15.0 · https://github.com/HackerG3121/PATPRS -->
 # PATPRS Releases
 
 Downloadable **Windows**, **Linux (Ubuntu & Kali)**, and **Android** builds ordered newest first.
 
 > [!TIP]
-> **Looking for the latest release?** Grab **`v4.1.1`** below — or visit [**GitHub Releases**](https://github.com/HackerG3121/PATPRS/releases).
+> **Looking for the latest release?** Grab **`v3.15.0`** below — or visit [**GitHub Releases**](https://github.com/HackerG3121/PATPRS/releases).
 
 ---
 
-## Latest Release — `v4.1.1`
+## Latest Release — `v3.15.0`
 
 | Platform | Download | Notes |
 | --- | --- | --- |
-| **Windows** | [**PATPRS-Setup.exe**](v4.1.1/windows/PATPRS-Setup.exe) | Single all-in-one installer (`Install` · `Modify` · `Repair` · `Uninstall`), dark PDF reports & Home Quick Report |
-| **Linux (Ubuntu & Kali)** | [**PATPRS-v4.1.1-linux-all.deb**](v4.1.1/linux/PATPRS-v4.1.1-linux-all.deb) · [**tar.gz**](v4.1.1/linux/PATPRS-v4.1.1-linux.tar.gz) | Universal `Architecture: all` (`amd64` & `arm64`), Node/Python3 offline server & app menu entry |
-| **Android** | [**PATPRS-v4.1.1-android.apk**](v4.1.1/android/PATPRS-v4.1.1-android.apk) | Android 7.0–15+ (`versionCode = 30`), dark PDF reports + Gmail attachment fix, Auto Weekly time picker & widget |
+| **Windows** | [**PATPRS-Setup.exe**](v3.15.0/windows/PATPRS-Setup.exe) | Single all-in-one installer (`Install` · `Modify` · `Repair` · `Uninstall`), dark PDF reports & Home Quick Report |
+| **Linux (Ubuntu & Kali)** | [**PATPRS-v3.15.0-linux-all.deb**](v3.15.0/linux/PATPRS-v3.15.0-linux-all.deb) · [**tar.gz**](v3.15.0/linux/PATPRS-v3.15.0-linux.tar.gz) | Universal `Architecture: all` (`amd64` & `arm64`), Node/Python3 offline server & app menu entry |
+| **Android** | [**PATPRS-v3.15.0-android.apk**](v3.15.0/android/PATPRS-v3.15.0-android.apk) | Android 7.0–15+ (`versionCode = 30`), dark PDF reports + Gmail attachment fix, Auto Weekly time picker & widget |
 | **Web App** | [**Open Live App**](https://hackerg3121.github.io/PATPRS/) | Self-hosted static web app (GitHub Pages) |
 
 ---
@@ -23,9 +23,9 @@ Downloadable **Windows**, **Linux (Ubuntu & Kali)**, and **Android** builds orde
 
 | Version | Highlights | Windows | Linux | Android |
 | --- | --- | --- | --- | --- |
-| **`v4.1.1`** | Dark dashboard PDF reports, Home Quick Report, Auto Weekly time picker & Gmail MIME fix | [Setup EXE](v4.1.1/windows/PATPRS-Setup.exe) | [.deb](v4.1.1/linux/PATPRS-v4.1.1-linux-all.deb) · [.tar.gz](v4.1.1/linux/PATPRS-v4.1.1-linux.tar.gz) | [APK](v4.1.1/android/PATPRS-v4.1.1-android.apk) |
-| **`v4.1.0`** | 5 MB file uploads (Activities & Projects), logo-only nav, `dev/bumpVersion.js` & docs cleanup | [Setup EXE](v4.1.0/windows/PATPRS-Setup.exe) | [.deb](v4.1.0/linux/PATPRS-v4.1.0-linux-all.deb) · [.tar.gz](v4.1.0/linux/PATPRS-v4.1.0-linux.tar.gz) | [APK](v4.1.0/android/PATPRS-v4.1.0-android.apk) |
-| **`v4.0.0`** | Major release: Connect GitHub, Delete Account, Home reminders, Auto Weekly Report & IST fix | [Setup EXE](v4.0.0/windows/PATPRS-Setup.exe) | [.deb](v4.0.0/linux/PATPRS-v4.0.0-linux-all.deb) · [.tar.gz](v4.0.0/linux/PATPRS-v4.0.0-linux.tar.gz) | [APK](v4.0.0/android/PATPRS-v4.0.0-android.apk) |
+| **`v3.15.0`** | Dark dashboard PDF reports, Home Quick Report, Auto Weekly time picker & Gmail MIME fix | [Setup EXE](v3.15.0/windows/PATPRS-Setup.exe) | [.deb](v3.15.0/linux/PATPRS-v3.15.0-linux-all.deb) · [.tar.gz](v3.15.0/linux/PATPRS-v3.15.0-linux.tar.gz) | [APK](v3.15.0/android/PATPRS-v3.15.0-android.apk) |
+| **`v3.14.0`** | 5 MB file uploads (Activities & Projects), logo-only nav, `dev/bumpVersion.js` & docs cleanup | [Setup EXE](v3.14.0/windows/PATPRS-Setup.exe) | [.deb](v3.14.0/linux/PATPRS-v3.14.0-linux-all.deb) · [.tar.gz](v3.14.0/linux/PATPRS-v3.14.0-linux.tar.gz) | [APK](v3.14.0/android/PATPRS-v3.14.0-android.apk) |
+| **`v3.13.0`** | Major release: Connect GitHub, Delete Account, Home reminders, Auto Weekly Report & IST fix | [Setup EXE](v3.13.0/windows/PATPRS-Setup.exe) | [.deb](v3.13.0/linux/PATPRS-v3.13.0-linux-all.deb) · [.tar.gz](v3.13.0/linux/PATPRS-v3.13.0-linux.tar.gz) | [APK](v3.13.0/android/PATPRS-v3.13.0-android.apk) |
 | **`v3.12.0`** | Unified headers, dev docs & Search Console tag | [Setup EXE](v3.12.0/windows/PATPRS-Setup.exe) | [.deb](v3.12.0/linux/PATPRS-v3.12.0-linux-all.deb) · [.tar.gz](v3.12.0/linux/PATPRS-v3.12.0-linux.tar.gz) | [APK](v3.12.0/android/PATPRS-v3.12.0-android.apk) |
 | **`v3.11.0`** | All-in-one Google Sign-In + new Linux app | [Setup EXE](v3.11.0/windows/PATPRS-Setup.exe) | [.deb](v3.11.0/linux/PATPRS-v3.11.0-linux-all.deb) · [.tar.gz](v3.11.0/linux/PATPRS-v3.11.0-linux.tar.gz) | [APK](v3.11.0/android/PATPRS-v3.11.0-android.apk) |
 | **`v3.10.3`** | Single all-in-one Windows Setup EXE | [Setup EXE](v3.10.3/windows/PATPRS-Setup.exe) | — | *Use v3.10.2* |
@@ -80,4 +80,4 @@ releases/
 
 ---
 
-<sub>© 2026 **HackerG** · PATPRS v4.1.1</sub>
+<sub>© 2026 **HackerG** · PATPRS v3.15.0</sub>

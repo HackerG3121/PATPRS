@@ -1,4 +1,4 @@
-<!-- © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS -->
+<!-- © 2026 HackerG · PATPRS v3.15.0 · https://github.com/HackerG3121/PATPRS -->
 # PATPRS — Documentation Index (`docs/`)
 
 Start here if you're new to the **PATPRS** codebase.
@@ -6,7 +6,7 @@ Start here if you're new to the **PATPRS** codebase.
 | Document | What You'll Learn |
 | --- | --- |
 | [**ARCHITECTURE.md**](ARCHITECTURE.md) | High-level system diagram, folder map, storage model (`localStorage` + IndexedDB), OAuth scopes & security rules |
-| [**VERSIONS.md**](VERSIONS.md) | Live URLs, current release downloads (`v4.1.1`), and full version history |
+| [**VERSIONS.md**](VERSIONS.md) | Live URLs, current release downloads (`v3.15.0`), and full version history |
 | [**PROJECT_PLAN.md**](PROJECT_PLAN.md) | Original product blueprint, design milestones & module specs |
 
 ## Quick Links

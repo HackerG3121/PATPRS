@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS
+# © 2026 HackerG · PATPRS v3.15.0 · https://github.com/HackerG3121/PATPRS
 # PATPRS — Linux Desktop Launcher for Ubuntu, Kali Linux & Debian derivatives
 # - First run only: asks "Sign in with Google" or "Use Local Data" (~/.config/patprs/config.json)
 # - Every next run: opens straight into your chosen workspace (no repeat start page)
@@ -7,7 +7,7 @@
 
 set -euo pipefail
 
-APP_VERSION="4.1.1"
+APP_VERSION="3.15.0"
 APP_HOME="${PATPRS_HOME:-/opt/patprs}"
 if [[ ! -d "$APP_HOME/web-app/web" ]]; then
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

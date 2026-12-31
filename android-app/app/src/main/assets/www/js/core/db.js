@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.15.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS v3 — Per-User Namespaced Local Database (`patprs_u_<googleSub>_db`)
  *

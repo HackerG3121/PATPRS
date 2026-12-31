@@ -2,7 +2,7 @@
 
 All notable changes to **PATPRS** are documented here.
 
-## [v4.1.1] - 2027-01-01
+## [v3.15.0] - 2027-01-01
 ### Added
 - **Dark Dashboard Vector PDF Reports** (`reportPdf.js`): zero-dependency offline A4 PDF (`%PDF-1.4`) matching the dark analytics dashboard with rounded `#161b22` cards on `#0d1117` canvas, target progress bar, 4 colored KPI tiles, vector **Daily Focus / Focus Score** bar chart, **true vector Doughnut Chart** (`Time by Category`), 2-column Type/Project breakdown cards, actionable insights, and paginated **Logged Activities** & **Completed Tasks** tables.
 - **Classic Text Report Format card** (`Download TXT` / `Copy Text`) alongside `Download PDF`, `Export CSV`, and `Export JSON`.
@@ -10,24 +10,24 @@ All notable changes to **PATPRS** are documented here.
 - **Auto-Send Weekly Report time picker** (`constants.js`, `domain.js`, `insightViews.js`): schedule both day of week and **Send Time (IST)** (`HH:MM`, default `09:00`).
 ### Changed
 - **Streamlined Email Report card** (`insightViews.js`): single default primary button (**`Send via Gmail`** in Google mode / **`Send via Email`** in Local mode) sending **both PDF + classic text** by default with auto-saved Primary & CC emails.
-- **Unified `v4.1.1` release** (`versionCode = 30` on Android) with freshly built Windows, Linux & Android packages in `releases/v4.1.1/`.
+- **Unified `v3.15.0` release** (`versionCode = 30` on Android) with freshly built Windows, Linux & Android packages in `releases/v3.15.0/`.
 ### Fixed
 - **Gmail send error (`S.uuidHex is not a function`)** (`domain.js`): switched MIME `multipart/mixed` boundary generation to exported `S.makeId('rpt')` and added an automated test.
 
-## [v4.1.0] - 2027-01-01
+## [v3.14.0] - 2027-01-01
 ### Added
 - **5 MB File Attachments on Activities & Projects** (`files.js`, `coreViews.js`, `growthViews.js`, `MainActivity.kt`, `file_paths.xml`): upload PDF, images (PNG/JPG/WebP/GIF), TXT/MD/CSV, Office docs & ZIP files stored per-user in IndexedDB (`patprs_files_v1`) with inline preview, safe allowlist, blocked dangerous extensions, Android multi-file selection + `FileProvider` open/share, and account-deletion wipe.
 - **One-command developer version bumper** (`dev/bumpVersion.js`): updates all watermark headers & platform version literals across Web, Windows, Linux & Android in one command.
 - **Documentation index (`docs/README.md`)** and updated folder maps across `web-app/`, `android-app/`, `docs/`, and `dev/`.
 ### Changed
 - **Logo-only navigation across all 4 platforms** (`app.js`, `layout.css`): removed both redundant `≡` menu icons; clicking/tapping the **PATPRS logo** collapses/expands the sidebar on desktop and opens/closes the drawer on mobile & Android.
-- **Unified `v4.1.0` release** (`versionCode = 29` on Android), cleaned duplicate `v3.12.0` block from `releases/README.md`, and updated `.github/workflows/release.yml` default tag.
+- **Unified `v3.14.0` release** (`versionCode = 29` on Android), cleaned duplicate `v3.12.0` block from `releases/README.md`, and updated `.github/workflows/release.yml` default tag.
 - **Fixed Activity card category badge** (`coreViews.js`) so the category color dot renders cleanly.
 - **Detailed Analytics Reports** (`domain.js`, `insightViews.js`, `components.css`): added `This Month`, `Last Month`, and `Custom` (`From → To`, auto-swap if reversed) date ranges, Target Progress bar, KPI deltas vs previous equal-length period, Daily Focus bar chart / Focus Score distribution, full Category doughnut chart, Activity Type & Project breakdown bars, Highlights (`Active Days`, `Avg/Day`, `Mood Avg`, `Peak Day`), tabbed Activities & Completed Tasks tables (with attachment badges), **Export CSV**, snapshot delete, RFC 2047 UTF-8 Gmail subject encoding (`TextEncoder`), and post-send auto-weekly snapshot save.
 - **Vector PDF Report Download & Email Sharing** (`reportPdf.js`, `domain.js`, `insightViews.js`, `MainActivity.kt`): offline zero-dependency A4 PDF generator (`%PDF-1.4`) with vector charts, breakdown bars, insights & paginated tables; **`Download PDF`**, **classic plain-text format card** (`Download TXT` / `Copy Text`), Gmail `multipart/mixed` **PDF + classic text** attachment, and Android `shareEmailWithPdf` native mail intent via `FileProvider`.
 - **GitHub Pages deploy fix** (`.github/workflows/pages.yml`): split into `build` → `deploy` jobs to prevent artifact indexing race conditions.
 
-## [v4.0.0] - 2027-01-01
+## [v3.13.0] - 2027-01-01
 ### Added
 - **Major Unified Cross-Platform Release (`Web`, `Windows`, `Linux Ubuntu/Kali`, `Android` `versionCode = 28`):**
   - **Key-free `Connect GitHub`** button & modal inside **Integrations → GitHub** (optional token tucked neatly under Advanced).

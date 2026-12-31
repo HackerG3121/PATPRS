@@ -1,6 +1,6 @@
-/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.15.0 · https://github.com/HackerG3121/PATPRS */
 /**
- * PATPRS v4 — Local Attachment Storage (IndexedDB, per-user isolated, max 5 MB per file)
+ * PATPRS v3.15 — Local Attachment Storage (IndexedDB, per-user isolated, max 5 MB per file)
  *
  * Stores ONLY lightweight metadata JSON inside `activities.attachments_json` and
  * `projects.attachments_json` so localStorage stays tiny and Google Drive JSON sync

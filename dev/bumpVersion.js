@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v4.1.1 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.15.0 · https://github.com/HackerG3121/PATPRS */
 /**
  * PATPRS — Single-Command Version Bumper
  * Updates watermark headers and version strings across Web, Windows, Linux & Android.
@@ -6,7 +6,7 @@
  * Usage:
  *   node dev/bumpVersion.js <newVersion> [androidVersionCode]
  * Example:
- *   node dev/bumpVersion.js 4.1.0 29
+ *   node dev/bumpVersion.js 3.14.0 29
  */
 const fs = require('fs');
 const path = require('path');
