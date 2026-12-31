@@ -111,6 +111,7 @@ window.PATPRS.Domain = (function () {
       focus_score: Math.min(5, Math.max(1, Math.round(num(payload.focus_score, 4)))),
       mood_score: Math.min(5, Math.max(1, Math.round(num(payload.mood_score, 4)))),
       notes: cleanStr(payload.notes),
+      attachments_json: window.PATPRS.Files ? window.PATPRS.Files.normalizeMetaJson(payload.attachments_json) : (cleanStr(payload.attachments_json) || '[]'),
       source: cleanStr(payload.source) || 'MANUAL',
       external_ref: cleanStr(payload.external_ref),
     };
@@ -285,6 +286,7 @@ window.PATPRS.Domain = (function () {
       github_repo: repo,
       color: /^#[0-9a-f]{6}$/i.test(payload.color || '') ? payload.color : '#3b82f6',
       tags: cleanStr(payload.tags),
+      attachments_json: window.PATPRS.Files ? window.PATPRS.Files.normalizeMetaJson(payload.attachments_json) : (cleanStr(payload.attachments_json) || '[]'),
     };
     const saved = payload.id ? DB.update('projects', payload.id, data) : DB.insert('projects', data);
     if (data.progress_mode === 'AUTO_TASKS') recalcProjectProgress(saved.id);

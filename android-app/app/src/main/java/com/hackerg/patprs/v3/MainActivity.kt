@@ -11,7 +11,9 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
 import android.view.HapticFeedbackConstants
+import java.io.File
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -27,6 +29,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -130,8 +133,14 @@ class MainActivity : AppCompatActivity() {
         filePathCallback = null
         if (callback == null) return@registerForActivityResult
         if (result.resultCode == RESULT_OK) {
-            val uri = result.data?.data
-            callback.onReceiveValue(if (uri != null) arrayOf(uri) else emptyArray())
+            val data = result.data
+            val clip = data?.clipData
+            val uris = when {
+                clip != null && clip.itemCount > 0 -> Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
+                data?.data != null -> arrayOf(data.data!!)
+                else -> emptyArray()
+            }
+            callback.onReceiveValue(uris)
         } else {
             callback.onReceiveValue(null)
         }
@@ -320,6 +329,43 @@ class MainActivity : AppCompatActivity() {
                 }
                 try {
                     startActivity(Intent.createChooser(share, "Export $filename"))
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun openBinaryFile(filename: String, mime: String, base64Data: String) {
+            if (base64Data.isBlank()) return
+            safeRunBg {
+                try {
+                    val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                    if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) return@safeRunBg
+                    val safeName = filename.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]+"), "_").trim().ifBlank { "attachment" }.take(120)
+                    val dir = File(cacheDir, "attachments").apply { mkdirs() }
+                    dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 24 * 60 * 60 * 1000L }?.forEach { it.delete() }
+                    val outFile = File(dir, safeName)
+                    outFile.writeBytes(bytes)
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", outFile)
+                    val resolvedMime = mime.ifBlank { "application/octet-stream" }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, resolvedMime)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        try {
+                            startActivity(Intent.createChooser(viewIntent, "Open $safeName"))
+                        } catch (_: Exception) {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = resolvedMime
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            try {
+                                startActivity(Intent.createChooser(shareIntent, "Share $safeName"))
+                            } catch (_: Exception) {}
+                        }
+                    }
                 } catch (_: Exception) {}
             }
         }
@@ -585,6 +631,9 @@ class MainActivity : AppCompatActivity() {
                     val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
+                    }
+                    if (fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     }
                     filePickerLauncher.launch(intent)
                     true

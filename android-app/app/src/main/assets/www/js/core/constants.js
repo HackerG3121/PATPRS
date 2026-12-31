@@ -13,7 +13,7 @@ window.PATPRS.CONSTANTS = (function () {
     activities: {
       prefix: 'act',
       pk: 'id',
-      columns: ['id', 'title', 'category_id', 'activity_type', 'date', 'start_time', 'end_time', 'duration_minutes', 'project_id', 'task_id', 'focus_score', 'mood_score', 'notes', 'source', 'external_ref', 'created_at', 'updated_at', 'archived'],
+      columns: ['id', 'title', 'category_id', 'activity_type', 'date', 'start_time', 'end_time', 'duration_minutes', 'project_id', 'task_id', 'focus_score', 'mood_score', 'notes', 'attachments_json', 'source', 'external_ref', 'created_at', 'updated_at', 'archived'],
     },
     time_sessions: {
       prefix: 'tim',
@@ -28,7 +28,7 @@ window.PATPRS.CONSTANTS = (function () {
     projects: {
       prefix: 'prj',
       pk: 'id',
-      columns: ['id', 'name', 'description', 'category_id', 'status', 'priority', 'start_date', 'target_date', 'progress_pct', 'progress_mode', 'github_repo', 'color', 'tags', 'created_at', 'updated_at', 'archived'],
+      columns: ['id', 'name', 'description', 'category_id', 'status', 'priority', 'start_date', 'target_date', 'progress_pct', 'progress_mode', 'github_repo', 'color', 'tags', 'attachments_json', 'created_at', 'updated_at', 'archived'],
     },
     goals: {
       prefix: 'gol',

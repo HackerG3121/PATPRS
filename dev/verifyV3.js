@@ -125,6 +125,7 @@ const loadOrder = [
   'js/core/driveSync.js',
   'js/core/calendarSync.js',
   'js/core/db.js',
+  'js/core/files.js',
   'js/core/reminders.js',
   'js/services/domain.js',
 ];
@@ -350,6 +351,32 @@ check('Daily & Weekly reports support primary + alternative email formatting and
 
   const weekly = Domain.buildReport('prev_week');
   assert.strictEqual(weekly.is_daily, false);
+});
+
+check('File attachments enforce 5 MB limit, safe allowlist, blocked extensions, and metadata normalization', () => {
+  const { Files } = sandbox.PATPRS;
+  assert.ok(Files);
+  assert.strictEqual(Files.MAX_FILE_BYTES, 5 * 1024 * 1024);
+  assert.strictEqual(Files.validateFile({ name: 'report.pdf', size: 1024, type: 'application/pdf' }).ok, true);
+  assert.strictEqual(Files.validateFile({ name: 'photo.png', size: 5 * 1024 * 1024, type: 'image/png' }).ok, true);
+  assert.strictEqual(Files.validateFile({ name: 'huge.pdf', size: 5 * 1024 * 1024 + 1, type: 'application/pdf' }).ok, false);
+  assert.strictEqual(Files.validateFile({ name: 'empty.pdf', size: 0, type: 'application/pdf' }).ok, false);
+  assert.strictEqual(Files.validateFile({ name: 'evil.html', size: 100, type: 'text/html' }).ok, false);
+  assert.strictEqual(Files.validateFile({ name: 'xss.svg', size: 100, type: 'image/svg+xml' }).ok, false);
+  assert.strictEqual(Files.validateFile({ name: 'script.js', size: 100, type: 'text/javascript' }).ok, false);
+  assert.strictEqual(Files.validateFile({ name: 'run.exe', size: 100, type: 'application/octet-stream' }).ok, false);
+  const metaJson = Files.normalizeMetaJson([{ id: 'fil_1', name: '../spec:final.pdf', size: 2048, mime: 'application/pdf', created_at: '2026-12-31T10:00:00+05:30' }, { bad: true }]);
+  const parsed = Files.parseMeta(metaJson);
+  assert.strictEqual(parsed.length, 1);
+  assert.strictEqual(parsed[0].name.includes('..'), false);
+  assert.strictEqual(parsed[0].name.includes(':'), false);
+  assert.strictEqual(Files.formatSize(1536), '1.5 KB');
+  const actWithFiles = Domain.saveActivity({ title: 'Spec Work', duration_minutes: 30, attachments_json: metaJson });
+  assert.strictEqual(Files.parseMeta(actWithFiles.attachments_json).length, 1);
+  const prjWithFiles = Domain.saveProject({ name: 'Docs Project', attachments_json: metaJson });
+  assert.strictEqual(Files.parseMeta(prjWithFiles.attachments_json).length, 1);
+  Domain.deleteActivity(actWithFiles.id);
+  Domain.deleteProject(prjWithFiles.id);
 });
 
 check('Zero Google Apps Script leftovers in web-app/ and android-app/src/', () => {

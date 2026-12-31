@@ -323,18 +323,27 @@
     sidebarNode = el('aside', { className: 'sidebar' + (sidebarCollapsed ? ' collapsed' : '') }, [
       el('div', { className: 'sidebar-brand' }, [
         el('div', { className: 'brand-mark' }, [
-          el('div', { className: 'brand-glyph', style: 'background:transparent;border:none;padding:0;', onClick: () => { sidebarCollapsed = !sidebarCollapsed; sidebarNode.classList.toggle('collapsed', sidebarCollapsed); mainWrapNode.classList.toggle('expanded', sidebarCollapsed); } }, brandLogoSvg(32)),
+          el('div', {
+            className: 'brand-glyph',
+            title: 'Toggle sidebar',
+            style: 'background:transparent;border:none;padding:0;',
+            onClick: () => {
+              if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+                mobileMenuOpen = false;
+                sidebarNode.classList.remove('mobile-open');
+                backdropNode.classList.remove('open');
+                return;
+              }
+              sidebarCollapsed = !sidebarCollapsed;
+              sidebarNode.classList.toggle('collapsed', sidebarCollapsed);
+              mainWrapNode.classList.toggle('expanded', sidebarCollapsed);
+            },
+          }, brandLogoSvg(32)),
           el('div', { className: 'brand-text' }, [
             el('div', { className: 'brand-title', text: 'PATPRS' }),
             el('div', { className: 'brand-sub', text: 'personal workspace' }),
           ]),
         ]),
-        el('button', {
-          type: 'button',
-          className: 'btn btn-ghost btn-sm sidebar-toggle-desktop',
-          title: 'Collapse sidebar',
-          onClick: () => { sidebarCollapsed = !sidebarCollapsed; sidebarNode.classList.toggle('collapsed', sidebarCollapsed); mainWrapNode.classList.toggle('expanded', sidebarCollapsed); },
-        }, UI.icon('menu', 16)),
       ]),
       navEl,
       el('div', { className: 'sidebar-footer' }, [
@@ -388,10 +397,11 @@
       el('div', { className: 'topbar-left' }, [
         el('button', {
           type: 'button',
-          className: 'btn btn-ghost btn-sm mobile-menu-btn',
-          'aria-label': 'Menu',
+          className: 'mobile-brand-btn',
+          'aria-label': 'Open navigation menu',
+          title: 'PATPRS menu',
           onClick: () => { mobileMenuOpen = !mobileMenuOpen; sidebarNode.classList.toggle('mobile-open', mobileMenuOpen); backdropNode.classList.toggle('open', mobileMenuOpen); },
-        }, UI.icon('menu', 18)),
+        }, brandLogoSvg(28)),
         pageTitleNode,
       ]),
       el('div', { className: 'topbar-right' }, [

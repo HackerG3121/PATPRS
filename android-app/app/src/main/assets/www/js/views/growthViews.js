@@ -25,10 +25,13 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const repoIn = el('input', { className: 'input', type: 'text', placeholder: 'owner/repo (optional)', value: p.github_repo || '' });
     const targetIn = el('input', { className: 'input', type: 'date', value: p.target_date || '' });
     const colorIn = el('input', { className: 'color-input', type: 'color', value: p.color || '#3b82f6' });
+    const Files = window.PATPRS.Files;
+    const uploader = Files ? Files.createUploaderWidget(p.attachments_json) : null;
 
     let modal = null;
     modal = UI.openModal({
       title: p.id ? 'Edit Project' : 'New Project',
+      onClose: () => { if (uploader) uploader.cleanupUnsaved(); },
       body: el('div', { className: 'form-grid' }, [
         UI.field('Project Name', nameIn, null, true),
         UI.field('Status', statusSel),
@@ -39,6 +42,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
         UI.field('Target Date', targetIn),
         UI.field('Accent Color', colorIn),
         UI.field('Description', descIn, null, true),
+        uploader ? UI.field('Attachments (PDF / Image / Files · max 5 MB)', uploader.node, null, true) : null,
       ]),
       footer: [
         el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: () => modal.close() }),
@@ -53,7 +57,9 @@ window.PATPRS.Views = window.PATPRS.Views || {};
                 status: statusSel.value, priority: priSel.value,
                 progress_mode: modeSel.value, progress_pct: Number(pctIn.value),
                 github_repo: repoIn.value, target_date: targetIn.value, color: colorIn.value,
+                attachments_json: uploader ? uploader.getAttachmentsJson() : (p.attachments_json || '[]'),
               });
+              if (uploader) uploader.commitPending();
               modal.close();
               UI.toast('Project saved.', 'success');
               if (onSaved) onSaved();
@@ -98,6 +104,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
             el('span', { className: 'badge badge-blue', text: p.progress_mode === 'AUTO_TASKS' ? 'Auto Tasks' : 'Manual %' }),
             p.github_repo ? UI.safeExternalAnchor('https://github.com/' + p.github_repo, p.github_repo) : null,
           ]),
+          window.PATPRS.Files ? window.PATPRS.Files.renderAttachmentChips(p.attachments_json) : null,
           el('div', { className: 'item-card-actions' }, [
             el('button', { type: 'button', className: 'btn btn-sm', onClick: () => openProjectModal(p, draw) }, [UI.icon('edit', 13), 'Edit']),
             el('button', { type: 'button', className: 'btn btn-sm btn-danger', onClick: () => UI.confirmDialog('Delete Project', `Archive "${p.name}"?`, 'Delete', () => { D.deleteProject(p.id); draw(); }) }, [UI.icon('trash', 13), 'Delete']),

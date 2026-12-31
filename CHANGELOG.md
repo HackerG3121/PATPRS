@@ -9,6 +9,7 @@ All notable changes to **PATPRS** are documented here.
   - **GitHub-style `Delete account` Danger Zone** inside **Settings** (live record counts, dual check for Google users, phrase-only `delete my account` for Local users, optional Google Drive backup deletion).
   - **One-time Notification Setup card on the Home page** (`30m`–`6h`, default `3h`, **Enable Reminders** / **Not now**).
   - **Auto-Send Weekly Report** schedule inside **Reports** (`Mon`–`Sun`, direct Gmail API when connected, deduplicated per week, Email App fallback).
+  - **File Attachments on Activities & Projects (up to 5 MB per file):** upload PDF, images (PNG/JPG/WebP/GIF), TXT/MD/CSV, Office docs, and ZIP files stored per-user in IndexedDB (`patprs_files_v1`), with inline image/text preview, safe type allowlist, blocked executable/HTML/SVG guard, Android multi-file picker + `FileProvider` open/share, and lightweight metadata only in `localStorage`/Drive sync.
 ### Fixed
 - **New Year IST timezone fix** (`db.js`, `domain.js`): `first_login_year` now converts UTC ISO timestamps to IST year so new accounts created between `00:00–05:30 IST` on Jan 1 stay in the current year.
 

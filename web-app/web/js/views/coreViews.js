@@ -30,6 +30,8 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     const taskSel = UI.selectInput([{ value: '', label: 'None' }].concat(tasks.map((t) => ({ value: t.id, label: t.title }))), a.task_id || '');
     const notesIn = el('textarea', { className: 'textarea', placeholder: 'Optional notes...' });
     notesIn.value = a.notes || '';
+    const Files = window.PATPRS.Files;
+    const uploader = Files ? Files.createUploaderWidget(a.attachments_json) : null;
     const canSaveCal = Boolean(window.PATPRS.Auth && window.PATPRS.Auth.isGoogleMode && window.PATPRS.Auth.isGoogleMode() && window.PATPRS.CalendarSync);
     const saveToCalChk = el('input', { type: 'checkbox', checked: Boolean(!a.id && a.activity_type === 'MEETING' && canSaveCal && window.PATPRS.CalendarSync.isConnected()) });
     const startTimeIn = el('input', { className: 'input', type: 'time', value: a.start_time || (S.istParts(new Date()).hour + ':' + S.istParts(new Date()).minute) });
@@ -72,6 +74,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       UI.field('Focus Rating (1–5)', makeRating(focusScore, (v) => { focusScore = v; })),
       UI.field('Mood / Energy (1–5)', makeRating(moodScore, (v) => { moodScore = v; })),
       UI.field('Notes', notesIn, null, true),
+      uploader ? UI.field('Attachments (PDF / Image / Files · max 5 MB)', uploader.node, null, true) : null,
       canSaveCal && !a.id
         ? UI.field('Start Time (for Calendar)', startTimeIn)
         : null,
@@ -100,8 +103,10 @@ window.PATPRS.Views = window.PATPRS.Views || {};
             focus_score: focusScore,
             mood_score: moodScore,
             notes: notesIn.value,
+            attachments_json: uploader ? uploader.getAttachmentsJson() : (a.attachments_json || '[]'),
           };
           const savedAct = D.saveActivity(payload);
+          if (uploader) uploader.commitPending();
           modal.close();
           if (canSaveCal && !a.id && saveToCalChk.checked) {
             try {
@@ -131,6 +136,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
     modal = UI.openModal({
       title: a.id ? 'Edit Activity' : 'Log Activity',
       body: form,
+      onClose: () => { if (uploader) uploader.cleanupUnsaved(); },
       footer: [
         el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: () => modal.close() }),
         saveBtn,
@@ -460,11 +466,12 @@ window.PATPRS.Views = window.PATPRS.Views || {};
           ]),
           el('div', { className: 'item-card-meta' }, [
             el('span', { className: 'badge', text: a.date }),
-            el('span', { className: 'badge badge-cyan', text: [el('span', { className: 'swatch-dot', style: 'background:' + ((cat && cat.color) || '#64748b') }), (cat && cat.name) || 'General'] }),
+            el('span', { className: 'badge badge-cyan' }, [el('span', { className: 'swatch-dot', style: 'background:' + ((cat && cat.color) || '#64748b') }), (cat && cat.name) || 'General']),
             el('span', { className: 'badge badge-blue', text: a.activity_type }),
             el('span', { className: 'badge', text: `Focus ${a.focus_score}/5` }),
             a.source && a.source !== 'MANUAL' ? el('span', { className: 'badge badge-warn', text: a.source }) : null,
           ]),
+          window.PATPRS.Files ? window.PATPRS.Files.renderAttachmentChips(a.attachments_json) : null,
           el('div', { className: 'item-card-actions' }, [
             el('button', { type: 'button', className: 'btn btn-sm', onClick: () => openActivityModal(a, draw) }, [UI.icon('edit', 13), 'Edit']),
             el('button', {

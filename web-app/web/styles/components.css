@@ -350,6 +350,24 @@ dialog.app-modal::backdrop { background: rgba(5, 8, 13, 0.72); backdrop-filter: 
 .btn-danger-full:disabled { opacity: 0.45; cursor: not-allowed; background: var(--bg-elevated); color: #f87171; border-color: var(--border-strong); }
 :root[data-theme="light"] .btn-danger-full:disabled { color: #dc2626; }
 
+/* Attachments (5 MB max per file, IndexedDB local) */
+.attachment-uploader { display: flex; flex-direction: column; gap: 8px; }
+.attachment-uploader-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.attachment-file-input { display: none; }
+.attachment-list { display: flex; flex-direction: column; gap: 6px; }
+.attachment-row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-input); }
+.attachment-row-main { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: transparent; border: none; color: var(--text-primary); font-family: var(--font-ui); font-size: 12.5px; cursor: pointer; text-align: left; padding: 2px 0; }
+.attachment-row-main:hover .attachment-row-name { color: var(--accent-cyan); }
+.attachment-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.attachment-row-size { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+.attachment-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.attachment-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-primary); font-family: var(--font-ui); font-size: 11.5px; cursor: pointer; transition: border-color var(--ease); }
+.attachment-chip:hover { border-color: var(--accent-cyan); }
+.attachment-chip-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment-chip-size { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+.attachment-preview-img { max-width: 100%; max-height: 60vh; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); object-fit: contain; background: var(--bg-input); }
+.attachment-preview-text { width: 100%; max-height: 55vh; overflow: auto; margin: 0; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--code-bg); color: var(--code-text); font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+
 @media (max-width: 640px) {
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   dialog.app-modal, dialog.app-modal.wide-doc { width: 100vw; max-width: 100vw; margin: auto 0 0 0; border-radius: 18px 18px 0 0; border-bottom: none; }

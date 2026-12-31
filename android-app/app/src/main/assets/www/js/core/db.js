@@ -403,6 +403,9 @@ window.PATPRS.DB = (function () {
         toRemove.forEach((k) => localStorage.removeItem(k));
         localStorage.removeItem('patprs_v3_last_route');
       } catch (_) {}
+      if (window.PATPRS.Files && typeof window.PATPRS.Files.deleteAllForUser === 'function') {
+        window.PATPRS.Files.deleteAllForUser(targetSub);
+      }
     }
     if (!sub || sub === activeSub) {
       activeSub = null;

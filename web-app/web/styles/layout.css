@@ -97,8 +97,7 @@
 .sidebar.collapsed .brand-text,
 .sidebar.collapsed .nav-label,
 .sidebar.collapsed .nav-section-title,
-.sidebar.collapsed .user-chip-text,
-.sidebar.collapsed .sidebar-toggle-desktop { display: none; }
+.sidebar.collapsed .user-chip-text { display: none; }
 .sidebar.collapsed .sidebar-brand { justify-content: center; }
 
 .sidebar-nav { flex: 1; overflow-y: auto; padding: 10px 8px; }
@@ -193,7 +192,19 @@
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
-.mobile-menu-btn { display: none; }
+.mobile-brand-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
 .mobile-bottom-nav { display: none; }
 
 .desktop-fab {
@@ -215,8 +226,8 @@
 @media (max-width: 768px) {
   .sidebar { transform: translateX(-100%); width: var(--sidebar-width) !important; }
   .sidebar.mobile-open { transform: translateX(0); }
-  .sidebar-toggle-desktop, .desktop-fab { display: none; }
-  .mobile-menu-btn { display: inline-flex; min-width: 38px; min-height: 38px; }
+  .desktop-fab { display: none; }
+  .mobile-brand-btn { display: inline-flex; }
   .main-wrap, .main-wrap.expanded { margin-left: 0; }
   .topbar { padding: 0 12px; height: 56px; }
   .content { padding: 12px 12px calc(92px + env(safe-area-inset-bottom, 0px)); }
@@ -333,7 +344,7 @@ button, a, .chip, .bnav-item, .nav-item { -webkit-tap-highlight-color: transpare
     min-height: 0;
     overflow: hidden;
   }
-  .topbar, .mobile-bottom-nav, .sidebar, .sidebar-backdrop, .desktop-fab, .mobile-menu-btn, .ptr-indicator { display: none !important; }
+  .topbar, .mobile-bottom-nav, .sidebar, .sidebar-backdrop, .desktop-fab, .mobile-brand-btn, .ptr-indicator { display: none !important; }
   .main-wrap, .main-wrap.expanded {
     margin-left: 0 !important;
     height: 100%;
