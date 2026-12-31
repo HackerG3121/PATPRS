@@ -6,7 +6,7 @@
 window.PATPRS = window.PATPRS || {};
 
 window.PATPRS.CONSTANTS = (function () {
-  const APP_VERSION = '3.10.2';
+  const APP_VERSION = '3.11.0';
   const TIMEZONE = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.TIMEZONE) || 'Asia/Kolkata';
 
   const TABLES = {

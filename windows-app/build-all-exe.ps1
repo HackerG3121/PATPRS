@@ -1,8 +1,8 @@
-# © 2026 HackerG · PATPRS v3.10.2 · https://github.com/HackerG3121/PATPRS
-# Compiles PATPRS.exe, PATPRS-Repair.exe, PATPRS-Uninstall.exe, and the
-# self-extracting smart PATPRS-Setup.exe (first run: Install; next run: Repair / Uninstall).
+# © 2026 HackerG · PATPRS v3.11.0 · https://github.com/HackerG3121/PATPRS
+# Compiles the SINGLE all-in-one self-extracting PATPRS-Setup.exe (Python Setup style).
+# Handles Install, Modify, Repair, and Uninstall inside ONE single executable.
 param(
-  [string]$Version = '3.10.2',
+  [string]$Version = '3.11.0',
   [string]$PayloadZip = ''
 )
 
@@ -10,70 +10,23 @@ $ErrorActionPreference = 'Stop'
 $WinDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $WinDir
 $IconFile = Join-Path $WinDir 'patprs.ico'
+$LogoFile = Join-Path $WinDir 'patprs-logo.png'
 $Csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 
 if (-not (Test-Path $Csc)) { throw "csc.exe not found at $Csc" }
 if (-not (Test-Path $IconFile)) { & (Join-Path $WinDir 'generate-icon.ps1') -OutPath $IconFile }
-
-# 1. PATPRS.exe (native desktop launcher)
-& $Csc /nologo /target:winexe /optimize+ /platform:anycpu `
-  "/win32icon:$IconFile" `
-  "/out:$(Join-Path $WinDir 'PATPRS.exe')" `
-  /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
-  "$(Join-Path $WinDir 'PatprsApp.cs')"
-if ($LASTEXITCODE -ne 0) { throw 'Failed building PATPRS.exe' }
-
-# Helper wrapper generator for Repair / Uninstall EXEs
-function Build-PsLauncherExe([string]$OutName, [string]$TargetScript, [string]$ExtraArgs) {
-  $csTmp = Join-Path $env:TEMP ($OutName + '.cs')
-  $cs = @"
-// © 2026 HackerG · PATPRS v$Version · https://github.com/HackerG3121/PATPRS
-using System;
-using System.Diagnostics;
-using System.IO;
-using System.Windows.Forms;
-
-static class Entry {
-    [STAThread]
-    static void Main() {
-        string dir = AppDomain.CurrentDomain.BaseDirectory;
-        string script = Path.Combine(dir, "$TargetScript");
-        if (!File.Exists(script)) {
-            string alt = Path.Combine(dir, "windows-app", "$TargetScript");
-            if (File.Exists(alt)) script = alt;
-        }
-        if (!File.Exists(script)) {
-            string installed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PATPRS", "windows-app", "$TargetScript");
-            if (File.Exists(installed)) script = installed;
-        }
-        if (!File.Exists(script)) {
-            MessageBox.Show("Missing script: " + "$TargetScript", "PATPRS", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
-        }
-        Process.Start(new ProcessStartInfo {
-            FileName = @"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-            Arguments = "-STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\" $ExtraArgs",
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(script)
-        });
-    }
-}
-"@
-  Set-Content -Path $csTmp -Value $cs -Encoding UTF8
-  & $Csc /nologo /target:winexe /optimize+ /platform:anycpu `
-    "/win32icon:$IconFile" `
-    "/out:$(Join-Path $WinDir $OutName)" `
-    /r:System.dll /r:System.Windows.Forms.dll `
-    "$csTmp"
-  Remove-Item -Force -ErrorAction SilentlyContinue $csTmp
-  if ($LASTEXITCODE -ne 0) { throw "Failed building $OutName" }
+if (-not (Test-Path $LogoFile)) {
+  $srcLogo = Join-Path $RepoRoot 'assets\patprs-logo-256x256.png'
+  if (Test-Path $srcLogo) { Copy-Item -Force $srcLogo $LogoFile }
 }
 
-Build-PsLauncherExe -OutName 'PATPRS-Repair.exe' -TargetScript 'install.ps1' -ExtraArgs '-Mode Repair'
-Build-PsLauncherExe -OutName 'PATPRS-Uninstall.exe' -TargetScript 'uninstall.ps1' -ExtraArgs ''
+# Clean up any legacy multi-EXE outputs so only PATPRS-Setup.exe exists
+foreach ($oldExe in @('PATPRS.exe', 'PATPRS-Repair.exe', 'PATPRS-Uninstall.exe')) {
+  $p = Join-Path $WinDir $oldExe
+  if (Test-Path $p) { Remove-Item -Force $p -ErrorAction SilentlyContinue }
+}
 
-# 2. Build payload zip if not provided (used inside self-extracting PATPRS-Setup.exe)
+# Build payload zip (no .exe files inside — pure web app + server + launcher + wizard scripts)
 $tmpPayload = $null
 if (-not $PayloadZip -or -not (Test-Path $PayloadZip)) {
   $tmpStage = Join-Path $env:TEMP ('patprs_sfx_stage_' + [Guid]::NewGuid().ToString('N'))
@@ -81,7 +34,9 @@ if (-not $PayloadZip -or -not (Test-Path $PayloadZip)) {
   New-Item -ItemType Directory -Force -Path "$tmpStage\PATPRS-Windows\dev", "$tmpStage\PATPRS-Windows\web-app", "$tmpStage\PATPRS-Windows\windows-app" | Out-Null
   Copy-Item (Join-Path $RepoRoot 'dev\localServer.js') "$tmpStage\PATPRS-Windows\dev\" -Force
   Copy-Item -Recurse (Join-Path $RepoRoot 'web-app\web') "$tmpStage\PATPRS-Windows\web-app\web" -Force
-  Get-ChildItem -Path $WinDir -File | Where-Object { $_.Name -ne 'PATPRS-Setup.exe' } | ForEach-Object {
+  Get-ChildItem -Path $WinDir -File | Where-Object {
+    $_.Extension -ne '.exe' -and $_.Extension -ne '.cs'
+  } | ForEach-Object {
     Copy-Item $_.FullName "$tmpStage\PATPRS-Windows\windows-app\" -Force
   }
   $ProgressPreference = 'SilentlyContinue'
@@ -90,11 +45,9 @@ if (-not $PayloadZip -or -not (Test-Path $PayloadZip)) {
   $PayloadZip = $tmpPayload
 }
 
-# 3. Compile standalone self-extracting smart PATPRS-Setup.exe
-#    - Extracts embedded payload zip to %TEMP%\PATPRS-Setup-<ver>
-#    - Runs install.ps1 -Mode Auto:
-#        * First time (not installed): shows Install / Setup screen
-#        * Next time (already installed): shows Repair and Uninstall screen
+# Compile standalone single-file PATPRS-Setup.exe
+# - No args: Auto (1st run -> Install / Customize; next run -> Modify / Repair / Uninstall)
+# - Optional CLI args: /install, /modify, /repair, /uninstall
 $sfxCs = Join-Path $env:TEMP 'PATPRS-Setup-SFX.cs'
 $csSetup = @"
 // © 2026 HackerG · PATPRS v$Version · https://github.com/HackerG3121/PATPRS
@@ -107,8 +60,17 @@ using System.Windows.Forms;
 
 static class SetupEntry {
     [STAThread]
-    static void Main() {
+    static void Main(string[] args) {
         try {
+            string mode = "Auto";
+            if (args != null && args.Length > 0) {
+                string a = (args[0] ?? "").Trim().ToLowerInvariant().TrimStart('/', '-');
+                if (a == "install") mode = "Install";
+                else if (a == "modify") mode = "Modify";
+                else if (a == "repair") mode = "Repair";
+                else if (a == "uninstall") mode = "Uninstall";
+            }
+
             string extractRoot = Path.Combine(Path.GetTempPath(), "PATPRS-Setup-$Version");
             string installScript = Path.Combine(extractRoot, "PATPRS-Windows", "windows-app", "install.ps1");
 
@@ -140,7 +102,7 @@ static class SetupEntry {
 
             Process.Start(new ProcessStartInfo {
                 FileName = @"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-                Arguments = "-STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + installScript + "\" -Mode Auto",
+                Arguments = "-STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + installScript + "\" -Mode " + mode,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 WorkingDirectory = Path.GetDirectoryName(installScript)
@@ -163,5 +125,4 @@ Remove-Item -Force -ErrorAction SilentlyContinue $sfxCs
 if ($tmpPayload -and (Test-Path $tmpPayload)) { Remove-Item -Force -ErrorAction SilentlyContinue $tmpPayload }
 if ($rc -ne 0) { throw 'Failed building PATPRS-Setup.exe' }
 
-Get-Item (Join-Path $WinDir 'PATPRS.exe'), (Join-Path $WinDir 'PATPRS-Setup.exe'), (Join-Path $WinDir 'PATPRS-Repair.exe'), (Join-Path $WinDir 'PATPRS-Uninstall.exe') |
-  Select-Object Name, Length
+Get-Item (Join-Path $WinDir 'PATPRS-Setup.exe') | Select-Object Name, Length

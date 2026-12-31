@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=PATPRS
+GenericName=Personal Activity Tracker
+Comment=Track activities, tasks, goals, calendar, analytics & reports (Built by HackerG)
+Exec=patprs
+Icon=patprs
+Terminal=false
+Categories=Office;Utility;ProjectManagement;
+Keywords=activity;tracker;tasks;goals;calendar;productivity;patprs;
+StartupNotify=true
+StartupWMClass=PATPRS
+Actions=SwitchMode;GoogleMode;LocalMode;
+
+[Desktop Action SwitchMode]
+Name=Switch Mode (Google / Local)
+Exec=patprs --switch
+
+[Desktop Action GoogleMode]
+Name=Open Google Mode
+Exec=patprs --google
+
+[Desktop Action LocalMode]
+Name=Open Local Data Mode
+Exec=patprs --local

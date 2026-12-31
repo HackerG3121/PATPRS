@@ -1,10 +1,10 @@
-# © 2026 HackerG · PATPRS v3.10.2 · https://github.com/HackerG3121/PATPRS
-# PATPRS Setup Wizard — Classic Two-Column Windows Installer (Python Setup style)
+# © 2026 HackerG · PATPRS v3.11.0 · https://github.com/HackerG3121/PATPRS
+# PATPRS Setup Wizard — Single All-in-One Windows Installer (Python Setup style)
 # - First run (not installed): Install Now / Customize installation
 # - Next runs (already installed): Modify Setup -> Modify / Repair / Uninstall
 
 param(
-  [ValidateSet('Auto', 'Install', 'Repair')]
+  [ValidateSet('Auto', 'Install', 'Modify', 'Repair', 'Uninstall')]
   [string]$Mode = 'Auto'
 )
 
@@ -21,11 +21,18 @@ $IconSrc = Join-Path $ScriptDir 'patprs.ico'
 $LogoPng = Join-Path $ScriptDir 'patprs-logo.png'
 if (-not (Test-Path $LogoPng)) { $LogoPng = Join-Path $RepoRoot 'assets\patprs-logo-256x256.png' }
 $PsExe = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
-$AppVersion = '3.10.2'
+$AppVersion = '3.11.0'
 $RegPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PATPRS'
+$script:PendingRemoveRoot = $false
 
 $IsInstalled = Test-Path $InstalledMarker
-$InitialView = if ($Mode -eq 'Repair') { 'ProgressRepair' } elseif ($Mode -eq 'Install') { 'Install' } elseif ($IsInstalled) { 'ModifyMenu' } else { 'Install' }
+$InitialView = switch ($Mode) {
+  'Repair'    { 'ProgressRepair' }
+  'Uninstall' { 'ProgressUninstall' }
+  'Modify'    { 'ModifyMenu' }
+  'Install'   { 'Install' }
+  default     { if ($IsInstalled) { 'ModifyMenu' } else { 'Install' } }
+}
 
 # Colors (classic clean white wizard + dark shield-pulse brand sidebar)
 $clrWhite     = [System.Drawing.Color]::White
@@ -106,7 +113,7 @@ function Update-Shortcuts([bool]$Desktop, [bool]$StartMenu, [string]$DstWin) {
 }
 
 function Invoke-InstallOrRepair([bool]$CreateDesktop, [bool]$CreateStart, [bool]$LaunchAfter, [bool]$IsRepair) {
-  if ($IsRepair) { Stop-RunningPatprs }
+  Stop-RunningPatprs
 
   $dstWin = Join-Path $InstallRoot 'windows-app'
   $dstWeb = Join-Path $InstallRoot 'web-app\web'
@@ -127,10 +134,9 @@ function Invoke-InstallOrRepair([bool]$CreateDesktop, [bool]$CreateStart, [bool]
 
   Update-Shortcuts -Desktop $CreateDesktop -StartMenu $CreateStart -DstWin $dstWin
 
-  $uninstaller = Join-Path $dstWin 'uninstall.ps1'
-  $repairScript = Join-Path $dstWin 'repair.ps1'
   $iconDst = Join-Path $dstWin 'patprs.ico'
   $launcher = Join-Path $dstWin 'launch-patprs.ps1'
+  $setupScript = Join-Path $dstWin 'install.ps1'
 
   New-Item -Path $RegPath -Force | Out-Null
   Set-ItemProperty -Path $RegPath -Name 'DisplayName' -Value 'PATPRS'
@@ -138,8 +144,8 @@ function Invoke-InstallOrRepair([bool]$CreateDesktop, [bool]$CreateStart, [bool]
   Set-ItemProperty -Path $RegPath -Name 'Publisher' -Value 'HackerG'
   Set-ItemProperty -Path $RegPath -Name 'InstallLocation' -Value $InstallRoot
   Set-ItemProperty -Path $RegPath -Name 'DisplayIcon' -Value "$iconDst,0"
-  Set-ItemProperty -Path $RegPath -Name 'UninstallString' -Value "`"$PsExe`" -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$uninstaller`""
-  Set-ItemProperty -Path $RegPath -Name 'ModifyPath' -Value "`"$PsExe`" -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$repairScript`""
+  Set-ItemProperty -Path $RegPath -Name 'UninstallString' -Value "`"$PsExe`" -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$setupScript`" -Mode Uninstall"
+  Set-ItemProperty -Path $RegPath -Name 'ModifyPath' -Value "`"$PsExe`" -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$setupScript`" -Mode Modify"
   Set-ItemProperty -Path $RegPath -Name 'NoModify' -Value 0 -Type DWord
   Set-ItemProperty -Path $RegPath -Name 'NoRepair' -Value 0 -Type DWord
 
@@ -162,8 +168,7 @@ function Invoke-Uninstall {
   }
   if (Test-Path $RegPath) { Remove-Item -Path $RegPath -Recurse -Force -ErrorAction SilentlyContinue }
   if (Test-Path $InstallRoot) {
-    $cmd = "timeout /t 2 /nobreak >nul & rmdir /s /q `"$InstallRoot`""
-    Start-Process -FilePath 'cmd.exe' -ArgumentList "/c $cmd" -WindowStyle Hidden
+    $script:PendingRemoveRoot = $true
   }
 }
 
@@ -509,10 +514,21 @@ function Show-Progress([string]$Action, [bool]$Desktop, [bool]$StartMenu, [bool]
   }
 }
 
+$form.Add_FormClosed({
+  if ($logoBox.Image) { $logoBox.Image.Dispose(); $logoBox.Image = $null }
+  if ($form.Icon) { $form.Icon.Dispose(); $form.Icon = $null }
+  if ($script:PendingRemoveRoot -and (Test-Path $InstallRoot)) {
+    $cmd = "timeout /t 1 /nobreak >nul & rmdir /s /q `"$InstallRoot`""
+    Start-Process -FilePath 'cmd.exe' -ArgumentList "/c $cmd" -WindowStyle Hidden
+  }
+})
+
 if ($InitialView -eq 'ModifyMenu') {
   Show-ModifyMenu
 } elseif ($InitialView -eq 'ProgressRepair') {
   $form.Add_Shown({ Show-Progress -Action 'Repair' -Desktop $true -StartMenu $true -Launch $true })
+} elseif ($InitialView -eq 'ProgressUninstall') {
+  $form.Add_Shown({ Show-Progress -Action 'Uninstall' -Desktop $false -StartMenu $false -Launch $false })
 } else {
   Show-InstallMenu
 }

@@ -14,6 +14,7 @@ window.PATPRS_CONFIG = {
   DRIVE_SCOPES: 'openid email profile https://www.googleapis.com/auth/drive.file',
   CALENDAR_SCOPE: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly',
   GMAIL_SEND_SCOPE: 'https://www.googleapis.com/auth/gmail.send',
+  ALL_GOOGLE_SCOPES: 'openid email profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/gmail.send',
   DRIVE_FOLDER_NAME: 'PATPRS Data',
   DRIVE_FILE_NAME: 'patprs_v3_database.json',
   APP_NAME: 'PATPRS',

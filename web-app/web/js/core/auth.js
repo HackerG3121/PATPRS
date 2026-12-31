@@ -20,7 +20,9 @@ window.PATPRS.Auth = (function () {
   const CAL_TOKEN_KEY = 'patprs_v3_cal_token_v1';
   const GMAIL_TOKEN_KEY = 'patprs_v3_gmail_token_v1';
   const CLIENT_ID_KEY = 'patprs_v3_google_client_id';
-  const SCOPES = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.DRIVE_SCOPES) ||
+  const SCOPES = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.ALL_GOOGLE_SCOPES) ||
+    'openid email profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/gmail.send';
+  const DRIVE_ONLY_SCOPES = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.DRIVE_SCOPES) ||
     'openid email profile https://www.googleapis.com/auth/drive.file';
   const CALENDAR_SCOPE = (window.PATPRS_CONFIG && window.PATPRS_CONFIG.CALENDAR_SCOPE) ||
     'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
@@ -97,7 +99,7 @@ window.PATPRS.Auth = (function () {
     } catch (_) {}
   }
 
-  function saveSession(user, token, expiresInSec) {
+  function saveSession(user, token, expiresInSec, grantedScope) {
     currentUser = user;
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -111,13 +113,21 @@ window.PATPRS.Auth = (function () {
       }));
     } catch (_) {}
     if (token) {
+      const scopeStr = String(grantedScope || SCOPES);
       accessToken = token;
       tokenExpiresAt = Date.now() + Number(expiresInSec || 3500) * 1000;
-      const serialized = JSON.stringify({ token: accessToken, expiresAt: tokenExpiresAt });
+      const serialized = JSON.stringify({ token: accessToken, expiresAt: tokenExpiresAt, scope: scopeStr });
       try {
         localStorage.setItem(TOKEN_KEY, serialized);
         sessionStorage.setItem(TOKEN_KEY, serialized);
       } catch (_) {}
+      // Unified single sign-in: reuse the same access token for Calendar & Gmail when granted!
+      if (scopeStr.includes('calendar.events') && scopeStr.includes('calendar.calendarlist.readonly')) {
+        saveCalendarToken(token, expiresInSec || 3500);
+      }
+      if (scopeStr.includes('gmail.send')) {
+        saveGmailToken(token, expiresInSec || 3500);
+      }
     }
     notify();
   }
@@ -293,7 +303,7 @@ window.PATPRS.Auth = (function () {
             mode: 'google',
             signedInAt: new Date().toISOString(),
           };
-          saveSession(user, resp.accessToken || null, resp.expiresIn || 3000);
+          saveSession(user, resp.accessToken || null, resp.expiresIn || 3000, resp.scope || SCOPES);
           resolve(user);
         };
         try {
@@ -338,7 +348,7 @@ window.PATPRS.Auth = (function () {
                 mode: 'google',
                 signedInAt: new Date().toISOString(),
               };
-              saveSession(user, resp.access_token, resp.expires_in);
+              saveSession(user, resp.access_token, resp.expires_in, resp.scope || SCOPES);
               resolve(user);
             } catch (err) {
               reject(err);
@@ -366,7 +376,7 @@ window.PATPRS.Auth = (function () {
             reject(new Error((resp && resp.error) || 'Could not refresh Google Drive token.'));
             return;
           }
-          saveSession(currentUser, resp.accessToken, resp.expiresIn || 3000);
+          saveSession(currentUser, resp.accessToken, resp.expiresIn || 3000, resp.scope || SCOPES);
           resolve(currentUser);
         };
         try {
@@ -560,6 +570,7 @@ window.PATPRS.Auth = (function () {
     getClientId,
     setClientId,
     hasValidClientId,
+    DRIVE_ONLY_SCOPES,
     getUser,
     isSignedIn,
     isGoogleMode,

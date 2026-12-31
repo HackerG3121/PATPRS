@@ -1,4 +1,4 @@
-/* © 2026 HackerG · PATPRS v3.10.2 · https://github.com/HackerG3121/PATPRS */
+/* © 2026 HackerG · PATPRS v3.11.0 · https://github.com/HackerG3121/PATPRS */
 package com.hackerg.patprs.v3
 
 import android.Manifest
@@ -47,11 +47,15 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
-        private const val OAUTH_DRIVE_SCOPE = "oauth2:$DRIVE_FILE_SCOPE"
-        private const val CALENDAR_EVENTS_SCOPE = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly"
+        private const val CALENDAR_EVENTS_ONLY = "https://www.googleapis.com/auth/calendar.events"
+        private const val CALENDAR_LIST_SCOPE = "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
+        private const val CALENDAR_EVENTS_SCOPE = "$CALENDAR_EVENTS_ONLY $CALENDAR_LIST_SCOPE"
         private const val OAUTH_CALENDAR_SCOPE = "oauth2:$CALENDAR_EVENTS_SCOPE"
         private const val GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
         private const val OAUTH_GMAIL_SEND_SCOPE = "oauth2:$GMAIL_SEND_SCOPE"
+        private const val ALL_GOOGLE_SCOPES = "$DRIVE_FILE_SCOPE $CALENDAR_EVENTS_SCOPE $GMAIL_SEND_SCOPE"
+        private const val OAUTH_ALL_SCOPES = "oauth2:$ALL_GOOGLE_SCOPES"
+        private const val OAUTH_DRIVE_SCOPE = "oauth2:$DRIVE_FILE_SCOPE"
         private const val KEY_PENDING_EMAIL = "pending_google_email"
         private val ALLOWED_LAUNCH_ACTIONS = setOf("quick_log", "timer", "tasks")
     }
@@ -245,13 +249,24 @@ class MainActivity : AppCompatActivity() {
         safeRunBg {
             try {
                 val androidAccount = account.account ?: Account(email, "com.google")
-                val token = GoogleAuthUtil.getToken(this, androidAccount, OAUTH_DRIVE_SCOPE)
+                // Request ALL Google APIs (Drive + Calendar + Gmail Send) in ONE single consent prompt.
+                // Gracefully fall back to Drive-only if Calendar/Gmail scopes aren't approved yet.
+                var grantedScope = ALL_GOOGLE_SCOPES
+                val token = try {
+                    GoogleAuthUtil.getToken(this, androidAccount, OAUTH_ALL_SCOPES)
+                } catch (recoverable: UserRecoverableAuthException) {
+                    throw recoverable
+                } catch (_: Exception) {
+                    grantedScope = DRIVE_FILE_SCOPE
+                    GoogleAuthUtil.getToken(this, androidAccount, OAUTH_DRIVE_SCOPE)
+                }
                 val payload = JSONObject()
                     .put("sub", account.id ?: email)
                     .put("email", email)
                     .put("name", account.displayName ?: email.substringBefore("@"))
                     .put("picture", account.photoUrl?.toString() ?: "")
                     .put("accessToken", token)
+                    .put("scope", grantedScope)
                     .put("expiresIn", 3000)
                 if (isRefresh) {
                     sendTokenCallback(payload)
@@ -267,11 +282,11 @@ class MainActivity : AppCompatActivity() {
                         if (!isFinishing && !isDestroyed) driveConsentLauncher.launch(intent)
                     }
                 } else {
-                    val err = JSONObject().put("error", "Google Drive access needs one-time approval.")
+                    val err = JSONObject().put("error", "Google permissions need one-time approval.")
                     if (isRefresh) sendTokenCallback(err) else sendAuthCallback(err)
                 }
             } catch (e: Exception) {
-                val err = JSONObject().put("error", e.message ?: "Failed to obtain Google Drive token.")
+                val err = JSONObject().put("error", e.message ?: "Failed to obtain Google token.")
                 if (isRefresh) sendTokenCallback(err) else sendAuthCallback(err)
             }
         }
@@ -489,7 +504,12 @@ class MainActivity : AppCompatActivity() {
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestEmail()
             .requestProfile()
-            .requestScopes(Scope(DRIVE_FILE_SCOPE))
+            .requestScopes(
+                Scope(DRIVE_FILE_SCOPE),
+                Scope(CALENDAR_EVENTS_ONLY),
+                Scope(CALENDAR_LIST_SCOPE),
+                Scope(GMAIL_SEND_SCOPE)
+            )
             .build()
         googleSignInClient = GoogleSignIn.getClient(this, gso)
 

@@ -5,7 +5,7 @@
 
 [![Release](https://img.shields.io/github/v/release/HackerG3121/PATPRS?label=release&color=10b981&style=flat-square)](https://github.com/HackerG3121/PATPRS/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/HackerG3121/PATPRS/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/HackerG3121/PATPRS/actions)
-[![Platform](<https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20Android-06b6d4?style=flat-square>)](#download)
+[![Platform](<https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20Linux%20%7C%20Android-06b6d4?style=flat-square>)](#download)
 [![License](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
 
 ---
@@ -14,8 +14,9 @@
 
 | Platform          | Package                                                                                                                                      | Download                                                                                                                                                                                                           |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Android** | `PATPRS-v3.10.2-android.apk` (Android 7.0–15+, edge-to-edge safe insets, stale OAuth token fix, monochrome notification icon, daily & weekly email reports, two-way Google Calendar, adaptive GitHub heatmap, landscape Focus Mode, 3h reminders, Widget) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.10.2/android/PATPRS-v3.10.2-android.apk) |
-| **Windows** | **Two options:** Smart single-file **`PATPRS-Setup.exe`** (two-column wizard: 1st run **Install / Customize** → next run **Modify / Repair / Uninstall**) **or** **`PATPRS-v3.10.2-windows.zip`** (**Setup, Repair & Uninstall**) | [**Setup EXE**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.10.2/windows/PATPRS-Setup.exe) · [**Download ZIP**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.10.2/windows/PATPRS-v3.10.2-windows.zip) |
+| **Android** | `PATPRS-v3.11.0-android.apk` (Android 7.0–15+, **all-in-one Google Sign-In** for Drive + Calendar + Gmail, edge-to-edge safe insets, daily & weekly email reports, adaptive GitHub heatmap, landscape Focus Mode, 3h reminders, Widget) | [**Download APK**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.11.0/android/PATPRS-v3.11.0-android.apk) |
+| **Windows** | **Single all-in-one `PATPRS-Setup.exe`** (`v3.11.0`, Python Setup style — **Install, Modify, Repair & Uninstall** + first-time-only mode choice & instant reopen) | [**Download PATPRS-Setup.exe**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.11.0/windows/PATPRS-Setup.exe) |
+| **Linux (Ubuntu & Kali)** | **Universal Debian `.deb`** (`Architecture: all`, `126 KB`) + **portable `.tar.gz`** (`zenity`/Tkinter first-run mode choice, Chromium/Chrome `--app` window, Node/Python3 offline server) | [**Download .deb**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.11.0/linux/PATPRS-v3.11.0-linux-all.deb) · [**Download .tar.gz**](https://github.com/HackerG3121/PATPRS/raw/main/releases/v3.11.0/linux/PATPRS-v3.11.0-linux.tar.gz) |
 | **Web App** | Self-hosted static app (`web-app/web/`) — live on GitHub Pages                                                                               | [**Open Web App**](https://hackerg3121.github.io/PATPRS/) · [**Web Guide**](web-app/README.md)                                                                                                                   |
 
 All versions ordered by release: [**`releases/`**](releases/README.md) · [**GitHub Releases →**](https://github.com/HackerG3121/PATPRS/releases)

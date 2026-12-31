@@ -557,6 +557,14 @@
             renderRoute();
           }
         }).catch(() => {});
+        // Unified single sign-in: auto-sync Google Calendar right away when granted!
+        if (Auth.hasCalendarToken() && window.PATPRS.CalendarSync) {
+          window.PATPRS.CalendarSync.sync({ silent: true }).then(() => {
+            if (!document.querySelector('dialog.app-modal[open]') && (currentRoute === 'dashboard' || currentRoute === 'calendar' || currentRoute === 'integrations')) {
+              renderRoute();
+            }
+          }).catch(() => {});
+        }
       } else if (syncPillNode) {
         syncPillNode.className = 'sync-pill error';
         syncPillNode.title = 'Tap to refresh Google Drive sync without losing any local data.';

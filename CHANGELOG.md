@@ -2,6 +2,26 @@
 
 All notable changes to **PATPRS** are documented here.
 
+## [v3.11.0] - 2026-12-31
+### Changed
+- **All-in-One Google Sign-In (`drive.file` + `calendar.events` + `calendar.calendarlist.readonly` + `gmail.send`):**
+  - Signing in with Google on **Web, Windows, or Android** now requests **all required Google APIs in ONE single consent prompt** (with graceful fallback to Drive-only if optional Calendar/Gmail scopes aren't approved yet).
+  - Reuses the single granted access token across **Google Drive**, **Google Calendar**, and **Gmail Send** automatically (`auth.js`, `config.js`, `MainActivity.kt`).
+  - Automatically syncs **Google Calendar** in the background right after Sign-In completes (`app.js`).
+  - Includes the single all-in-one **`PATPRS-Setup.exe`** (`v3.11.0`) with first-time-only mode picker and instant reopen from the system tray.
+### Added
+- **Linux Desktop App for Ubuntu & Kali Linux (`linux-app/`):**
+  - Universal Debian package **`PATPRS-v3.11.0-linux-all.deb`** (`Architecture: all`, installs via `sudo apt install ./PATPRS-v3.11.0-linux-all.deb`, uninstalls cleanly via `sudo apt remove patprs`).
+  - Portable tarball **`PATPRS-v3.11.0-linux.tar.gz`** with rootless per-user `install.sh` / `uninstall.sh`.
+  - First-time-only mode chooser (`zenity` / `kdialog` / Tkinter / terminal, saved to `~/.config/patprs/config.json`), Chromium/Chrome/Brave/Edge `--app` standalone window, automatic Node.js / built-in Python 3 offline server (`127.0.0.1:3100`), `.desktop` menu entry with right-click quick actions, and cross-platform Python `.deb` builder (`linux-app/build-deb.py`).
+
+## [v3.10.3] - 2026-12-31
+### Changed
+- **Single All-in-One Windows Installer (`PATPRS-Setup.exe`):** consolidated all 4 separate Windows `.exe` files into **one single self-extracting `PATPRS-Setup.exe`** (`170 KB`, Python Setup style) handling **Install**, **Modify**, **Repair**, and **Uninstall** inside one unified two-column wizard.
+  - Added optional CLI switches: `/install`, `/modify`, `/repair`, `/uninstall`.
+  - Wired **Windows Settings → Apps → PATPRS** (`ModifyPath` & `UninstallString`) directly to the unified wizard (`install.ps1 -Mode Modify` / `-Mode Uninstall`), with deferred cleanup in `FormClosed` so `%LOCALAPPDATA%\PATPRS` deletes cleanly with zero locked files.
+  - Unified `uninstall.ps1` to delegate to `install.ps1 -Mode Uninstall`, fixed `launch-patprs.ps1` to display crisp `patprs-logo.png` instead of `Icon.ToBitmap()`, replaced the dead-end `"already running in your system tray"` popup with named `EventWaitHandle` window activation, and persisted the chosen mode (`google` / `local`) in `%LOCALAPPDATA%\PATPRS\config.json` so the start chooser only appears on first run (switch anytime from the system tray menu).
+
 ## [v3.10.2] - 2026-12-31
 ### Fixed
 - **Android 15 (`targetSdk = 35`) edge-to-edge layout fix** (`MainActivity.kt`): wrapped WebView in a theme-synced `FrameLayout` with dynamic `systemBars() | displayCutout() | ime()` insets so top bar, bottom nav, and soft keyboard never overlap system bars.
