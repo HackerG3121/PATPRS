@@ -587,12 +587,71 @@ window.PATPRS.Views = window.PATPRS.Views || {};
   // ---------- 12. Reports (Daily & Weekly + Email Delivery) ----------
   function renderReports(root) {
     let mode = 'today';
+    let detailTab = 'activities';
+    const today = S.todayIst();
+    const customRange = { start: S.addDays(today, -13), end: today };
+    const Charts = window.PATPRS.Charts;
+
     const wrap = el('div', { className: 'stack' });
-    const btnToday = el('button', { type: 'button', className: 'seg-btn active', text: 'Today' });
-    const btnYest = el('button', { type: 'button', className: 'seg-btn', text: 'Yesterday' });
-    const btnRoll = el('button', { type: 'button', className: 'seg-btn', text: 'Last 7 Days' });
-    const btnPrev = el('button', { type: 'button', className: 'seg-btn', text: 'Prev Week' });
+    const modeDefs = [
+      { id: 'today', label: 'Today' },
+      { id: 'yesterday', label: 'Yesterday' },
+      { id: 'rolling', label: '7 Days' },
+      { id: 'prev_week', label: 'Prev Week' },
+      { id: 'month', label: 'This Month' },
+      { id: 'prev_month', label: 'Last Month' },
+      { id: 'custom', label: 'Custom' },
+    ];
+    const modeBtns = modeDefs.map((d) => el('button', {
+      type: 'button',
+      className: 'seg-btn' + (d.id === mode ? ' active' : ''),
+      dataset: { mode: d.id },
+      text: d.label,
+      onClick: () => { mode = d.id; draw(); },
+    }));
+
+    const customFromIn = el('input', { className: 'input', type: 'date', value: customRange.start, style: 'width:auto;' });
+    const customToIn = el('input', { className: 'input', type: 'date', value: customRange.end, style: 'width:auto;' });
+    const customBar = el('div', { className: 'card report-custom-bar', style: 'display:none;' }, [
+      el('div', { className: 'toolbar-group' }, [
+        el('span', { className: 'form-label', text: 'From' }),
+        customFromIn,
+        el('span', { className: 'form-label', text: 'To' }),
+        customToIn,
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-sm',
+          text: 'Apply Range',
+          onClick: () => {
+            if (!customFromIn.value || !customToIn.value) {
+              UI.toast('Select both start and end dates.', 'warn');
+              return;
+            }
+            customRange.start = customFromIn.value;
+            customRange.end = customToIn.value;
+            mode = 'custom';
+            draw();
+          },
+        }),
+      ]),
+    ]);
+
+    const currentReport = () => D.buildReport(mode, customRange);
+    const fmtDelta = (val, suffix, unitFmt) => {
+      if (val === 0) return { text: 'Same vs prev', cls: '' };
+      const arrow = val > 0 ? '↑' : '↓';
+      const body = unitFmt ? unitFmt(Math.abs(val)) : String(Math.abs(val));
+      return {
+        text: `${val > 0 ? '+' : '-'}${body}${suffix || ''} ${arrow} vs prev`,
+        cls: val > 0 ? 'delta-up' : 'delta-down',
+      };
+    };
+
     const previewCard = el('div', { className: 'card stack' });
+    const chartsRow = el('div', { className: 'grid-2' });
+    const breakdownRow = el('div', { className: 'grid-2' });
+    const detailsCard = el('div', { className: 'card stack' });
+    const insightsCard = el('div', { className: 'card stack' });
     const emailCard = el('div', { className: 'card stack' });
     const historyCard = el('div', { className: 'card stack' });
 
@@ -608,9 +667,7 @@ window.PATPRS.Views = window.PATPRS.Views || {};
         try {
           D.saveReportEmails(primaryIn.value, altIn.value);
           UI.toast('Report email recipients saved!', 'success');
-        } catch (err) {
-          UI.toast(err.message, 'error');
-        }
+        } catch (err) { UI.toast(err.message, 'error'); }
       },
     });
 
@@ -621,13 +678,10 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       onClick: () => {
         try {
           D.saveReportEmails(primaryIn.value, altIn.value);
-          const r = D.buildReport(mode);
-          const url = D.buildReportMailtoUrl(r, primaryIn.value, altIn.value);
+          const url = D.buildReportMailtoUrl(currentReport(), primaryIn.value, altIn.value);
           window.location.href = url;
           UI.toast('Opened your email app with report ready!', 'info');
-        } catch (err) {
-          UI.toast(err.message, 'error');
-        }
+        } catch (err) { UI.toast(err.message, 'error'); }
       },
     });
 
@@ -638,14 +692,10 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       onClick: async () => {
         sendGmailBtn.disabled = true;
         try {
-          const r = D.buildReport(mode);
-          const res = await D.sendReportViaGmail(r, primaryIn.value, altIn.value);
+          const res = await D.sendReportViaGmail(currentReport(), primaryIn.value, altIn.value);
           UI.toast(`Report sent to ${res.to}${res.cc ? ' (CC: ' + res.cc + ')' : ''}!`, 'success');
-        } catch (err) {
-          UI.toast(err.message, 'error');
-        } finally {
-          sendGmailBtn.disabled = false;
-        }
+        } catch (err) { UI.toast(err.message, 'error'); }
+        finally { sendGmailBtn.disabled = false; }
       },
     });
 
@@ -654,12 +704,13 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       className: 'btn btn-sm',
       text: 'Copy Report',
       onClick: async () => {
-        const msg = D.formatReportEmail(D.buildReport(mode));
+        const rep = currentReport();
+        const msg = D.formatReportEmail(rep);
         try {
           await navigator.clipboard.writeText(`${msg.subject}\n\n${msg.body}`);
           UI.toast('Report copied to clipboard!', 'success');
         } catch (_) {
-          UI.downloadFile(`patprs_report_${D.buildReport(mode).week_start}.txt`, `${msg.subject}\n\n${msg.body}`, 'text/plain');
+          UI.downloadFile(`patprs_report_${rep.week_start}.txt`, `${msg.subject}\n\n${msg.body}`, 'text/plain');
           UI.toast('Report downloaded as text file.', 'info');
         }
       },
@@ -667,8 +718,8 @@ window.PATPRS.Views = window.PATPRS.Views || {};
 
     emailCard.appendChild(el('div', { className: 'card-header' }, [
       el('div', {}, [
-        el('h3', { className: 'card-title', text: 'Email Daily / Weekly Report' }),
-        el('p', { className: 'card-subtitle', text: 'Send the selected Day or Week report to your primary email and an optional alternative email (CC).' }),
+        el('h3', { className: 'card-title', text: 'Email Report' }),
+        el('p', { className: 'card-subtitle', text: 'Send the selected Daily, Weekly, Monthly or Custom report to your primary email and an optional alternative email (CC).' }),
       ]),
       el('span', { className: 'badge badge-cyan', text: '2 Recipients' }),
     ]));
@@ -682,15 +733,12 @@ window.PATPRS.Views = window.PATPRS.Views || {};
       saveEmailsBtn,
       copyBtn,
     ]));
-    emailCard.appendChild(el('div', { className: 'form-hint', text: '“Send via Email App” works immediately on Web, Windows & Android with zero extra setup. “Send via Gmail” sends directly inside PATPRS once Gmail API & `gmail.send` are enabled in Google Cloud Console.' }));
+    emailCard.appendChild(el('div', { className: 'form-hint', text: '“Send via Email App” works immediately on Web, Windows, Linux & Android. “Send via Gmail” sends directly inside PATPRS once Gmail API & gmail.send are enabled.' }));
 
     const DAY_OPTS = [
-      { value: '1', label: 'Monday' },
-      { value: '2', label: 'Tuesday' },
-      { value: '3', label: 'Wednesday' },
-      { value: '4', label: 'Thursday' },
-      { value: '5', label: 'Friday' },
-      { value: '6', label: 'Saturday' },
+      { value: '1', label: 'Monday' }, { value: '2', label: 'Tuesday' },
+      { value: '3', label: 'Wednesday' }, { value: '4', label: 'Thursday' },
+      { value: '5', label: 'Friday' }, { value: '6', label: 'Saturday' },
       { value: '0', label: 'Sunday' },
     ];
     const DAY_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -726,80 +774,266 @@ window.PATPRS.Views = window.PATPRS.Views || {};
               autoBadge.className = 'badge ' + (saved.enabled ? 'badge-green' : '');
               autoBadge.textContent = saved.enabled ? `AUTO ON · ${DAY_SHORT[saved.dayOfWeek]}` : 'OFF';
               UI.toast(saved.enabled ? `Auto weekly report scheduled for ${DAY_OPTS.find((x) => Number(x.value) === saved.dayOfWeek).label}!` : 'Auto weekly report disabled.', 'success');
-            } catch (err) {
-              UI.toast(err.message, 'error');
-            }
+            } catch (err) { UI.toast(err.message, 'error'); }
           },
         }),
       ]),
-      el('div', { className: 'form-hint', text: 'Because PATPRS runs without a central server, it checks on open each week on/after your chosen day and sends automatically via Gmail when connected (or saves a snapshot & prompts Email App otherwise).' }),
+      el('div', { className: 'form-hint', text: 'Checks automatically on app open each week on/after your chosen day and sends via Gmail when connected (or saves a snapshot & prompts Email App otherwise).' }),
     ]);
 
+    function renderBarList(rows, labelFn, colorFn) {
+      if (!rows || !rows.length) {
+        return el('div', { className: 'form-hint', text: 'No data logged in this period.' });
+      }
+      return el('div', { className: 'report-bar-list' }, rows.map((item) =>
+        el('div', { className: 'report-bar-row' }, [
+          el('div', { className: 'report-bar-top' }, [
+            el('span', { className: 'report-bar-name' }, [
+              el('span', { className: 'swatch-dot', style: 'background:' + (colorFn ? colorFn(item) : '#10b981') }),
+              labelFn(item),
+            ]),
+            el('span', { className: 'report-bar-val', text: `${UI.formatMinutes(item.minutes)} · ${item.count} · ${item.pct}%` }),
+          ]),
+          el('div', { className: 'progress-track' }, el('div', {
+            className: 'progress-fill',
+            style: `width:${Math.max(2, item.pct)}%;background:${colorFn ? colorFn(item) : 'var(--accent-green)'};`,
+          })),
+        ])
+      ));
+    }
+
+    function drawDetails(r) {
+      UI.clear(detailsCard);
+      const tabAct = el('button', {
+        type: 'button',
+        className: 'seg-btn' + (detailTab === 'activities' ? ' active' : ''),
+        text: `Activities (${r.activities_list.length})`,
+        onClick: () => { detailTab = 'activities'; drawDetails(r); },
+      });
+      const tabTsk = el('button', {
+        type: 'button',
+        className: 'seg-btn' + (detailTab === 'tasks' ? ' active' : ''),
+        text: `Completed Tasks (${r.completed_tasks_list.length})`,
+        onClick: () => { detailTab = 'tasks'; drawDetails(r); },
+      });
+      detailsCard.appendChild(el('div', { className: 'card-header' }, [
+        el('h3', { className: 'card-title', text: 'Detailed Session & Task Breakdown' }),
+        el('div', { className: 'segmented' }, [tabAct, tabTsk]),
+      ]));
+
+      if (detailTab === 'activities') {
+        detailsCard.appendChild(UI.dataTable([
+          { label: 'Date', key: 'date' },
+          { label: 'Activity', render: (a) => el('span', {}, [a.title, a.attachment_count ? ' ' : null, a.attachment_count ? el('span', { className: 'badge badge-blue', text: `${a.attachment_count} file${a.attachment_count > 1 ? 's' : ''}` }) : null]) },
+          { label: 'Category', render: (a) => el('span', { className: 'badge' }, [el('span', { className: 'swatch-dot', style: 'background:' + a.category_color }), a.category_name]) },
+          { label: 'Type', render: (a) => a.activity_type.replace(/_/g, ' ') },
+          { label: 'Duration', render: (a) => UI.formatMinutes(a.duration_minutes) },
+          { label: 'Focus', render: (a) => `${a.focus_score}/5` },
+        ], r.activities_list, 'No activities logged in this period.'));
+      } else {
+        detailsCard.appendChild(UI.dataTable([
+          { label: 'Completed', key: 'completed_date' },
+          { label: 'Task', key: 'title' },
+          { label: 'Priority', render: (t) => el('span', { className: 'badge ' + (t.priority === 'CRITICAL' || t.priority === 'HIGH' ? 'badge-warn' : 'badge-cyan'), text: t.priority }) },
+          { label: 'Project', render: (t) => t.project_name || '—' },
+          { label: 'Actual', render: (t) => (t.actual_minutes > 0 ? UI.formatMinutes(t.actual_minutes) : '—') },
+        ], r.completed_tasks_list, 'No tasks completed in this period.'));
+      }
+    }
+
     function draw() {
-      btnToday.classList.toggle('active', mode === 'today');
-      btnYest.classList.toggle('active', mode === 'yesterday');
-      btnRoll.classList.toggle('active', mode === 'rolling');
-      btnPrev.classList.toggle('active', mode === 'prev_week');
-      const r = D.buildReport(mode);
+      modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+      customBar.style.display = mode === 'custom' ? 'flex' : 'none';
+      const r = currentReport();
+      const d = r.prev_delta || {};
+
+      // Hero Summary + Target Progress + Deltas
       UI.clear(previewCard);
       previewCard.appendChild(el('div', { className: 'card-header' }, [
         el('div', {}, [
-          el('h3', { className: 'card-title', text: r.period_label }),
-          el('p', { className: 'card-subtitle', text: r.is_daily ? r.week_start : `${r.week_start} → ${r.week_end}` }),
+          el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;' }, [
+            el('h3', { className: 'card-title', text: r.period_label }),
+            el('span', { className: 'badge badge-cyan', text: r.report_type }),
+          ]),
+          el('p', { className: 'card-subtitle', text: (r.is_daily ? r.week_start : `${r.week_start} → ${r.week_end}`) + ` · ${r.days_count} day${r.days_count === 1 ? '' : 's'} · Compared vs ${d.prev_start} → ${d.prev_end}` }),
         ]),
         el('button', {
           type: 'button',
           className: 'btn btn-primary btn-sm',
-          text: 'Save Report Snapshot',
-          onClick: () => { D.saveReportSnapshot(mode); UI.toast('Report saved to history.', 'success'); draw(); },
+          text: 'Save Snapshot',
+          onClick: () => { D.saveReportSnapshot(mode, customRange); UI.toast('Report snapshot saved.', 'success'); drawHistory(); },
         }),
       ]));
+
+      const targetBar = el('div', { className: 'report-target-wrap' }, [
+        el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;font-family:var(--font-mono);' }, [
+          el('span', { text: `Target Progress: ${r.target_pct}%` }),
+          el('span', { text: `${UI.formatMinutes(r.total_minutes)} / ${UI.formatMinutes(r.target_minutes)}` }),
+        ]),
+        el('div', { className: 'progress-track' }, el('div', {
+          className: 'progress-fill',
+          style: `width:${Math.min(100, Math.max(0, r.target_pct))}%;`,
+        })),
+      ]);
+
+      const minD = d.has_prev_data ? fmtDelta(d.minutes_delta, '', UI.formatMinutes) : null;
+      const actD = d.has_prev_data ? fmtDelta(d.activities_delta, '') : null;
+      const tskD = d.has_prev_data ? fmtDelta(d.tasks_delta, '') : null;
+      const focD = d.has_prev_data ? fmtDelta(d.focus_delta, '') : null;
+
       previewCard.appendChild(el('p', { text: r.summary_text, style: 'margin:0;' }));
+      previewCard.appendChild(targetBar);
       previewCard.appendChild(el('div', { className: 'kpi-strip' }, [
-        el('div', { className: 'kpi-tile green' }, [el('span', { className: 'stat-label', text: 'Focus Time' }), el('span', { className: 'stat-value', text: UI.formatMinutes(r.total_minutes) })]),
-        el('div', { className: 'kpi-tile cyan' }, [el('span', { className: 'stat-label', text: 'Activities' }), el('span', { className: 'stat-value', text: String(r.activity_count) })]),
-        el('div', { className: 'kpi-tile blue' }, [el('span', { className: 'stat-label', text: 'Tasks Done' }), el('span', { className: 'stat-value', text: String(r.tasks_completed) })]),
-        el('div', { className: 'kpi-tile warn' }, [el('span', { className: 'stat-label', text: 'Avg Focus' }), el('span', { className: 'stat-value', text: `${r.focus_avg}/5` })]),
-      ]));
-      if (Array.isArray(r.top_categories) && r.top_categories.length) {
-        previewCard.appendChild(el('div', { className: 'chip-row' }, r.top_categories.map((c) =>
-          el('span', { className: 'badge badge-cyan', text: `${c.name}: ${UI.formatMinutes(c.minutes)}` })
-        )));
-      }
-      previewCard.appendChild(el('div', { className: 'stack', style: 'gap:6px;' }, [
-        el('div', { className: 'stat-label', text: 'Actionable Suggestions' }),
-        ...r.suggestions.map((s) => el('div', { className: 'callout tip', text: s })),
+        el('div', { className: 'kpi-tile green' }, [
+          el('span', { className: 'stat-label', text: 'Focus Time' }),
+          el('span', { className: 'stat-value', text: UI.formatMinutes(r.total_minutes) }),
+          minD ? el('span', { className: 'report-delta ' + minD.cls, text: minD.text }) : el('span', { className: 'form-hint', text: `Avg ${UI.formatMinutes(r.avg_daily_minutes)}/day` }),
+        ]),
+        el('div', { className: 'kpi-tile cyan' }, [
+          el('span', { className: 'stat-label', text: 'Activities' }),
+          el('span', { className: 'stat-value', text: String(r.activity_count) }),
+          actD ? el('span', { className: 'report-delta ' + actD.cls, text: actD.text }) : el('span', { className: 'form-hint', text: `${r.active_days}/${r.days_count} active days` }),
+        ]),
+        el('div', { className: 'kpi-tile blue' }, [
+          el('span', { className: 'stat-label', text: 'Tasks Done' }),
+          el('span', { className: 'stat-value', text: String(r.tasks_completed) }),
+          tskD ? el('span', { className: 'report-delta ' + tskD.cls, text: tskD.text }) : el('span', { className: 'form-hint', text: 'Completed in period' }),
+        ]),
+        el('div', { className: 'kpi-tile warn' }, [
+          el('span', { className: 'stat-label', text: 'Avg Focus' }),
+          el('span', { className: 'stat-value', text: `${r.focus_avg}/5` }),
+          focD ? el('span', { className: 'report-delta ' + focD.cls, text: focD.text }) : el('span', { className: 'form-hint', text: `Mood ${r.mood_avg}/5` }),
+        ]),
       ]));
 
+      // Detailed Analytics Charts Row
+      UI.clear(chartsRow);
+      const trendWrap = el('div', { className: 'chart-canvas-wrap' });
+      const catWrap = el('div', { className: 'chart-canvas-wrap' });
+      chartsRow.appendChild(el('div', { className: 'card chart-card' }, [
+        el('div', { className: 'card-header' }, [
+          el('h3', { className: 'card-title', text: r.is_daily ? 'Focus Score Distribution (1–5)' : 'Daily Focus Breakdown' }),
+          el('span', { className: 'badge badge-green', text: r.is_daily ? `${r.activity_count} sessions` : `${r.active_days}/${r.days_count} active days` }),
+        ]),
+        trendWrap,
+      ]));
+      chartsRow.appendChild(el('div', { className: 'card chart-card' }, [
+        el('div', { className: 'card-header' }, [
+          el('h3', { className: 'card-title', text: 'Time by Category' }),
+          el('span', { className: 'badge badge-cyan', text: `${r.top_categories.length} categor${r.top_categories.length === 1 ? 'y' : 'ies'}` }),
+        ]),
+        catWrap,
+      ]));
+
+      // Breakdowns Row (Activity Types + Projects & Highlights)
+      UI.clear(breakdownRow);
+      const TYPE_COLORS = {
+        DEEP_WORK: '#10b981', CODING: '#06b6d4', STUDY: '#3b82f6',
+        MEETING: '#f59e0b', PLANNING: '#8b5cf6', REVIEW: '#14b8a6',
+        EXERCISE: '#22c55e', ADMIN: '#94a3b8', OTHER: '#64748b',
+      };
+      breakdownRow.appendChild(el('div', { className: 'card stack', style: 'gap:10px;' }, [
+        el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+          el('h3', { className: 'card-title', text: 'Activity Type Breakdown' }),
+          el('span', { className: 'badge badge-blue', text: 'Time · Count · %' }),
+        ]),
+        renderBarList(r.type_breakdown, (it) => it.type.replace(/_/g, ' '), (it) => TYPE_COLORS[it.type] || '#64748b'),
+      ]));
+      breakdownRow.appendChild(el('div', { className: 'card stack', style: 'gap:10px;' }, [
+        el('div', { className: 'card-header', style: 'margin-bottom:0;' }, [
+          el('h3', { className: 'card-title', text: 'Project Breakdown & Highlights' }),
+          el('span', { className: 'badge badge-green', text: r.best_day ? `Peak ${r.best_day.date}` : 'Highlights' }),
+        ]),
+        el('div', { className: 'report-highlights' }, [
+          el('span', { className: 'badge', text: `Active: ${r.active_days}/${r.days_count}d` }),
+          el('span', { className: 'badge', text: `Avg/Day: ${UI.formatMinutes(r.avg_daily_minutes)}` }),
+          el('span', { className: 'badge', text: `Mood: ${r.mood_avg}/5` }),
+          r.best_day ? el('span', { className: 'badge badge-green', text: `Best: ${r.best_day.date} (${UI.formatMinutes(r.best_day.minutes)})` }) : null,
+        ]),
+        renderBarList(r.project_breakdown, (it) => it.name, (it) => it.color || '#3b82f6'),
+      ]));
+
+      // Detailed Session & Task Logs
+      drawDetails(r);
+
+      // Actionable Insights
+      UI.clear(insightsCard);
+      insightsCard.appendChild(el('div', { className: 'card-header', style: 'margin-bottom:4px;' }, [
+        el('h3', { className: 'card-title', text: 'Actionable Insights & Suggestions' }),
+        el('span', { className: 'badge badge-cyan', text: `${r.suggestions.length} insight${r.suggestions.length === 1 ? '' : 's'}` }),
+      ]));
+      insightsCard.appendChild(el('div', { className: 'stack', style: 'gap:6px;' }, r.suggestions.map((s) => el('div', { className: 'callout tip', text: s }))));
+
+      drawHistory();
+
+      // Render Charts after attach
+      if (Charts) {
+        if (r.is_daily) {
+          const dist = r.focus_distribution || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+          Charts.barChart('rpt-trend', trendWrap, ['1/5', '2/5', '3/5', '4/5', '5/5'], [dist[1], dist[2], dist[3], dist[4], dist[5]], { label: 'Sessions', colors: '#06b6d4' });
+        } else {
+          Charts.barChart('rpt-trend', trendWrap, r.daily_breakdown.map((x) => x.label), r.daily_breakdown.map((x) => x.minutes), { label: 'Minutes' });
+        }
+        if (r.top_categories.length) {
+          Charts.doughnutChart('rpt-cat', catWrap, r.top_categories.map((c) => c.name), r.top_categories.map((c) => c.minutes), r.top_categories.map((c) => c.color));
+        } else {
+          catWrap.appendChild(el('div', { className: 'empty-state', style: 'margin-top:16px;', text: 'Log an activity in this period to view category share.' }));
+        }
+      }
+    }
+
+    function drawHistory() {
       const history = D.listReports();
       UI.clear(historyCard);
       historyCard.appendChild(el('h3', { className: 'card-title', text: 'Saved Report History' }));
       historyCard.appendChild(UI.dataTable([
         { label: 'Period', render: (h) => (h.week_start === h.week_end ? h.week_start : `${h.week_start} → ${h.week_end}`) },
+        { label: 'Label', render: (h) => h.period_label || 'Report' },
         { label: 'Focus', render: (h) => UI.formatMinutes(h.total_minutes) },
+        { label: 'Logs', key: 'activity_count' },
         { label: 'Tasks', key: 'tasks_completed' },
-        { label: 'Avg Focus', render: (h) => `${h.focus_avg}/5` },
-      ], history, 'No saved snapshots yet. Click "Save Report Snapshot" above.'));
+        { label: 'Focus Avg', render: (h) => `${h.focus_avg}/5` },
+        {
+          label: '',
+          render: (h) => el('button', {
+            type: 'button',
+            className: 'btn btn-ghost btn-sm',
+            title: 'Delete snapshot',
+            onClick: () => { D.deleteReportSnapshot(h.id); UI.toast('Snapshot deleted.', 'info'); drawHistory(); },
+          }, UI.icon('trash', 13)),
+        },
+      ], history, 'No saved snapshots yet. Click "Save Snapshot" above.'));
     }
 
-    btnToday.addEventListener('click', () => { mode = 'today'; draw(); });
-    btnYest.addEventListener('click', () => { mode = 'yesterday'; draw(); });
-    btnRoll.addEventListener('click', () => { mode = 'rolling'; draw(); });
-    btnPrev.addEventListener('click', () => { mode = 'prev_week'; draw(); });
-
     wrap.appendChild(el('div', { className: 'toolbar' }, [
-      el('div', { className: 'segmented' }, [btnToday, btnYest, btnRoll, btnPrev]),
-      el('button', {
-        type: 'button',
-        className: 'btn btn-sm',
-        text: 'Export Report JSON',
-        onClick: () => {
-          const r = D.buildReport(mode);
-          UI.downloadFile(`patprs_report_${r.week_start}.json`, JSON.stringify(r, null, 2), 'application/json');
-        },
-      }),
+      el('div', { className: 'segmented report-mode-bar' }, modeBtns),
+      el('div', { className: 'toolbar-group' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          text: 'Export CSV',
+          onClick: () => {
+            const r = currentReport();
+            UI.downloadFile(`patprs_report_${r.week_start}_${r.week_end}.csv`, D.exportReportCsv(r), 'text/csv;charset=utf-8');
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          text: 'Export JSON',
+          onClick: () => {
+            const r = currentReport();
+            UI.downloadFile(`patprs_report_${r.week_start}_${r.week_end}.json`, JSON.stringify(r, null, 2), 'application/json');
+          },
+        }),
+      ]),
     ]));
+    wrap.appendChild(customBar);
     wrap.appendChild(previewCard);
+    wrap.appendChild(chartsRow);
+    wrap.appendChild(breakdownRow);
+    wrap.appendChild(detailsCard);
+    wrap.appendChild(insightsCard);
     wrap.appendChild(emailCard);
     wrap.appendChild(autoCard);
     wrap.appendChild(historyCard);

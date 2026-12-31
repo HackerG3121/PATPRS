@@ -735,42 +735,207 @@ window.PATPRS.Domain = (function () {
     };
   }
 
-  // ---------- 12. Weekly Reports ----------
-  function buildReport(mode) {
+  // ---------- 12. Detailed Reports (Daily / Weekly / Monthly / Custom) ----------
+  function monthBounds(year, month1) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const lastDay = new Date(Date.UTC(year, month1, 0)).getUTCDate();
+    return {
+      start: `${year}-${pad(month1)}-01`,
+      end: `${year}-${pad(month1)}-${pad(lastDay)}`,
+      days: lastDay,
+    };
+  }
+
+  function diffDaysInclusive(startYmd, endYmd) {
+    const parse = (s) => {
+      const [y, m, d] = String(s).split('-').map(Number);
+      return Date.UTC(y, (m || 1) - 1, d || 1);
+    };
+    return Math.max(1, Math.round((parse(endYmd) - parse(startYmd)) / 86400000) + 1);
+  }
+
+  function resolveReportRange(mode, customRange) {
     const today = S.todayIst();
     const curWeek = S.weekRangeMonday(today);
-    const isDaily = mode === 'today' || mode === 'yesterday';
-    let range;
+    const [curY, curM] = today.split('-').map(Number);
     if (mode === 'today') {
-      range = { start: today, end: today, label: 'Daily Report — Today' };
-    } else if (mode === 'yesterday') {
-      const y = S.addDays(today, -1);
-      range = { start: y, end: y, label: 'Daily Report — Yesterday' };
-    } else if (mode === 'prev_week') {
-      range = { start: S.addDays(curWeek.start, -7), end: S.addDays(curWeek.start, -1), label: 'Weekly Report — Previous Week (Mon–Sun)' };
-    } else {
-      range = { start: S.addDays(today, -6), end: today, label: 'Weekly Report — Last 7 Days' };
+      return { mode: 'today', type: 'DAILY', isDaily: true, start: today, end: today, label: 'Daily Report — Today' };
     }
+    if (mode === 'yesterday') {
+      const y = S.addDays(today, -1);
+      return { mode: 'yesterday', type: 'DAILY', isDaily: true, start: y, end: y, label: 'Daily Report — Yesterday' };
+    }
+    if (mode === 'prev_week') {
+      return {
+        mode: 'prev_week', type: 'WEEKLY', isDaily: false,
+        start: S.addDays(curWeek.start, -7), end: S.addDays(curWeek.start, -1),
+        label: 'Weekly Report — Previous Week (Mon–Sun)',
+      };
+    }
+    if (mode === 'month') {
+      const mb = monthBounds(curY, curM);
+      return { mode: 'month', type: 'MONTHLY', isDaily: false, start: mb.start, end: mb.end, label: `Monthly Report — ${mb.start.slice(0, 7)}` };
+    }
+    if (mode === 'prev_month') {
+      const pm = curM === 1 ? { y: curY - 1, m: 12 } : { y: curY, m: curM - 1 };
+      const mb = monthBounds(pm.y, pm.m);
+      return { mode: 'prev_month', type: 'MONTHLY', isDaily: false, start: mb.start, end: mb.end, label: `Monthly Report — ${mb.start.slice(0, 7)}` };
+    }
+    if (mode === 'custom' && customRange && S.isValidYmd(customRange.start) && S.isValidYmd(customRange.end)) {
+      let start = customRange.start;
+      let end = customRange.end;
+      if (start > end) { const tmp = start; start = end; end = tmp; }
+      const days = diffDaysInclusive(start, end);
+      return {
+        mode: 'custom', type: days === 1 ? 'DAILY' : 'CUSTOM', isDaily: days === 1,
+        start, end,
+        label: days === 1 ? `Custom Report — ${start}` : `Custom Report — ${start} to ${end}`,
+      };
+    }
+    return {
+      mode: 'rolling', type: 'WEEKLY', isDaily: false,
+      start: S.addDays(today, -6), end: today,
+      label: 'Weekly Report — Last 7 Days',
+    };
+  }
+
+  function buildReport(mode, customRange) {
+    const range = resolveReportRange(mode, customRange);
+    const daysCount = diffDaysInclusive(range.start, range.end);
+    const prevEnd = S.addDays(range.start, -1);
+    const prevStart = S.addDays(range.start, -daysCount);
 
     const cats = catMap();
-    const acts = DB.list('activities').filter((a) => a.date >= range.start && a.date <= range.end);
-    const tasksDone = DB.list('tasks').filter((t) => t.status === 'DONE' && t.completed_at && t.completed_at.slice(0, 10) >= range.start && t.completed_at.slice(0, 10) <= range.end).length;
+    const prjs = {};
+    DB.list('projects').forEach((p) => { prjs[p.id] = p; });
+
+    const allActs = DB.list('activities');
+    const allTasks = DB.list('tasks');
+
+    const acts = allActs
+      .filter((a) => a.date >= range.start && a.date <= range.end)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created_at || '').localeCompare(a.created_at || ''));
+    const completedTasksList = allTasks
+      .filter((t) => t.status === 'DONE' && t.completed_at && t.completed_at.slice(0, 10) >= range.start && t.completed_at.slice(0, 10) <= range.end)
+      .sort((a, b) => (b.completed_at || '').localeCompare(a.completed_at || ''));
+
+    const prevActs = allActs.filter((a) => a.date >= prevStart && a.date <= prevEnd);
+    const prevTasksDone = allTasks.filter((t) => t.status === 'DONE' && t.completed_at && t.completed_at.slice(0, 10) >= prevStart && t.completed_at.slice(0, 10) <= prevEnd).length;
+
+    const tasksDone = completedTasksList.length;
     const overdue = listTasks({ overdue_only: true }).length;
     const totalMin = acts.reduce((s, a) => s + num(a.duration_minutes), 0);
+    const prevTotalMin = prevActs.reduce((s, a) => s + num(a.duration_minutes), 0);
+
     const focusAvg = acts.length ? Math.round((acts.reduce((s, a) => s + num(a.focus_score, 0), 0) / acts.length) * 10) / 10 : 0;
-    const targetMin = isDaily
-      ? Math.max(15, num(DB.getSetting('daily_focus_target_min', 180), 180))
-      : Math.max(60, num(DB.getSetting('weekly_focus_target_min', 1260), 1260));
+    const prevFocusAvg = prevActs.length ? Math.round((prevActs.reduce((s, a) => s + num(a.focus_score, 0), 0) / prevActs.length) * 10) / 10 : 0;
+    const moodAvg = acts.length ? Math.round((acts.reduce((s, a) => s + num(a.mood_score, 0), 0) / acts.length) * 10) / 10 : 0;
+
+    const dailyTarget = Math.max(15, num(DB.getSetting('daily_focus_target_min', 180), 180));
+    const weeklyTarget = Math.max(60, num(DB.getSetting('weekly_focus_target_min', 1260), 1260));
+    const targetMin = range.isDaily
+      ? dailyTarget
+      : (range.type === 'WEEKLY' ? weeklyTarget : dailyTarget * daysCount);
+    const targetPct = targetMin > 0 ? Math.round((totalMin / targetMin) * 100) : 0;
+
+    const prevDelta = {
+      prev_start: prevStart,
+      prev_end: prevEnd,
+      minutes_delta: totalMin - prevTotalMin,
+      minutes_pct_change: prevTotalMin > 0 ? Math.round(((totalMin - prevTotalMin) / prevTotalMin) * 100) : (totalMin > 0 ? 100 : 0),
+      activities_delta: acts.length - prevActs.length,
+      tasks_delta: tasksDone - prevTasksDone,
+      focus_delta: Math.round((focusAvg - prevFocusAvg) * 10) / 10,
+      has_prev_data: prevActs.length > 0 || prevTasksDone > 0,
+    };
 
     const catTotals = {};
+    const typeTotals = {};
+    const prjTotals = {};
+    const dayTotals = {};
+    const focusDist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
     acts.forEach((a) => {
-      const cname = (cats[a.category_id] && cats[a.category_id].name) || 'General';
-      catTotals[cname] = (catTotals[cname] || 0) + num(a.duration_minutes);
+      const mins = num(a.duration_minutes);
+      const cid = a.category_id || 'cat_misc';
+      const cname = (cats[cid] && cats[cid].name) || 'General';
+      const ccolor = (cats[cid] && cats[cid].color) || '#64748b';
+      if (!catTotals[cid]) catTotals[cid] = { category_id: cid, name: cname, color: ccolor, minutes: 0, count: 0 };
+      catTotals[cid].minutes += mins;
+      catTotals[cid].count += 1;
+
+      const tkey = a.activity_type || 'OTHER';
+      if (!typeTotals[tkey]) typeTotals[tkey] = { type: tkey, minutes: 0, count: 0 };
+      typeTotals[tkey].minutes += mins;
+      typeTotals[tkey].count += 1;
+
+      const pid = a.project_id || '_none';
+      const pname = pid === '_none' ? 'Unassigned' : ((prjs[pid] && prjs[pid].name) || 'Project');
+      const pcolor = pid === '_none' ? '#64748b' : ((prjs[pid] && prjs[pid].color) || '#3b82f6');
+      if (!prjTotals[pid]) prjTotals[pid] = { project_id: pid === '_none' ? '' : pid, name: pname, color: pcolor, minutes: 0, count: 0 };
+      prjTotals[pid].minutes += mins;
+      prjTotals[pid].count += 1;
+
+      const dkey = a.date;
+      if (!dayTotals[dkey]) dayTotals[dkey] = { date: dkey, minutes: 0, count: 0, focusSum: 0 };
+      dayTotals[dkey].minutes += mins;
+      dayTotals[dkey].count += 1;
+      dayTotals[dkey].focusSum += num(a.focus_score, 0);
+
+      const fs = Math.min(5, Math.max(1, Math.round(num(a.focus_score, 4))));
+      focusDist[fs] += 1;
     });
-    const topCategories = Object.keys(catTotals)
-      .map((name) => ({ name, minutes: catTotals[name] }))
+
+    const withPct = (arr) => arr
       .sort((a, b) => b.minutes - a.minutes)
-      .slice(0, 5);
+      .map((item) => ({ ...item, pct: totalMin > 0 ? Math.round((item.minutes / totalMin) * 100) : 0 }));
+
+    const topCategories = withPct(Object.values(catTotals));
+    const typeBreakdown = withPct(Object.values(typeTotals));
+    const projectBreakdown = withPct(Object.values(prjTotals));
+
+    const dailyBreakdown = [];
+    const maxSeriesDays = Math.min(daysCount, 90);
+    for (let i = 0; i < maxSeriesDays; i++) {
+      const dt = S.addDays(range.start, i);
+      const entry = dayTotals[dt];
+      dailyBreakdown.push({
+        date: dt,
+        label: daysCount <= 7 ? dt.slice(5) : dt.slice(8),
+        minutes: entry ? entry.minutes : 0,
+        count: entry ? entry.count : 0,
+        focus_avg: entry && entry.count ? Math.round((entry.focusSum / entry.count) * 10) / 10 : 0,
+      });
+    }
+
+    const activeDays = Object.keys(dayTotals).length;
+    const avgDailyMinutes = activeDays > 0 ? Math.round(totalMin / (range.isDaily ? 1 : daysCount)) : 0;
+    const bestDayEntry = Object.values(dayTotals).sort((a, b) => b.minutes - a.minutes)[0] || null;
+    const bestDay = bestDayEntry ? { date: bestDayEntry.date, minutes: bestDayEntry.minutes, count: bestDayEntry.count } : null;
+
+    const activitiesList = acts.slice(0, 100).map((a) => ({
+      id: a.id,
+      title: a.title,
+      date: a.date,
+      category_name: (cats[a.category_id] && cats[a.category_id].name) || 'General',
+      category_color: (cats[a.category_id] && cats[a.category_id].color) || '#64748b',
+      activity_type: a.activity_type || 'OTHER',
+      duration_minutes: num(a.duration_minutes),
+      focus_score: num(a.focus_score, 0),
+      mood_score: num(a.mood_score, 0),
+      project_name: a.project_id && prjs[a.project_id] ? prjs[a.project_id].name : '',
+      attachment_count: window.PATPRS.Files ? window.PATPRS.Files.parseMeta(a.attachments_json).length : 0,
+    }));
+
+    const tasksSummaryList = completedTasksList.slice(0, 100).map((t) => ({
+      id: t.id,
+      title: t.title,
+      priority: t.priority || 'MEDIUM',
+      completed_date: (t.completed_at || '').slice(0, 10),
+      project_name: t.project_id && prjs[t.project_id] ? prjs[t.project_id].name : '',
+      estimated_minutes: num(t.estimated_minutes, 0),
+      actual_minutes: num(t.actual_minutes, 0),
+    }));
 
     const suggestions = [];
     if (acts.length === 0) {
@@ -778,31 +943,59 @@ window.PATPRS.Domain = (function () {
     } else {
       if (totalMin < targetMin) {
         const gap = targetMin - totalMin;
-        suggestions.push(`You are ${Math.round(gap / 60 * 10) / 10}h below your ${isDaily ? 'daily' : 'weekly'} target of ${Math.round(targetMin / 60 * 10) / 10}h. Try scheduling one focused block.`);
+        suggestions.push(`You are ${Math.round(gap / 60 * 10) / 10}h below your target of ${Math.round(targetMin / 60 * 10) / 10}h (${targetPct}% reached). Try scheduling one focused block.`);
       } else {
-        suggestions.push(`Great consistency! You met your ${isDaily ? 'daily' : 'weekly'} focus target (${Math.round(totalMin / 60 * 10) / 10}h logged).`);
+        suggestions.push(`Strong consistency! You achieved ${targetPct}% of your target (${Math.round(totalMin / 60 * 10) / 10}h / ${Math.round(targetMin / 60 * 10) / 10}h).`);
+      }
+      if (prevDelta.has_prev_data && prevDelta.minutes_delta !== 0) {
+        const dir = prevDelta.minutes_delta > 0 ? 'up' : 'down';
+        suggestions.push(`Focus time is ${dir} ${Math.abs(prevDelta.minutes_pct_change)}% (${Math.round(Math.abs(prevDelta.minutes_delta) / 60 * 10) / 10}h) compared to the previous ${daysCount}-day period.`);
+      }
+      if (topCategories.length && topCategories[0].pct >= 55 && topCategories.length > 1) {
+        suggestions.push(`${topCategories[0].name} takes ${topCategories[0].pct}% of your time — check if other goals need attention.`);
+      }
+      if (bestDay && !range.isDaily) {
+        suggestions.push(`Peak day: ${bestDay.date} with ${Math.round(bestDay.minutes / 60 * 10) / 10}h across ${bestDay.count} session(s).`);
       }
       if (focusAvg > 0 && focusAvg < 3.5) {
         suggestions.push(`Average focus rating is ${focusAvg}/5. Consider shorter Pomodoro blocks and reducing context switches.`);
+      }
+      if (moodAvg > 0 && moodAvg < 3.0) {
+        suggestions.push(`Average energy/mood is ${moodAvg}/5. Plan lighter blocks or extra recovery breaks.`);
       }
       if (overdue > 0) {
         suggestions.push(`You have ${overdue} overdue task(s). Triage or reschedule them before starting new work.`);
       }
     }
 
-    const periodText = isDaily ? range.start : `${range.start} to ${range.end}`;
-    const summary = `${range.label} (${periodText}): ${Math.round(totalMin / 60 * 10) / 10}h logged across ${acts.length} activities, ${tasksDone} task(s) completed, average focus ${focusAvg}/5.`;
+    const periodText = range.isDaily ? range.start : `${range.start} to ${range.end}`;
+    const summary = `${range.label} (${periodText}): ${Math.round(totalMin / 60 * 10) / 10}h logged (${targetPct}% of target) across ${acts.length} activities & ${activeDays}/${daysCount} active day(s), ${tasksDone} task(s) completed, avg focus ${focusAvg}/5, mood ${moodAvg}/5.`;
     return {
-      mode: mode || 'rolling',
-      is_daily: isDaily,
+      mode: range.mode,
+      report_type: range.type,
+      is_daily: range.isDaily,
+      days_count: daysCount,
       week_start: range.start,
       week_end: range.end,
       period_label: range.label,
       total_minutes: totalMin,
+      target_minutes: targetMin,
+      target_pct: targetPct,
+      active_days: activeDays,
+      avg_daily_minutes: avgDailyMinutes,
       activity_count: acts.length,
       tasks_completed: tasksDone,
       focus_avg: focusAvg,
+      mood_avg: moodAvg,
+      best_day: bestDay,
+      prev_delta: prevDelta,
       top_categories: topCategories,
+      type_breakdown: typeBreakdown,
+      project_breakdown: projectBreakdown,
+      daily_breakdown: dailyBreakdown,
+      focus_distribution: focusDist,
+      activities_list: activitiesList,
+      completed_tasks_list: tasksSummaryList,
       summary_text: summary,
       suggestions,
     };
@@ -845,21 +1038,34 @@ window.PATPRS.Domain = (function () {
     const subject = `PATPRS ${r.period_label} (${dateRange})`;
     const lines = [
       `PATPRS — ${r.period_label}`,
-      `Period: ${dateRange}`,
+      `Period: ${dateRange} (${r.days_count || 1} day(s))`,
       '----------------------------------------',
-      `Focus Time:       ${hrs(r.total_minutes)}`,
-      `Activities:       ${r.activity_count}`,
+      `Focus Time:       ${hrs(r.total_minutes)} (${r.target_pct || 0}% of ${hrs(r.target_minutes || 0)} target)`,
+      `Activities:       ${r.activity_count} (${r.active_days || 0} active day(s))`,
       `Tasks Completed:  ${r.tasks_completed}`,
       `Avg Focus Rating: ${r.focus_avg}/5`,
-      '',
+      `Avg Mood Rating:  ${r.mood_avg || 0}/5`,
     ];
+    if (r.prev_delta && r.prev_delta.has_prev_data) {
+      const sign = r.prev_delta.minutes_delta > 0 ? '+' : r.prev_delta.minutes_delta < 0 ? '-' : '';
+      lines.push(`vs Previous:      ${sign}${hrs(Math.abs(r.prev_delta.minutes_delta))} (${r.prev_delta.minutes_pct_change > 0 ? '+' : ''}${r.prev_delta.minutes_pct_change}%)`);
+    }
+    if (r.best_day && !r.is_daily) {
+      lines.push(`Peak Day:         ${r.best_day.date} (${hrs(r.best_day.minutes)})`);
+    }
+    lines.push('');
     if (Array.isArray(r.top_categories) && r.top_categories.length) {
-      lines.push('Top Categories:');
-      r.top_categories.forEach((c) => lines.push(`  • ${c.name}: ${hrs(c.minutes)}`));
+      lines.push('Categories:');
+      r.top_categories.slice(0, 6).forEach((c) => lines.push(`  • ${c.name}: ${hrs(c.minutes)} (${c.pct || 0}%)`));
+      lines.push('');
+    }
+    if (Array.isArray(r.type_breakdown) && r.type_breakdown.length) {
+      lines.push('Activity Types:');
+      r.type_breakdown.slice(0, 6).forEach((t) => lines.push(`  • ${t.type.replace(/_/g, ' ')}: ${hrs(t.minutes)} (${t.pct || 0}%)`));
       lines.push('');
     }
     if (Array.isArray(r.suggestions) && r.suggestions.length) {
-      lines.push('Actionable Suggestions:');
+      lines.push('Actionable Insights:');
       r.suggestions.forEach((s) => lines.push(`  - ${s}`));
       lines.push('');
     }
@@ -880,9 +1086,24 @@ window.PATPRS.Domain = (function () {
     return `mailto:${encodeURIComponent(p)}?${params.join('&')}`;
   }
 
+  function utf8ToBase64(str) {
+    if (typeof TextEncoder !== 'undefined') {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+
   function toBase64Url(str) {
-    const utf8 = unescape(encodeURIComponent(str));
-    return btoa(utf8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return utf8ToBase64(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function encodeMimeHeader(value) {
+    const s = String(value || '');
+    if (/^[\x20-\x7e]*$/.test(s)) return s;
+    return `=?UTF-8?B?${utf8ToBase64(s)}?=`;
   }
 
   async function sendReportViaGmail(report, primaryEmail, altEmail) {
@@ -903,7 +1124,7 @@ window.PATPRS.Domain = (function () {
     const headers = [
       `To: ${p}`,
       a ? `Cc: ${a}` : null,
-      `Subject: ${msg.subject}`,
+      `Subject: ${encodeMimeHeader(msg.subject)}`,
       'MIME-Version: 1.0',
       'Content-Type: text/plain; charset="UTF-8"',
     ].filter(Boolean);
@@ -935,8 +1156,8 @@ window.PATPRS.Domain = (function () {
     return { sent: true, to: p, cc: a, subject: msg.subject };
   }
 
-  function saveReportSnapshot(mode) {
-    const r = buildReport(mode);
+  function saveReportSnapshot(mode, customRange) {
+    const r = buildReport(mode, customRange);
     return DB.insert('weekly_reports', {
       week_start: r.week_start,
       week_end: r.week_end,
@@ -949,6 +1170,27 @@ window.PATPRS.Domain = (function () {
       suggestions_json: JSON.stringify(r.suggestions),
       snapshot_json: JSON.stringify(r),
     });
+  }
+
+  function deleteReportSnapshot(id) {
+    return DB.archive('weekly_reports', id);
+  }
+
+  function exportReportCsv(report) {
+    const r = report || buildReport('today');
+    const headers = ['Date', 'Title', 'Category', 'Type', 'Project', 'Duration_Minutes', 'Focus_Score', 'Mood_Score', 'Attachments'];
+    const rows = (r.activities_list || []).map((a) => ({
+      Date: a.date,
+      Title: a.title,
+      Category: a.category_name,
+      Type: a.activity_type,
+      Project: a.project_name,
+      Duration_Minutes: a.duration_minutes,
+      Focus_Score: a.focus_score,
+      Mood_Score: a.mood_score,
+      Attachments: a.attachment_count,
+    }));
+    return S.toCsv(headers, rows);
   }
 
   function listReports() {
@@ -994,8 +1236,8 @@ window.PATPRS.Domain = (function () {
     const Auth = window.PATPRS.Auth;
     if (Auth && Auth.isGoogleMode() && Auth.hasGmailSendToken() && emails.primary) {
       try {
-        saveReportSnapshot('prev_week');
         const res = await sendReportViaGmail(report, emails.primary, emails.alt);
+        saveReportSnapshot('prev_week');
         DB.setSetting('report_auto_weekly_last_sent_week', report.week_start, 'string', 'reports', 'Last week_start automatically reported');
         DB.log('INFO', 'reports', 'auto_weekly_send', `Auto-sent weekly report (${report.week_start}) to ${res.to}`);
         return { sent: true, week: report.week_start, to: res.to, cc: res.cc };
@@ -1318,7 +1560,7 @@ window.PATPRS.Domain = (function () {
     listNotes, saveNote, duplicateNote, toggleNotePin, toggleNoteCheckbox, findBacklinks, deleteNote,
     listAchievements, saveAchievement, deleteAchievement,
     buildHeatmapDays, computeStreaks, getDashboardData, getAnalytics,
-    buildReport, saveReportSnapshot, listReports,
+    buildReport, saveReportSnapshot, deleteReportSnapshot, exportReportCsv, listReports,
     getReportEmails, saveReportEmails, formatReportEmail, buildReportMailtoUrl, sendReportViaGmail,
     getAutoWeeklyReportConfig, saveAutoWeeklyReportConfig, maybeRunAutoWeeklyReport,
     getIntegration, syncGitHubRepos, connectGitHubAccount, disconnectGitHub,

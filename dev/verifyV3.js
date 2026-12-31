@@ -351,6 +351,27 @@ check('Daily & Weekly reports support primary + alternative email formatting and
 
   const weekly = Domain.buildReport('prev_week');
   assert.strictEqual(weekly.is_daily, false);
+  assert.ok(Array.isArray(weekly.daily_breakdown) && weekly.daily_breakdown.length === 7);
+
+  const monthly = Domain.buildReport('month');
+  assert.strictEqual(monthly.report_type, 'MONTHLY');
+  assert.ok(monthly.days_count >= 28 && monthly.days_count <= 31);
+
+  const prevMonth = Domain.buildReport('prev_month');
+  assert.strictEqual(prevMonth.report_type, 'MONTHLY');
+
+  const custom = Domain.buildReport('custom', { start: '2026-12-28', end: '2026-12-25' });
+  assert.strictEqual(custom.week_start, '2026-12-25', 'Custom range must auto-swap reversed dates');
+  assert.strictEqual(custom.week_end, '2026-12-28');
+  assert.strictEqual(custom.days_count, 4);
+  assert.ok(custom.prev_delta && custom.prev_delta.prev_end === '2026-12-24');
+  assert.ok(Array.isArray(daily.type_breakdown));
+  assert.ok(Array.isArray(daily.project_breakdown));
+  assert.ok(Array.isArray(daily.activities_list));
+  assert.ok(Array.isArray(daily.completed_tasks_list));
+  assert.strictEqual(typeof daily.target_pct, 'number');
+  assert.strictEqual(typeof daily.mood_avg, 'number');
+  assert.ok(Domain.exportReportCsv(daily).startsWith('Date,Title,Category'));
 });
 
 check('File attachments enforce 5 MB limit, safe allowlist, blocked extensions, and metadata normalization', () => {

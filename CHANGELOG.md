@@ -11,6 +11,8 @@ All notable changes to **PATPRS** are documented here.
 - **Logo-only navigation across all 4 platforms** (`app.js`, `layout.css`): removed both redundant `≡` menu icons; clicking/tapping the **PATPRS logo** collapses/expands the sidebar on desktop and opens/closes the drawer on mobile & Android.
 - **Unified `v4.1.0` release** (`versionCode = 29` on Android), cleaned duplicate `v3.12.0` block from `releases/README.md`, and updated `.github/workflows/release.yml` default tag.
 - **Fixed Activity card category badge** (`coreViews.js`) so the category color dot renders cleanly.
+- **Detailed Analytics Reports** (`domain.js`, `insightViews.js`, `components.css`): added `This Month`, `Last Month`, and `Custom` (`From → To`, auto-swap if reversed) date ranges, Target Progress bar, KPI deltas vs previous equal-length period, Daily Focus bar chart / Focus Score distribution, full Category doughnut chart, Activity Type & Project breakdown bars, Highlights (`Active Days`, `Avg/Day`, `Mood Avg`, `Peak Day`), tabbed Activities & Completed Tasks tables (with attachment badges), **Export CSV**, snapshot delete, RFC 2047 UTF-8 Gmail subject encoding (`TextEncoder`), and post-send auto-weekly snapshot save.
+- **GitHub Pages deploy fix** (`.github/workflows/pages.yml`): split into `build` → `deploy` jobs to prevent artifact indexing race conditions.
 
 ## [v4.0.0] - 2027-01-01
 ### Added
